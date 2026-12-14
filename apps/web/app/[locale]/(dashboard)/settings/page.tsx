@@ -20,8 +20,9 @@ import {
 } from '@/components/ui/form';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
-import { AramexForm } from './_components/aramex-form';
-import { getAramexAccount, updateStore, type AramexAccountView } from './actions';
+import type { Carrier } from '@/lib/carriers';
+import { CarriersSection } from './_components/carriers-section';
+import { getAramexAccount, getCarriers, updateStore, type AramexAccountView } from './actions';
 
 /**
  * Mirrors `CreateTenantDto`: name is `@MinLength(2)`, slug is
@@ -57,7 +58,9 @@ export default function SettingsPage() {
   const tc = useTranslations('common');
   const getError = useErrorMessage();
 
-  const [account, setAccount] = useState<AramexAccountView | null>(null);
+  const [data, setData] = useState<{ carriers: Carrier[]; aramex: AramexAccountView } | null>(
+    null,
+  );
   const [loadError, setLoadError] = useState<unknown>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
@@ -82,10 +85,10 @@ export default function SettingsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getAramexAccount()
-      .then((data) => {
+    Promise.all([getCarriers(), getAramexAccount()])
+      .then(([carriers, aramex]) => {
         if (cancelled) return;
-        setAccount(data);
+        setData({ carriers, aramex });
         setLoadError(null);
       })
       .catch((err: unknown) => {
@@ -188,10 +191,10 @@ export default function SettingsPage() {
               {tc('retry')}
             </Button>
           </div>
-        ) : account === null ? (
+        ) : data === null ? (
           <Skeleton className="h-96 w-full rounded-lg" />
         ) : (
-          <AramexForm account={account} onSaved={reloadAccounts} />
+          <CarriersSection {...data} onSaved={reloadAccounts} />
         )}
       </section>
     </div>

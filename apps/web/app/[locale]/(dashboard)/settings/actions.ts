@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { apiRequest, codedError } from '@/lib/api';
+import type { Carrier } from '@/lib/carriers';
 
 /**
  * Replaces the client-side `fetch('/api/settings/tenant')` hop this page used
@@ -90,6 +91,28 @@ export async function testAramexAccount(): Promise<AramexAccountView> {
   });
   revalidatePath('/settings');
   return result;
+}
+
+// ── Carriers ────────────────────────────────────────────────────────────────
+
+export async function getCarriers(): Promise<Carrier[]> {
+  return apiRequest<Carrier[]>('/couriers');
+}
+
+export async function createManualCarrier(data: {
+  name: string;
+  trackingUrlTemplate: string;
+}): Promise<void> {
+  await apiRequest('/couriers/manual', { method: 'POST', body: JSON.stringify(data) });
+  revalidatePath('/settings');
+}
+
+export async function updateManualCarrier(
+  id: string,
+  data: { name: string; trackingUrlTemplate: string; enabled: boolean },
+): Promise<void> {
+  await apiRequest(`/couriers/manual/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  revalidatePath('/settings');
 }
 
 // ── Store details ───────────────────────────────────────────────────────────
