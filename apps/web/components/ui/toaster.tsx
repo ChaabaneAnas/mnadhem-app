@@ -1,6 +1,7 @@
 "use client"
 
 import { AlertCircle, AlertTriangle, CheckCircle2, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Toast as ToastPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
@@ -31,6 +32,7 @@ const VARIANT_ICONS: Record<ToastVariant, React.ElementType | null> = {
 
 export function Toaster() {
   const toasts = useToasts()
+  const tc = useTranslations("common")
 
   return (
     <ToastPrimitive.Provider swipeDirection="right">
@@ -40,6 +42,7 @@ export function Toaster() {
           <ToastPrimitive.Root
             key={t.id}
             open
+            duration={t.duration}
             onOpenChange={(open) => {
               if (!open) dismissToast(t.id)
             }}
@@ -63,9 +66,18 @@ export function Toaster() {
                 </ToastPrimitive.Description>
               )}
             </div>
+            {t.action && (
+              <ToastPrimitive.Action
+                altText={t.action.label}
+                onClick={t.action.onClick}
+                className="shrink-0 rounded-sm px-1 text-xs font-semibold underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t.action.label}
+              </ToastPrimitive.Action>
+            )}
             <ToastPrimitive.Close
               className="shrink-0 rounded-sm opacity-60 transition-opacity hover:opacity-100"
-              aria-label="Close"
+              aria-label={tc("close")}
             >
               <X size={13} />
             </ToastPrimitive.Close>

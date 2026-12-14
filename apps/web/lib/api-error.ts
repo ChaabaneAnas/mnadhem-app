@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 
 /**
  * Error carrying a stable backend error code (e.g. `ORDER_NOT_FOUND`).
- * The code travels in the Error `message` so it survives the Server Action
- * boundary (where Error identity is lost); `useErrorMessage` maps it to a
- * translated string. Unknown/redacted codes fall back to `errors.unknown`.
+ * Server-side errors carry the code in `digest` too (see `codedError`), because
+ * production builds redact `message`; `useErrorMessage` maps it to a
+ * translated string. Unknown codes fall back to `errors.unknown`.
  */
 export class ApiError extends Error {
   constructor(public readonly code: string) {
@@ -19,7 +19,9 @@ export class ApiError extends Error {
 /** Extracts the error code from any thrown value (ApiError, Error, or unknown). */
 export function errorCode(err: unknown): string {
   if (err instanceof ApiError) return err.code;
-  if (err instanceof Error && err.message) return err.message;
+  if (err instanceof Error) {
+    return (err as Error & { digest?: string }).digest || err.message || 'unknown';
+  }
   return 'unknown';
 }
 

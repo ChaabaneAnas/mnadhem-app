@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, codedError } from '@/lib/api';
 
 /**
  * Replaces the client-side `fetch('/api/settings/tenant')` hop this page used
@@ -102,7 +102,7 @@ export async function testAramexAccount(): Promise<AramexAccountView> {
 export async function updateStore(data: { name?: string; slug?: string }): Promise<void> {
   const session = await auth();
   const tenantId = session?.user?.activeTenantId;
-  if (!tenantId) throw new Error('TENANT_NOT_FOUND');
+  if (!tenantId) throw codedError('TENANT_NOT_FOUND');
 
   await apiRequest(`/tenants/${tenantId}`, {
     method: 'PATCH',

@@ -18,8 +18,9 @@ export interface Toast {
   title?: string
   description?: string
   variant: ToastVariant
-  /** Milliseconds before auto-dismiss. */
+  /** Milliseconds before auto-dismiss; the Toaster pauses it on hover and focus. */
   duration: number
+  action?: { label: string; onClick: () => void }
 }
 
 export type ToastInput = Omit<Partial<Toast>, "id">
@@ -49,15 +50,13 @@ export function toast(input: ToastInput): string {
     description: input.description,
     variant: input.variant ?? "default",
     duration: input.duration ?? DEFAULT_DURATION,
+    action: input.action,
   }
 
   // Oldest fall off the top rather than growing a column that covers the table.
   toasts = [...toasts, next].slice(-MAX_VISIBLE)
   emit()
 
-  if (next.duration > 0) {
-    setTimeout(() => dismissToast(id), next.duration)
-  }
   return id
 }
 

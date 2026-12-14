@@ -186,13 +186,15 @@ function SortableHead({
 }) {
   const active = sort.key === column.key;
   return (
-    <TableHead className="h-auto px-4 py-3">
+    <TableHead
+      aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className="h-auto px-4 py-3"
+    >
       <button
         type="button"
         onClick={() => onSort(column.key)}
         title={hint}
         aria-label={hint}
-        aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
         className="inline-flex items-center gap-1 uppercase tracking-wide transition-colors hover:text-foreground"
       >
         {label}

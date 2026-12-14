@@ -176,7 +176,7 @@ export default function SettingsPage() {
         {loadError ? (
           // Rendered rather than toasted: a page that failed to load is a
           // standing state the merchant can retry, not a transient event.
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
             <AlertCircle size={14} className="shrink-0" />
             <span className="min-w-0 flex-1">{getError(loadError)}</span>
             <Button

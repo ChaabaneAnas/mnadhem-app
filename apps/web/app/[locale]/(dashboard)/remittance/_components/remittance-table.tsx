@@ -11,6 +11,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/hooks/use-toast';
+import { useErrorMessage } from '@/lib/api-error';
 import { formatTND } from '@/lib/format';
 import { remitShipments, setShipmentRemitted } from '../actions';
 
@@ -50,6 +52,7 @@ function RowCheckbox({
 
 export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }) {
   const t = useTranslations('remittance');
+  const getError = useErrorMessage();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
 
@@ -73,19 +76,54 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
   function markSelectedPaid() {
     const ids = [...selected];
     startTransition(async () => {
-      await remitShipments(ids);
-      setSelected(new Set());
+      try {
+        const { remitted, skipped } = await remitShipments(ids);
+        setSelected(new Set());
+        if (skipped === 0) {
+          toast({ variant: 'success', title: t('paidDone', { count: remitted }) });
+        } else {
+          toast({
+            variant: 'warning',
+            title: remitted > 0 ? t('paidPartial', { done: remitted, skipped }) : t('paidNone'),
+            description: t('skippedReason'),
+          });
+        }
+      } catch (err) {
+        // The selection is kept so the merchant can retry the same parcels.
+        toast({ variant: 'destructive', title: getError(err) });
+      }
     });
   }
 
-  function markOnePaid(id: string) {
+  function markOnePaid({ id, order }: AwaitingShipment) {
     startTransition(async () => {
-      await setShipmentRemitted(id, true);
-      setSelected((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      try {
+        await setShipmentRemitted(id, true);
+        setSelected((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        toast({
+          variant: 'success',
+          title: t('paidDone', { count: 1 }),
+          description: order.reference,
+          action: { label: t('undo'), onClick: () => undoPaid(id, order.reference) },
+        });
+      } catch (err) {
+        toast({ variant: 'destructive', title: getError(err) });
+      }
+    });
+  }
+
+  function undoPaid(id: string, reference: string) {
+    startTransition(async () => {
+      try {
+        await setShipmentRemitted(id, false);
+        toast({ title: t('undone', { reference }) });
+      } catch (err) {
+        toast({ variant: 'destructive', title: getError(err) });
+      }
     });
   }
 
@@ -154,7 +192,8 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
                   variant="ghost"
                   size="sm"
                   disabled={pending}
-                  onClick={() => markOnePaid(s.id)}
+                  onClick={() => markOnePaid(s)}
+                  aria-label={`${t('markPaidRow')} ${s.order.reference}`}
                 >
                   {t('markPaidRow')}
                 </Button>

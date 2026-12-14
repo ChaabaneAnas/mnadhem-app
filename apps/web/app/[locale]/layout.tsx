@@ -26,7 +26,7 @@ const readexArabic = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Mnadhem — منظّم",
+  title: { template: "%s · Mnadhem", default: "Mnadhem — منظّم" },
   description: "COD inventory & courier operations dashboard",
 };
 

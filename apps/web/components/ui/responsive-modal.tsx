@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -36,6 +37,7 @@ function ResponsiveModal({
   /** Desktop max-width. */
   width?: string
 }) {
+  const tc = useTranslations("common")
   const isMobile = useIsMobile()
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose()
@@ -53,6 +55,7 @@ function ResponsiveModal({
                         variant="ghost"
                         size="icon-sm"
                         onClick={onClose}
+                        aria-label={tc("close")}
                         className="hidden sm:block text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
                     >
                         <XIcon size={16} />
@@ -83,6 +86,7 @@ function ResponsiveModal({
                       variant="ghost"
                       size="icon-sm"
                       onClick={onClose}
+                      aria-label={tc("close")}
                       className="text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
                   >
                       <XIcon size={16} />

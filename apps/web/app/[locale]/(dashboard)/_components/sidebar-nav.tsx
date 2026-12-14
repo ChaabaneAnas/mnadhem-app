@@ -22,24 +22,26 @@ export function SidebarNav() {
   const t = useTranslations('nav');
 
   return (
-    <SidebarMenu>
-      {navItems.map(({ href, key, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(href + '/');
-        return (
-          <SidebarMenuItem key={href}>
-            <SidebarMenuButton
-              asChild
-              isActive={active}
-              className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
-            >
-              <Link href={href}>
-                <Icon size={16} strokeWidth={1.75} />
-                <span>{t(key)}</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        );
-      })}
-    </SidebarMenu>
+    <nav aria-label={t('mainNavigation')}>
+      <SidebarMenu>
+        {navItems.map(({ href, key, icon: Icon }) => {
+          const active = pathname === href || pathname.startsWith(href + '/');
+          return (
+            <SidebarMenuItem key={href}>
+              <SidebarMenuButton
+                asChild
+                isActive={active}
+                className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
+              >
+                <Link href={href} aria-current={active ? 'page' : undefined}>
+                  <Icon size={16} strokeWidth={1.75} />
+                  <span>{t(key)}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
+        })}
+      </SidebarMenu>
+    </nav>
   );
 }

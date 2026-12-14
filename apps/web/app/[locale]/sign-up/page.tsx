@@ -2,6 +2,11 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { SignUpForm } from './sign-up-form';
 
+export async function generateMetadata() {
+  const t = await getTranslations('auth.signUp');
+  return { title: t('cardTitle') };
+}
+
 export default async function SignUpPage({
   params,
 }: {

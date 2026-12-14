@@ -34,7 +34,8 @@
     "orders": "Orders",
     "settings": "Settings",
     "signOut": "Sign out",
-    "remittance": "Remittance"
+    "remittance": "Remittance",
+    "mainNavigation": "Main navigation"
   },
   "auth": {
     "signIn": {
@@ -192,7 +193,8 @@
     "printPartial": "{done, plural, one {# label ready to print} other {# labels ready to print}}. {skipped, plural, one {# order has no label yet} other {# orders have no label yet}}.",
     "printNone": "None of the selected orders has a label to print.",
     "noTrackingUrl": "This carrier does not offer a tracking page.",
-    "labelFileName": "labels"
+    "labelFileName": "labels",
+    "removeItem": "Remove {name}"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "Pending",
@@ -392,6 +394,12 @@
     "colTracking": "Tracking",
     "colCustomer": "Customer",
     "colWilaya": "Governorate",
-    "colAmount": "Amount"
+    "colAmount": "Amount",
+    "paidDone": "{count, plural, one {# parcel marked as paid} other {# parcels marked as paid}}",
+    "paidPartial": "{done, plural, one {# parcel marked as paid} other {# parcels marked as paid}}. {skipped, plural, one {# parcel was skipped} other {# parcels were skipped}}.",
+    "paidNone": "No parcels were marked as paid",
+    "skippedReason": "Skipped parcels were already paid out or are no longer delivered.",
+    "undo": "Undo",
+    "undone": "{reference} is awaiting payout again"
   }
 }

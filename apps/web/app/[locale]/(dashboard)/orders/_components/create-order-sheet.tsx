@@ -71,6 +71,7 @@ export function CreateOrderSheet({
 }) {
     const t = useTranslations('orders');
     const tv = useTranslations('validation');
+    const tc = useTranslations('common');
     const getError = useErrorMessage();
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
@@ -232,6 +233,7 @@ export function CreateOrderSheet({
                     variant="ghost"
                     size="icon-sm"
                     onClick={onClose}
+                    aria-label={tc('close')}
                     className="hidden sm:block text-muted-foreground hover:bg-transparent hover:text-foreground transition-colors"
                 >
                     <X size={16} />
@@ -301,7 +303,7 @@ export function CreateOrderSheet({
                                             value={field.value}
                                         >
                                             <FormControl>
-                                                <SelectTrigger className="w-full">
+                                                <SelectTrigger ref={field.ref} className="w-full">
                                                     <SelectValue
                                                         placeholder={t(
                                                             'selectWilaya'
@@ -387,6 +389,7 @@ export function CreateOrderSheet({
                                 onFocus={() => setShowPicker(true)}
                                 className="ps-8 pe-3"
                                 placeholder={t('searchProducts')}
+                                aria-label={t('searchProducts')}
                             />
                             {showPicker && filteredVariants.length > 0 && (
                                 <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto">
@@ -486,6 +489,7 @@ export function CreateOrderSheet({
                                                                 <Input
                                                                     type="number"
                                                                     min="1"
+                                                                    aria-label={`${t('colQty')} ${item.productName} ${item.variantName}`}
                                                                     value={
                                                                         item.quantity
                                                                     }
@@ -516,6 +520,7 @@ export function CreateOrderSheet({
                                                                     type="button"
                                                                     variant="ghost"
                                                                     size="icon-xs"
+                                                                    aria-label={t('removeItem', { name: `${item.productName} ${item.variantName}` })}
                                                                     onClick={() =>
                                                                         removeItem(
                                                                             item.variantId
@@ -583,7 +588,7 @@ export function CreateOrderSheet({
                     )}
 
                     {submitError && (
-                        <div className="flex gap-2 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+                        <div role="alert" className="flex gap-2 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400">
                             <AlertCircle size={14} className="shrink-0 mt-0.5" />
                             {submitError}
                         </div>

@@ -104,7 +104,7 @@ function Modal({
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400 mb-3">
+    <div role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400 mb-3">
       {message}
     </div>
   );
@@ -144,16 +144,16 @@ function ProductModal({
       <FormError message={error} />
       <form action={handleSubmit} className="space-y-3">
         <div>
-          <Label className="mb-1">{t('productName')}</Label>
-          <Input name="name" required defaultValue={product?.name} placeholder="Blue Tshirt" />
+          <Label htmlFor="product-name" className="mb-1">{t('productName')}</Label>
+          <Input id="product-name" name="name" required defaultValue={product?.name} placeholder="Blue Tshirt" />
         </div>
         <div>
-          <Label className="mb-1">{t('skuLabel')}</Label>
-          <Input name="sku" defaultValue={product?.sku ?? ''} placeholder="TSH-001" />
+          <Label htmlFor="product-sku" className="mb-1">{t('skuLabel')}</Label>
+          <Input id="product-sku" name="sku" defaultValue={product?.sku ?? ''} placeholder="TSH-001" />
         </div>
         <div>
-          <Label className="mb-1">{t('description')}</Label>
-          <Input name="description" defaultValue={product?.description ?? ''} placeholder={t('descriptionPlaceholder')} />
+          <Label htmlFor="product-description" className="mb-1">{t('description')}</Label>
+          <Input id="product-description" name="description" defaultValue={product?.description ?? ''} placeholder={t('descriptionPlaceholder')} />
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="outline" size="sm" onClick={onClose} className="rounded-md border-border text-xs text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors">
@@ -207,8 +207,9 @@ function VariantModal({
           <FormError message={error} />
           <form action={handleSubmit} className="space-y-3">
               <div>
-                  <Label className="mb-1">{t('variantName')}</Label>
+                  <Label htmlFor="variant-name" className="mb-1">{t('variantName')}</Label>
                   <Input
+                      id="variant-name"
                       name="name"
                       required
                       defaultValue={variant?.name}
@@ -217,16 +218,18 @@ function VariantModal({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                      <Label className="mb-1">{t('color')}</Label>
+                      <Label htmlFor="variant-color" className="mb-1">{t('color')}</Label>
                       <Input
+                          id="variant-color"
                           name="color"
                           defaultValue={variant?.name?.split(' / ')[0] ?? ''}
                           placeholder="Blue"
                       />
                   </div>
                   <div>
-                      <Label className="mb-1">{t('size')}</Label>
+                      <Label htmlFor="variant-size" className="mb-1">{t('size')}</Label>
                       <Input
+                          id="variant-size"
                           name="size"
                           defaultValue={variant?.name?.split(' / ')[1] ?? ''}
                           placeholder="XL"
@@ -235,8 +238,9 @@ function VariantModal({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                      <Label className="mb-1">{t('skuLabel')}</Label>
+                      <Label htmlFor="variant-sku" className="mb-1">{t('skuLabel')}</Label>
                       <Input
+                          id="variant-sku"
                           name="sku"
                           defaultValue={variant?.sku ?? ''}
                           placeholder="TSH-001-BL-XL"
@@ -248,8 +252,9 @@ function VariantModal({
                       )}
                   </div>
                   <div>
-                      <Label className="mb-1">{t('priceLabel')}</Label>
+                      <Label htmlFor="variant-price" className="mb-1">{t('priceLabel')}</Label>
                       <Input
+                          id="variant-price"
                           name="price"
                           type="number"
                           min="0"
@@ -262,8 +267,9 @@ function VariantModal({
               </div>
               {!isEdit && (
                   <div>
-                      <Label className="mb-1">{t('initialCount')}</Label>
+                      <Label htmlFor="variant-stockPhysical" className="mb-1">{t('initialCount')}</Label>
                       <Input
+                          id="variant-stockPhysical"
                           name="stockPhysical"
                           type="number"
                           min="0"
@@ -332,8 +338,9 @@ function AdjustStockModal({ variant, onClose }: { variant: Variant; onClose: () 
       <FormError message={error} />
       <form action={handleSubmit} className="space-y-3">
         <div>
-          <Label className="mb-1">{t('adjustment')}</Label>
+          <Label htmlFor="stock-physicalDelta" className="mb-1">{t('adjustment')}</Label>
           <Input
+            id="stock-physicalDelta"
             name="physicalDelta"
             type="number"
             required
@@ -523,6 +530,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                   variant="ghost"
                   size="icon-sm"
                   onClick={onClose}
+                  aria-label={tc('close')}
                   className="hidden sm:block text-muted-foreground hover:bg-transparent hover:text-foreground transition-colors"
               >
                   <X size={16} />
@@ -550,8 +558,9 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
 
               {/* File input */}
               <div>
-                  <Label className="mb-1">{t('uploadLabel')}</Label>
+                  <Label htmlFor="csv-file" className="mb-1">{t('uploadLabel')}</Label>
                   <Input
+                      id="csv-file"
                       ref={fileRef}
                       type="file"
                       accept=".csv,.txt"
@@ -836,6 +845,7 @@ export function InventoryClient({
                                                           title={t(
                                                               'addVariant'
                                                           )}
+                                                          aria-label={`${t('addVariant')} ${product.name}`}
                                                           onClick={() =>
                                                               setAddVariantFor(
                                                                   product
@@ -851,6 +861,7 @@ export function InventoryClient({
                                                           title={t(
                                                               'editProduct'
                                                           )}
+                                                          aria-label={`${t('editProduct')} ${product.name}`}
                                                           onClick={() =>
                                                               guarded(
                                                                   product.name,
@@ -870,6 +881,7 @@ export function InventoryClient({
                                                           title={t(
                                                               'archiveProduct'
                                                           )}
+                                                          aria-label={`${t('archiveProduct')} ${product.name}`}
                                                           onClick={() =>
                                                               guarded(
                                                                   product.name,
@@ -922,6 +934,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'adjustStock'
                                                               )}
+                                                              aria-label={`${t('adjustStock')} ${variant.name}`}
                                                               onClick={() =>
                                                                   setAdjustingVariant(
                                                                       variant
@@ -939,6 +952,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'editVariant'
                                                               )}
+                                                              aria-label={`${t('editVariant')} ${variant.name}`}
                                                               onClick={() =>
                                                                   guarded(
                                                                       variant.name,
@@ -964,6 +978,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'archiveVariant'
                                                               )}
+                                                              aria-label={`${t('archiveVariant')} ${variant.name}`}
                                                               onClick={() =>
                                                                   guarded(
                                                                       variant.name,
@@ -1035,6 +1050,7 @@ export function InventoryClient({
                                               variant="ghost"
                                               size="icon-sm"
                                               title={t('addVariant')}
+                                              aria-label={`${t('addVariant')} ${product.name}`}
                                               onClick={() =>
                                                   setAddVariantFor(product)
                                               }
@@ -1046,6 +1062,7 @@ export function InventoryClient({
                                               variant="ghost"
                                               size="icon-sm"
                                               title={t('editProduct')}
+                                              aria-label={`${t('editProduct')} ${product.name}`}
                                               onClick={() =>
                                                   guarded(product.name, () =>
                                                       setEditingProduct(product)
@@ -1059,6 +1076,7 @@ export function InventoryClient({
                                               variant="ghost"
                                               size="icon-sm"
                                               title={t('archiveProduct')}
+                                              aria-label={`${t('archiveProduct')} ${product.name}`}
                                               onClick={() =>
                                                   guarded(product.name, () =>
                                                       setDeletingProduct(
@@ -1105,6 +1123,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'adjustStock'
                                                               )}
+                                                              aria-label={`${t('adjustStock')} ${variant.name}`}
                                                               onClick={() =>
                                                                   setAdjustingVariant(
                                                                       variant
@@ -1122,6 +1141,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'editVariant'
                                                               )}
+                                                              aria-label={`${t('editVariant')} ${variant.name}`}
                                                               onClick={() =>
                                                                   guarded(
                                                                       variant.name,
@@ -1147,6 +1167,7 @@ export function InventoryClient({
                                                               title={t(
                                                                   'archiveVariant'
                                                               )}
+                                                              aria-label={`${t('archiveVariant')} ${variant.name}`}
                                                               onClick={() =>
                                                                   guarded(
                                                                       variant.name,

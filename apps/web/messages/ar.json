@@ -34,7 +34,8 @@
     "orders": "الطلبات",
     "settings": "الإعدادات",
     "signOut": "تسجيل الخروج",
-    "remittance": "التحويلات"
+    "remittance": "التحويلات",
+    "mainNavigation": "التنقل الرئيسي"
   },
   "auth": {
     "signIn": {
@@ -192,7 +193,8 @@
     "printPartial": "{done, plural, one {ملصق واحد جاهز للطباعة} two {ملصقان جاهزان للطباعة} few {# ملصقات جاهزة للطباعة} other {# ملصقًا جاهزًا للطباعة}}. {skipped, plural, one {طلب واحد بلا ملصق} two {طلبان بلا ملصق} few {# طلبات بلا ملصق} other {# طلبًا بلا ملصق}}.",
     "printNone": "لا يوجد ملصق للطباعة في الطلبات المحددة.",
     "noTrackingUrl": "هذا الناقل لا يوفر صفحة تتبع.",
-    "labelFileName": "الملصقات"
+    "labelFileName": "الملصقات",
+    "removeItem": "إزالة {name}"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "في الانتظار",
@@ -392,6 +394,12 @@
     "colTracking": "التتبع",
     "colCustomer": "العميل",
     "colWilaya": "الولاية",
-    "colAmount": "المبلغ"
+    "colAmount": "المبلغ",
+    "paidDone": "{count, plural, one {تم تعليم طرد واحد كمحوَّل} two {تم تعليم طردين كمحوَّلين} few {تم تعليم # طرود كمحوَّلة} many {تم تعليم # طردًا كمحوَّلًا} other {تم تعليم # طرد كمحوَّل}}",
+    "paidPartial": "{done, plural, one {تم تعليم طرد واحد كمحوَّل} two {تم تعليم طردين كمحوَّلين} few {تم تعليم # طرود كمحوَّلة} many {تم تعليم # طردًا كمحوَّلًا} other {تم تعليم # طرد كمحوَّل}}. {skipped, plural, one {تم تخطي طرد واحد} two {تم تخطي طردين} few {تم تخطي # طرود} many {تم تخطي # طردًا} other {تم تخطي # طرد}}.",
+    "paidNone": "لم يُعلَّم أي طرد كمحوَّل",
+    "skippedReason": "الطرود المتخطاة حُوِّلت مبالغها سابقًا أو لم تعد في حالة تسليم.",
+    "undo": "تراجع",
+    "undone": "عاد {reference} إلى انتظار التحويل"
   }
 }

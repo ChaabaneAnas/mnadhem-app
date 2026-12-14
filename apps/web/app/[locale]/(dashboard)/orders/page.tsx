@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { apiRequest } from '@/lib/api';
 import { OrdersClient } from './orders-client';
 
@@ -34,19 +35,16 @@ interface Product {
   variants: Variant[];
 }
 
-export default async function OrdersPage() {
-  let orders: Order[] = [];
-  let products: Product[] = [];
-  let fetchError: string | null = null;
+export async function generateMetadata() {
+  const t = await getTranslations('nav');
+  return { title: t('orders') };
+}
 
-  try {
-    [orders, products] = await Promise.all([
-      apiRequest<Order[]>('/orders'),
-      apiRequest<Product[]>('/products'),
-    ]);
-  } catch (err) {
-    fetchError = err instanceof Error ? err.message : 'Failed to load data';
-  }
+export default async function OrdersPage() {
+  const [orders, products] = await Promise.all([
+    apiRequest<Order[]>('/orders'),
+    apiRequest<Product[]>('/products'),
+  ]);
 
   const variants = products.flatMap((p) =>
     p.variants.map((v) => ({
@@ -60,16 +58,6 @@ export default async function OrdersPage() {
       productName: p.name,
     })),
   );
-
-  if (fetchError) {
-    return (
-      <div className="p-8">
-        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-          {fetchError}
-        </div>
-      </div>
-    );
-  }
 
   return <OrdersClient orders={orders} variants={variants} />;
 }

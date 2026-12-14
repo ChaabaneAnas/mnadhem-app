@@ -2,6 +2,11 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { SignInForm } from './sign-in-form';
 
+export async function generateMetadata() {
+  const t = await getTranslations('auth.signIn');
+  return { title: t('cardTitle') };
+}
+
 export default async function SignInPage({
   searchParams,
 }: {

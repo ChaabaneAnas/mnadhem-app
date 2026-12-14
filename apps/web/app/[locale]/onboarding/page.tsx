@@ -4,6 +4,11 @@ import { auth } from '@/auth';
 import { redirect } from '@/i18n/navigation';
 import { OnboardingWizard } from './onboarding-wizard';
 
+export async function generateMetadata() {
+  const t = await getTranslations('onboarding');
+  return { title: t('createStoreTitle') };
+}
+
 export default async function OnboardingPage({
   params,
   searchParams,

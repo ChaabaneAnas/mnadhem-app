@@ -34,7 +34,8 @@
     "orders": "Commandes",
     "settings": "Paramètres",
     "signOut": "Déconnexion",
-    "remittance": "Versements"
+    "remittance": "Versements",
+    "mainNavigation": "Navigation principale"
   },
   "auth": {
     "signIn": {
@@ -192,7 +193,8 @@
     "printPartial": "{done, plural, one {# étiquette prête à imprimer} other {# étiquettes prêtes à imprimer}}. {skipped, plural, one {# commande sans étiquette} other {# commandes sans étiquette}}.",
     "printNone": "Aucune des commandes sélectionnées n’a d’étiquette à imprimer.",
     "noTrackingUrl": "Ce transporteur ne propose pas de page de suivi.",
-    "labelFileName": "etiquettes"
+    "labelFileName": "etiquettes",
+    "removeItem": "Retirer {name}"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "En attente",
@@ -392,6 +394,12 @@
     "colTracking": "Suivi",
     "colCustomer": "Client",
     "colWilaya": "Gouvernorat",
-    "colAmount": "Montant"
+    "colAmount": "Montant",
+    "paidDone": "{count, plural, one {# colis marqué comme versé} other {# colis marqués comme versés}}",
+    "paidPartial": "{done, plural, one {# colis marqué comme versé} other {# colis marqués comme versés}}. {skipped, plural, one {# colis ignoré} other {# colis ignorés}}.",
+    "paidNone": "Aucun colis marqué comme versé",
+    "skippedReason": "Les colis ignorés ont déjà été versés ou ne sont plus livrés.",
+    "undo": "Annuler",
+    "undone": "{reference} est de nouveau en attente de versement"
   }
 }

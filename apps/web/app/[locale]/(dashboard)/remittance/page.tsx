@@ -3,12 +3,15 @@ import { apiRequest } from '@/lib/api';
 import { formatTND } from '@/lib/format';
 import { RemittanceTable, type AwaitingShipment } from './_components/remittance-table';
 
+export async function generateMetadata() {
+  const t = await getTranslations('nav');
+  return { title: t('remittance') };
+}
+
 export default async function RemittancePage() {
   const t = await getTranslations('remittance');
 
-  const shipments = await apiRequest<AwaitingShipment[]>(
-    '/shipments/awaiting-remittance',
-  ).catch((): AwaitingShipment[] => []);
+  const shipments = await apiRequest<AwaitingShipment[]>('/shipments/awaiting-remittance');
 
   // collectedCash is stamped on delivery; fall back to the order's COD amount so
   // a row still shows a figure if an older shipment predates that write.

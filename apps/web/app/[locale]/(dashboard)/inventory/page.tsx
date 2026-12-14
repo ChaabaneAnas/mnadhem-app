@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
 import { apiRequest } from '@/lib/api';
 import { InventoryClient } from './inventory-client';
@@ -25,13 +26,18 @@ interface Tenant {
   storeType: 'MANUAL' | 'SHOPIFY' | 'WOOCOMMERCE';
 }
 
+export async function generateMetadata() {
+  const t = await getTranslations('nav');
+  return { title: t('inventory') };
+}
+
 export default async function InventoryPage() {
   const session = await auth();
   const activeTenantId = session?.user?.activeTenantId;
 
   const [products, tenants] = await Promise.all([
-    apiRequest<Product[]>('/products').catch((): Product[] => []),
-    apiRequest<Tenant[]>('/tenants/my').catch((): Tenant[] => []),
+    apiRequest<Product[]>('/products'),
+    apiRequest<Tenant[]>('/tenants/my'),
   ]);
 
   const storeType =

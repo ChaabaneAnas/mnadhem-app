@@ -53,16 +53,10 @@ interface Product {
   variants: Variant[];
 }
 
-const EMPTY_SUMMARY: Summary = {
-  ordersToday: 0,
-  ordersYesterday: 0,
-  ordersTrendPct: 0,
-  cashInTransit: 0,
-  awaitingRemittance: 0,
-  inTransitCount: 0,
-  lowStockCount: 0,
-  ordersToPack: 0,
-};
+export async function generateMetadata() {
+  const t = await getTranslations('nav');
+  return { title: t('dashboard') };
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -74,10 +68,10 @@ export default async function DashboardPage({
   const t = await getTranslations('dashboard');
 
   const [summary, timeseries, orders, products] = await Promise.all([
-    apiRequest<Summary>('/stats/summary').catch(() => EMPTY_SUMMARY),
-    apiRequest<TimeseriesPoint[]>(`/stats/timeseries?days=${days}`).catch((): TimeseriesPoint[] => []),
-    apiRequest<Order[]>('/orders').catch((): Order[] => []),
-    apiRequest<Product[]>('/products').catch((): Product[] => []),
+    apiRequest<Summary>('/stats/summary'),
+    apiRequest<TimeseriesPoint[]>(`/stats/timeseries?days=${days}`),
+    apiRequest<Order[]>('/orders'),
+    apiRequest<Product[]>('/products'),
   ]);
 
   const inventoryRows = products.flatMap((p) =>
