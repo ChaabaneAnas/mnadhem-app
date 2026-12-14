@@ -6,7 +6,10 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "aramex:stub": "node scripts/aramex-stub.mjs",
+    "test:stub": "node scripts/aramex-stub.test.mjs",
+    "test:e2e": "node --env-file=apps/api/.env scripts/aramex-e2e.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.0",
