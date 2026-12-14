@@ -238,7 +238,7 @@
     "color": "اللون",
     "size": "المقاس",
     "skuGenerateHint": "اتركه فارغًا ليُولّد من SKU المنتج.",
-    "priceLabel": "السعر (DZD) *",
+    "priceLabel": "السعر (TND) *",
     "initialCount": "الكمية الأولية في المستودع",
     "initialCountHint": "كم وحدة لديك في المستودع الآن؟",
     "addVariantBtn": "إضافة المتغيّر",

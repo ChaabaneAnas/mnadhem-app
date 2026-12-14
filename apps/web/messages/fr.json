@@ -131,7 +131,7 @@
     "createFirst": "Créer la première commande",
     "colReference": "Référence",
     "colCustomer": "Client",
-    "colWilaya": "Wilaya",
+    "colWilaya": "Gouvernorat",
     "colCodAmount": "Montant COD",
     "colCourier": "Transporteur",
     "colStatus": "Statut",
@@ -144,8 +144,8 @@
     "customer": "Client",
     "fullName": "Nom complet *",
     "phone": "Téléphone *",
-    "wilayaLabel": "Wilaya *",
-    "selectWilaya": "— sélectionnez une wilaya —",
+    "wilayaLabel": "Gouvernorat *",
+    "selectWilaya": "— sélectionnez un gouvernorat —",
     "commune": "Commune",
     "address": "Adresse",
     "items": "Articles",
@@ -238,7 +238,7 @@
     "color": "Couleur",
     "size": "Taille",
     "skuGenerateHint": "Laissez vide pour générer à partir du SKU du produit.",
-    "priceLabel": "Prix (DZD) *",
+    "priceLabel": "Prix (TND) *",
     "initialCount": "Quantité initiale en entrepôt",
     "initialCountHint": "Combien d'unités avez-vous en entrepôt actuellement ?",
     "addVariantBtn": "Ajouter la variante",
@@ -391,7 +391,7 @@
     "colReference": "Référence",
     "colTracking": "Suivi",
     "colCustomer": "Client",
-    "colWilaya": "Wilaya",
+    "colWilaya": "Gouvernorat",
     "colAmount": "Montant"
   }
 }

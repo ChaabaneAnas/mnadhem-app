@@ -131,7 +131,7 @@
     "createFirst": "Create first order",
     "colReference": "Reference",
     "colCustomer": "Customer",
-    "colWilaya": "Wilaya",
+    "colWilaya": "Governorate",
     "colCodAmount": "COD Amount",
     "colCourier": "Courier",
     "colStatus": "Status",
@@ -144,8 +144,8 @@
     "customer": "Customer",
     "fullName": "Full name *",
     "phone": "Phone *",
-    "wilayaLabel": "Wilaya *",
-    "selectWilaya": "— select wilaya —",
+    "wilayaLabel": "Governorate *",
+    "selectWilaya": "— select governorate —",
     "commune": "Commune",
     "address": "Address",
     "items": "Items",
@@ -238,7 +238,7 @@
     "color": "Color",
     "size": "Size",
     "skuGenerateHint": "Leave empty to generate from the product SKU.",
-    "priceLabel": "Price (DZD) *",
+    "priceLabel": "Price (TND) *",
     "initialCount": "Initial warehouse count",
     "initialCountHint": "How many units are in your warehouse right now?",
     "addVariantBtn": "Add variant",
@@ -391,7 +391,7 @@
     "colReference": "Reference",
     "colTracking": "Tracking",
     "colCustomer": "Customer",
-    "colWilaya": "Wilaya",
+    "colWilaya": "Governorate",
     "colAmount": "Amount"
   }
 }
