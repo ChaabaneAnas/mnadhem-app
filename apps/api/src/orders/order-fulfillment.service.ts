@@ -315,16 +315,20 @@ export class OrderFulfillmentService {
   async trackingUrl(orderId: string, tenantId: string): Promise<{ url: string | null }> {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, tenantId, deletedAt: null },
-      include: { shipment: true },
+      include: {
+        shipment: {
+          select: {
+            trackingNumber: true,
+            courierAccount: { select: { courier: true, trackingUrlTemplate: true } },
+          },
+        },
+      },
     });
 
     if (!order)
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
 
-    const { shipment } = order;
-    if (!shipment?.trackingNumber) return { url: null };
-
-    return { url: this.registry.trackingUrl(shipment.trackingNumber) };
+    return { url: order.shipment && this.registry.trackingUrl(order.shipment) };
   }
 
   /**

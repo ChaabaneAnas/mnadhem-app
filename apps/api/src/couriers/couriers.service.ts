@@ -1,9 +1,22 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Courier, type CourierAccount, type Prisma } from '@mnadhem/database';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Courier, Prisma, type CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { CourierRegistryService } from './courier-registry.service';
 import type { UpdateAramexAccountDto } from './dto/courier-account.dto';
+import type { CreateManualCarrierDto, UpdateManualCarrierDto } from './dto/manual-carrier.dto';
+
+/** What every carrier has in common. Selected by name, so no secret can slip in. */
+const CARRIER_SELECT = {
+  id: true,
+  name: true,
+  courier: true,
+  enabled: true,
+  trackingUrlTemplate: true,
+  lastTestOk: true,
+} satisfies Prisma.CourierAccountSelect;
+
+export type CarrierView = Prisma.CourierAccountGetPayload<{ select: typeof CARRIER_SELECT }>;
 
 /**
  * What the API returns for the tenant's Aramex account.
@@ -57,6 +70,60 @@ export class CouriersService {
     private readonly cipher: SecretCipherService,
     private readonly registry: CourierRegistryService,
   ) {}
+
+  list(tenantId: string): Promise<CarrierView[]> {
+    return this.prisma.courierAccount.findMany({
+      where: { tenantId },
+      select: CARRIER_SELECT,
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async createManual(dto: CreateManualCarrierDto, tenantId: string): Promise<CarrierView> {
+    try {
+      return await this.prisma.courierAccount.create({
+        data: {
+          tenantId,
+          courier: Courier.MANUAL,
+          enabled: true,
+          name: dto.name,
+          trackingUrlTemplate: dto.trackingUrlTemplate || null,
+        },
+        select: CARRIER_SELECT,
+      });
+    } catch (err) {
+      throw nameTaken(err);
+    }
+  }
+
+  async updateManual(
+    id: string,
+    dto: UpdateManualCarrierDto,
+    tenantId: string,
+  ): Promise<CarrierView> {
+    const carrier = await this.prisma.courierAccount.findFirst({
+      where: { id, tenantId, courier: Courier.MANUAL },
+      select: { id: true },
+    });
+    if (!carrier)
+      throw new NotFoundException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
+
+    try {
+      return await this.prisma.courierAccount.update({
+        where: { id },
+        data: {
+          name: dto.name,
+          enabled: dto.enabled,
+          ...(dto.trackingUrlTemplate !== undefined && {
+            trackingUrlTemplate: dto.trackingUrlTemplate || null,
+          }),
+        },
+        select: CARRIER_SELECT,
+      });
+    } catch (err) {
+      throw nameTaken(err);
+    }
+  }
 
   private async tenantSlug(tenantId: string): Promise<string> {
     const tenant = await this.prisma.tenant.findUnique({
@@ -228,6 +295,16 @@ export class CouriersService {
 
     return this.toView(account, await this.tenantSlug(tenantId));
   }
+}
+
+/** A unique violation here can only be the carrier's name; anything else passes through. */
+function nameTaken(err: unknown): unknown {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
+    ? new ConflictException({
+        code: 'CARRIER_NAME_TAKEN',
+        message: 'You already have a carrier with this name',
+      })
+    : err;
 }
 
 /** Copies only the keys the caller actually sent, so absent means unchanged. */

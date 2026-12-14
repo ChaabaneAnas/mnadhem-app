@@ -136,6 +136,48 @@ async function main() {
     await expectStock('still reserved', variant.id, 100, 2, 98);
   }
 
+  section('Manual carriers can be added, edited and turned off');
+  const other = await createStore(`${SLUG}-other`);
+  {
+    const add = (body) => call('POST', '/couriers/manual', body);
+    const navex = await add({ name: ' Navex ' });
+    eq('added', navex.status, 201);
+    eq('name trimmed', navex.body?.name, 'Navex');
+    eq('on from the start', navex.body?.enabled, true);
+
+    const again = await add({ name: 'Navex' });
+    eq('same name refused', again.status, 409);
+    eq('reported as CARRIER_NAME_TAKEN', again.body?.code, 'CARRIER_NAME_TAKEN');
+    eq('another store can use the name', (await api('POST', '/couriers/manual', { name: 'Navex' }, other.id)).status, 201);
+
+    for (const name of ['   ', 'x'.repeat(61), 5]) {
+      const res = await add({ name });
+      eq(`name ${JSON.stringify(name).slice(0, 8)} refused`, res.body?.code, 'CARRIER_NAME_INVALID');
+    }
+    for (const trackingUrlTemplate of ['http://x.tn/{number}', 'https://x.tn/', 'javascript:alert(1)//{number}', 'https://{number}']) {
+      const res = await add({ name: 'Bad link', trackingUrlTemplate });
+      eq(`link ${trackingUrlTemplate} refused`, res.body?.code, 'TRACKING_URL_INVALID');
+    }
+
+    const path = `/couriers/manual/${navex.body?.id}`;
+    const linked = await call('PATCH', path, { trackingUrlTemplate: 'https://t.tn/?n={number}' });
+    eq('link saved', linked.body?.trackingUrlTemplate, 'https://t.tn/?n={number}');
+    const off = await call('PATCH', path, { enabled: false });
+    eq('turned off', off.body?.enabled, false);
+    eq('link kept when not sent', off.body?.trackingUrlTemplate, 'https://t.tn/?n={number}');
+    eq('link cleared', (await call('PATCH', path, { trackingUrlTemplate: '' })).body?.trackingUrlTemplate, null);
+    eq('null name refused', (await call('PATCH', path, { name: null })).body?.code, 'CARRIER_NAME_INVALID');
+
+    await add({ name: 'Intigo' });
+    eq('renaming onto another carrier refused', (await call('PATCH', path, { name: 'Intigo' })).body?.code, 'CARRIER_NAME_TAKEN');
+    eq('another store cannot edit it', (await api('PATCH', path, { enabled: true }, other.id)).body?.code, 'CARRIER_NOT_FOUND');
+    eq('an automatic carrier is not editable here', (await call('PATCH', `/couriers/manual/${aramex.id}`, { name: 'x' })).body?.code, 'CARRIER_NOT_FOUND');
+
+    const list = await call('GET', '/couriers');
+    eq('listed by name', list.body?.map?.((c) => c.name).join(), 'Aramex,Intigo,Navex');
+    check('no secrets in the list', !/Cipher|secret/i.test(list.text));
+  }
+
   finish();
 }
 

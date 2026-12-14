@@ -93,7 +93,21 @@ export class CourierRegistryService {
     return this.cipher.decrypt(account.webhookSecretCipher);
   }
 
-  trackingUrl(awbNumber: string): string {
-    return this.provider.trackingUrl(awbNumber);
+  /** Public tracking page for a parcel, or null when there is none to link to. */
+  trackingUrl(shipment: {
+    trackingNumber: string | null;
+    courierAccount: Pick<CourierAccount, 'courier' | 'trackingUrlTemplate'> | null;
+  }): string | null {
+    const { trackingNumber, courierAccount } = shipment;
+    if (!trackingNumber) return null;
+    if (courierAccount?.courier === Courier.MANUAL) {
+      return (
+        courierAccount.trackingUrlTemplate?.replaceAll(
+          '{number}',
+          encodeURIComponent(trackingNumber),
+        ) ?? null
+      );
+    }
+    return this.provider.trackingUrl(trackingNumber);
   }
 }
