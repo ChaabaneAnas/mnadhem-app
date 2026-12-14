@@ -84,7 +84,7 @@ export class CouriersService {
         hasAccountPin: false,
         accountEntity: null,
         accountCountryCode: null,
-        version: 'v1.0',
+        version: 'v1',
         productGroup: 'EXP',
         productType: 'PPX',
         codCurrency: 'USD',

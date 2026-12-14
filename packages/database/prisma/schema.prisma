@@ -134,9 +134,11 @@ model CourierAccount {
   accountEntity      String?
   /// ISO 2-letter country of the account.
   accountCountryCode String?
-  /// ClientInfo.Version. The manual never states the expected value (max length
-  /// 4), so it is editable rather than hardcoded.
-  version            String  @default("v1.0")
+  /// ClientInfo.Version. §4.1.1 of the manual gives `v1`, and the WSDL
+  /// namespace is .../ShippingAPI/v1/. Still editable rather than hardcoded:
+  /// the manual documents only a max length of 4, and Aramex may issue a
+  /// different value per account.
+  version            String  @default("v1")
 
   // --- Shipping defaults ---
   /// EXP (Express) or DOM (Domestic).
