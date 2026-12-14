@@ -35,7 +35,9 @@ export class ShipmentsService {
         order: { tenantId, deletedAt: null },
       },
       orderBy: { updatedAt: 'desc' },
+      omit: { labelPdf: true },
       include: {
+        courierAccount: { select: { name: true } },
         order: {
           select: { reference: true, customerName: true, wilaya: true, codAmount: true },
         },

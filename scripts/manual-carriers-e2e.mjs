@@ -178,6 +178,142 @@ async function main() {
     check('no secrets in the list', !/Cipher|secret/i.test(list.text));
   }
 
+  const ship = (orders, courierAccountId) => call('POST', '/orders/ship', { courierAccountId, orders });
+  const settle = (event, ...orderIds) => call('POST', '/orders/status', { event, orderIds });
+  const carrierNamed = async (name, trackingUrlTemplate) =>
+    (await call('POST', '/couriers/manual', { name, trackingUrlTemplate })).body;
+  const reasons = (res) => res.body?.skipped?.map((s) => s.reason).join();
+  const trackingLink = async (id) => (await call('GET', `/orders/${id}/tracking`)).body?.url;
+
+  const first = await carrierNamed('Carrier A', 'https://t.tn/?n={number}');
+  const second = await carrierNamed('Carrier B');
+
+  section('Shipping by hand');
+  {
+    const variant = await newVariant();
+    const [a, b, c, d] = [await newOrder(variant), await newOrder(variant), await newOrder(variant), await newOrder(variant)];
+
+    const sent = await ship([{ orderId: a.id, trackingNumber: ' TN/1 & 2 ' }], first.id);
+    eq('accepted', sent.status, 201);
+    eq('one shipped', sent.body?.succeeded, 1);
+    const shipped = await orderOf(a.id);
+    eq('order is in transit', shipped.status, OrderStatus.PROCESSING);
+    eq('number trimmed', shipped.shipment?.trackingNumber, 'TN/1 & 2');
+    eq('linked to the carrier', shipped.shipment?.courierAccountId, first.id);
+    eq('tracking link encoded', await trackingLink(a.id), 'https://t.tn/?n=TN%2F1%20%26%202');
+    await expectStock('not reserved twice', variant.id, 100, 8, 92);
+    const audit = await prisma.webhookEvent.findFirst({ where: { shipmentId: shipped.shipment?.id ?? '-' } });
+    eq('audit names the user', JSON.stringify(audit?.payload), JSON.stringify({ source: 'manual', userId: 'e2e-runner' }));
+
+    eq('shipping it again is skipped', reasons(await ship([{ orderId: a.id }], first.id)), 'ORDER_NOT_SHIPPABLE');
+
+    const batch = await ship(
+      [
+        { orderId: b.id, trackingNumber: 'SAME' },
+        { orderId: c.id, trackingNumber: 'SAME' },
+        { orderId: d.id, trackingNumber: '  ' },
+      ],
+      first.id,
+    );
+    eq('a repeated number does not block the others', batch.body?.succeeded, 2);
+    eq('it is reported', reasons(batch), 'TRACKING_NUMBER_TAKEN');
+    eq('the skipped order is still pending', (await orderOf(c.id)).status, OrderStatus.PENDING_FULFILLMENT);
+    eq('a blank number is stored as none', (await orderOf(d.id)).shipment?.trackingNumber, null);
+    eq('and has no tracking link', await trackingLink(d.id), null);
+    eq('the same number works with another carrier', (await ship([{ orderId: c.id, trackingNumber: 'SAME' }], second.id)).body?.succeeded, 1);
+
+    const listed = (await call('GET', '/orders')).body?.find((o) => o.id === c.id);
+    eq('the order list names the carrier', listed?.shipment?.courierAccount?.name, 'Carrier B');
+    eq('and says there is no label', listed?.shipment?.awbGeneratedAt, null);
+  }
+
+  section('Shipping needs a usable carrier');
+  {
+    const variant = await newVariant();
+    const order = await newOrder(variant);
+    eq('none chosen', reasons(await ship([{ orderId: order.id }])), 'CARRIER_REQUIRED');
+
+    const foreign = (await api('POST', '/couriers/manual', { name: 'Theirs' }, other.id)).body;
+    const stolen = await ship([{ orderId: order.id }], foreign.id);
+    eq("another store's carrier refused", stolen.status, 400);
+    eq('reported as CARRIER_NOT_FOUND', stolen.body?.code, 'CARRIER_NOT_FOUND');
+
+    const off = await carrierNamed('Off');
+    await call('PATCH', `/couriers/manual/${off.id}`, { enabled: false });
+    const disabled = await ship([{ orderId: order.id }], off.id);
+    eq('a carrier turned off is refused', disabled.status, 400);
+    eq('reported as COURIER_DISABLED', disabled.body?.code, 'COURIER_DISABLED');
+
+    const theirs = await api('POST', '/orders/ship', { courierAccountId: foreign.id, orders: [{ orderId: order.id }] }, other.id);
+    eq("another store's order is not found", reasons(theirs), 'ORDER_NOT_FOUND');
+
+    const after = await orderOf(order.id);
+    eq('nothing changed', after.status, OrderStatus.PENDING_FULFILLMENT);
+    eq('no shipment created', after.shipment, null);
+
+    const tooMany = await ship(Array.from({ length: 201 }, () => ({ orderId: 'x' })), first.id);
+    eq('more than 200 orders refused', tooMany.body?.code, 'TOO_MANY_ORDERS_SELECTED');
+    const tooManyIds = await settle('DELIVERED', ...Array.from({ length: 201 }, () => 'x'));
+    eq('also when settling', tooManyIds.body?.code, 'TOO_MANY_ORDERS_SELECTED');
+    eq('only delivered or returned can be set', (await settle('IN_TRANSIT', order.id)).status, 400);
+  }
+
+  section('An order with a label keeps its carrier and number');
+  {
+    const variant = await newVariant();
+    const order = await newLabelledOrder(variant, 'AWB-1');
+    eq('shipped without choosing a carrier', (await ship([{ orderId: order.id, trackingNumber: 'OTHER' }])).body?.succeeded, 1);
+    const after = await orderOf(order.id);
+    eq('same number', after.shipment.trackingNumber, 'AWB-1');
+    eq('same carrier', after.shipment.courierAccountId, aramex.id);
+  }
+
+  section('Delivering by hand');
+  {
+    const variant = await newVariant();
+    const order = await newOrder(variant);
+    eq('not before it ships', reasons(await settle('DELIVERED', order.id)), 'ORDER_NOT_IN_TRANSIT');
+    await ship([{ orderId: order.id, trackingNumber: 'D-1' }], first.id);
+
+    const clicks = await Promise.all(Array.from({ length: 5 }, () => settle('DELIVERED', order.id)));
+    eq('five clicks deliver once', clicks.reduce((sum, r) => sum + (r.body?.succeeded ?? 0), 0), 1);
+    await expectStock('sold once', variant.id, 98, 0, 98);
+    const after = await orderOf(order.id);
+    eq('delivered', after.status, OrderStatus.DELIVERED);
+    eq('cash recorded', Number(after.shipment?.collectedCash), COD);
+
+    const owed = (await call('GET', '/shipments/awaiting-remittance')).body?.find((s) => s.trackingNumber === 'D-1');
+    eq('listed as owed, with the carrier', owed?.courierAccount?.name, 'Carrier A');
+    check('labels are not sent with the list', !!owed && !('labelPdf' in owed));
+    eq('cannot then be returned', reasons(await settle('RETURNED', order.id)), 'ORDER_NOT_IN_TRANSIT');
+  }
+
+  section('A button and a webhook arriving together move stock once');
+  {
+    const variant = await newVariant();
+    const order = await newLabelledOrder(variant, 'BOTH-1');
+    await ship([{ orderId: order.id }]);
+    await Promise.all([
+      settle('DELIVERED', order.id), webhook('BOTH-1', 'DELIVERED'),
+      settle('DELIVERED', order.id), webhook('BOTH-1', 'RETURNED'),
+    ]);
+    const { status } = await orderOf(order.id);
+    if (status === OrderStatus.DELIVERED) await expectStock('delivered once', variant.id, 98, 0, 98);
+    else await expectStock('returned once', variant.id, 100, 0, 100);
+  }
+
+  section('Returning by hand');
+  {
+    const variant = await newVariant();
+    const order = await newOrder(variant);
+    await ship([{ orderId: order.id }], second.id);
+    eq('returned', (await settle('RETURNED', order.id)).body?.succeeded, 1);
+    await expectStock('ready to sell again', variant.id, 100, 0, 100);
+    const after = await orderOf(order.id);
+    eq('order is returned', after.status, OrderStatus.RETURNED);
+    eq('no cash recorded', after.shipment?.collectedCash, null);
+  }
+
   finish();
 }
 

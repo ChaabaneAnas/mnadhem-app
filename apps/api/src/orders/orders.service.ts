@@ -134,7 +134,16 @@ export class OrdersService {
       where: { tenantId, deletedAt: null, ...(wilaya && { wilaya }) },
       include: {
         items: { include: { variant: { select: { name: true, sku: true } } } },
-        shipment: { select: { trackingNumber: true, status: true, courier: true } },
+        shipment: {
+          select: {
+            trackingNumber: true,
+            status: true,
+            courier: true,
+            // Set only when a carrier issued a label, so null means nothing to print.
+            awbGeneratedAt: true,
+            courierAccount: { select: { name: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

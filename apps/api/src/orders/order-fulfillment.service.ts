@@ -236,7 +236,8 @@ export class OrderFulfillmentService {
         },
       }),
       this.prisma.order.updateMany({
-        where: { id: { in: eligibleIds } },
+        // An order shipped by hand while the carrier was answering must not go back.
+        where: { id: { in: eligibleIds }, status: OrderStatus.READY_FOR_SHIPMENT },
         data: { status: OrderStatus.PICKUP_REQUESTED },
       }),
     ]);
