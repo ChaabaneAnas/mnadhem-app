@@ -49,6 +49,15 @@ const PRE_TRANSIT_STATUSES: ReadonlySet<OrderStatus> = new Set([
   OrderStatus.PICKUP_REQUESTED,
 ]);
 
+// Shipment statuses each event may advance from. Delivered, returned and out of
+// zone are final, so repeated or late webhooks match nothing and change nothing.
+const ALLOWED_FROM: Partial<Record<WebhookEventType, ShipmentStatus[]>> = {
+  IN_TRANSIT: [ShipmentStatus.PENDING],
+  DELIVERED: [ShipmentStatus.PENDING, ShipmentStatus.IN_TRANSIT],
+  RETURNED: [ShipmentStatus.PENDING, ShipmentStatus.IN_TRANSIT],
+  OUT_OF_ZONE: [ShipmentStatus.PENDING, ShipmentStatus.IN_TRANSIT],
+};
+
 @Injectable()
 export class InventoryStateMachineService {
   private readonly logger = new Logger(InventoryStateMachineService.name);
@@ -122,8 +131,10 @@ export class InventoryStateMachineService {
   async handle(payload: ICourierWebhookPayload, tenantId: string): Promise<void> {
     const { trackingNumber, event, courier, rawPayload } = payload;
 
-    const shipment = await this.prisma.shipment.findUnique({
-      where: { trackingNumber },
+    // Scoped to the store whose key authenticated the webhook, so one store can
+    // never move another's stock.
+    const shipment = await this.prisma.shipment.findFirst({
+      where: { trackingNumber, order: { tenantId } },
       include: { order: { include: { items: true } } },
     });
 
@@ -137,7 +148,24 @@ export class InventoryStateMachineService {
       const newOrderStatus = ORDER_STATUS_MAP[event];
       const stockDeltas: unknown[] = [];
 
-      if (shipment && deltaSign) {
+      // Claim the transition before touching stock. The status check and the write
+      // are one statement, so of several simultaneous copies only one gets count 1.
+      const claimed =
+        shipment && deltaSign
+          ? await tx.shipment.updateMany({
+              where: { id: shipment.id, status: { in: ALLOWED_FROM[event] } },
+              data: {
+                status: newShipmentStatus,
+                ...(event === 'DELIVERED' && { collectedCash: shipment.order.codAmount }),
+              },
+            })
+          : null;
+
+      if (claimed?.count === 0) {
+        this.logger.warn(`Ignored repeated or late ${event} for ${trackingNumber}`);
+      }
+
+      if (shipment && deltaSign && claimed?.count) {
         // IN_TRANSIT on an order that has not yet been collected means stock was
         // already reserved at manual order creation time — skip the inventory
         // mutation and only advance the statuses to avoid a double-reservation.
@@ -163,14 +191,6 @@ export class InventoryStateMachineService {
           }
         }
 
-        await tx.shipment.update({
-          where: { id: shipment.id },
-          data: {
-            ...(newShipmentStatus && { status: newShipmentStatus }),
-            ...(event === 'DELIVERED' && { collectedCash: shipment.order.codAmount }),
-          },
-        });
-
         if (newOrderStatus) {
           await tx.order.update({
             where: { id: shipment.orderId },
@@ -179,7 +199,7 @@ export class InventoryStateMachineService {
         }
       }
 
-      // Immutable audit record — always written, even for unmatched webhooks
+      // Immutable audit record — always written, even for unmatched or ignored webhooks
       await tx.webhookEvent.create({
         data: {
           courier,
