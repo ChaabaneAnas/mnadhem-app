@@ -319,6 +319,7 @@
     "shipperCity": "Ville",
     "shipperStateCode": "Code région / province",
     "shipperPostCode": "Code postal",
+    "shipperCountryCode": "Code pays",
     "shippingDefaults": "Paramètres d’expédition",
     "shippingDefaultsWarning": "Demandez à Aramex les valeurs applicables à votre compte. Les valeurs par défaut concernent l’express international et peuvent ne pas convenir au domestique.",
     "aramexProductGroup": "Groupe de produit",

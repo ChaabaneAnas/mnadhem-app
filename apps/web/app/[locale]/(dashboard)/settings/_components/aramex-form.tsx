@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { useForm, type Control, type FieldPath } from 'react-hook-form';
+import { useForm, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AlertTriangle, Check, ChevronDown, Copy, X } from 'lucide-react';
@@ -18,23 +18,47 @@ import {
 } from '@/components/ui/form';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
-import {
-  saveAramexAccount,
-  testAramexAccount,
-  type AramexAccountInput,
-  type AramexAccountView,
-} from '../actions';
+import { saveAramexAccount, testAramexAccount, type AramexAccountView } from '../actions';
 
 /**
- * Mirrors `UpdateAramexAccountDto`. Blank is legal everywhere: the merchant
- * collects these values from Aramex over time, and the backend treats a blank
- * coded field as "not supplied" rather than "set to empty" — so a half-filled
- * form saves. Only a value that is present but the wrong shape is rejected.
- *
- * Secrets always render empty and blank means "keep the stored value", which is
- * why they carry no constraint of their own.
+ * Every field Aramex cannot operate without. Six come from `ClientInfo`, six
+ * more from the provider's own `shipper()` guard, which refuses to build a
+ * shipment without them (`ARAMEX_SHIPPER_INCOMPLETE`), and four are the
+ * shipping defaults that go on every consignment.
  */
-function useAramexSchema() {
+const REQUIRED_TO_ENABLE = [
+  'username',
+  'accountNumber',
+  'accountEntity',
+  'accountCountryCode',
+  'version',
+  'productGroup',
+  'productType',
+  'codCurrency',
+  'shipperCompany',
+  'shipperContactName',
+  'shipperPhone',
+  'shipperEmail',
+  'shipperLine1',
+  'shipperCity',
+] as const;
+
+/**
+ * Mirrors `UpdateAramexAccountDto`, which accepts a blank anywhere: the merchant
+ * collects these values from Aramex over time, and the backend treats a blank
+ * coded field as "not supplied" rather than "set to empty", so a half-filled
+ * form still saves.
+ *
+ * Required-ness is therefore gated on `enabled` rather than applied outright.
+ * A draft may be as incomplete as it likes; turning the carrier on is the point
+ * at which every field it needs must actually be there. Demanding them
+ * unconditionally would make a partial save impossible, which is the one thing
+ * this form exists to allow.
+ *
+ * Secrets render empty and blank means "keep the stored value", so one is
+ * demanded only when nothing is stored yet.
+ */
+function useAramexSchema(stored: { hasPassword: boolean; hasAccountPin: boolean }) {
   const tv = useTranslations('validation');
   const te = useTranslations('errors');
 
@@ -53,8 +77,11 @@ function useAramexSchema() {
         .trim()
         .refine((v) => v.length === 0 || v.length <= max, { message });
 
-    return z.object({
-      username: z.string().trim(),
+    return z
+      .object({
+        enabled: z.boolean(),
+        testMode: z.boolean(),
+        username: z.string().trim(),
       accountNumber: z.string().trim(),
       accountEntity: shortCode(3, te('ARAMEX_ENTITY_INVALID')),
       accountCountryCode: code(2, te('ARAMEX_COUNTRY_INVALID')),
@@ -78,14 +105,40 @@ function useAramexSchema() {
       shipperCity: z.string().trim(),
       shipperStateCode: z.string().trim(),
       shipperPostCode: z.string().trim(),
-      password: z.string(),
-      accountPin: z.string(),
-      webhookSecret: z.string(),
-    });
-  }, [tv, te]);
+      // Optional: the provider falls back to accountCountryCode when this is
+      // blank, so a single-country merchant need not fill it in twice.
+      shipperCountryCode: code(2, te('ARAMEX_COUNTRY_INVALID')),
+        password: z.string(),
+        accountPin: z.string(),
+        webhookSecret: z.string(),
+      })
+      .superRefine((values, ctx) => {
+        if (!values.enabled) return;
+
+        const demand = (path: string, satisfied: boolean) => {
+          if (satisfied) return;
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message: tv('required') });
+        };
+
+        for (const field of REQUIRED_TO_ENABLE) {
+          demand(field, values[field].trim().length > 0);
+        }
+        demand('password', stored.hasPassword || values.password.length > 0);
+        demand('accountPin', stored.hasAccountPin || values.accountPin.length > 0);
+      });
+  }, [tv, te, stored.hasPassword, stored.hasAccountPin]);
 }
 
 type AramexFormValues = z.infer<ReturnType<typeof useAramexSchema>>;
+
+/**
+ * Only the text-valued fields. `enabled` and `testMode` are booleans rendered
+ * as switches, and without this the helpers below would accept them and hand a
+ * boolean to an `<Input value>`.
+ */
+type TextFieldName = {
+  [K in keyof AramexFormValues]: AramexFormValues[K] extends string ? K : never;
+}[keyof AramexFormValues];
 
 /**
  * Aramex credentials, shipper identity and shipping defaults.
@@ -107,11 +160,16 @@ export function AramexForm({
   const [testing, startTesting] = useTransition();
   const [copied, setCopied] = useState(false);
 
-  const schema = useAramexSchema();
+  const schema = useAramexSchema({
+    hasPassword: account.hasPassword,
+    hasAccountPin: account.hasAccountPin,
+  });
   const form = useForm<AramexFormValues>({
     resolver: zodResolver(schema),
     // Non-secret values are controlled from the saved account; secrets start empty.
     defaultValues: {
+      enabled: account.enabled,
+      testMode: account.testMode,
       username: account.username ?? '',
       accountNumber: account.accountNumber ?? '',
       accountEntity: account.accountEntity ?? '',
@@ -129,13 +187,14 @@ export function AramexForm({
       shipperCity: account.shipperCity ?? '',
       shipperStateCode: account.shipperStateCode ?? '',
       shipperPostCode: account.shipperPostCode ?? '',
+      shipperCountryCode: account.shipperCountryCode ?? '',
       password: '',
       accountPin: '',
       webhookSecret: '',
     },
   });
 
-  async function persist(values: AramexFormValues, overrides: Partial<AramexAccountInput>) {
+  async function persist(values: AramexFormValues) {
     const { password, accountPin, webhookSecret, ...rest } = values;
     try {
       await saveAramexAccount({
@@ -144,7 +203,6 @@ export function AramexForm({
         ...(password ? { password } : {}),
         ...(accountPin ? { accountPin } : {}),
         ...(webhookSecret ? { webhookSecret } : {}),
-        ...overrides,
       });
       form.resetField('password');
       form.resetField('accountPin');
@@ -159,12 +217,19 @@ export function AramexForm({
   }
 
   /**
-   * The two switches save immediately, so they go through the same validated
-   * submit as the button — a toggle cannot smuggle an invalid field past the
-   * schema on its way to the server.
+   * Both switches are form fields, so flipping one runs the same validation as
+   * the save button — which is what lets "enabled" demand a complete account.
+   * A switch whose save fails validation is put back, so it never shows a state
+   * the server was never given.
    */
-  const saveWith = (overrides: Partial<AramexAccountInput> = {}) =>
-    form.handleSubmit((values) => persist(values, overrides))();
+  async function toggle(field: 'enabled' | 'testMode', next: boolean) {
+    form.setValue(field, next);
+    if (!(await form.trigger())) {
+      form.setValue(field, !next);
+      return;
+    }
+    await persist(form.getValues());
+  }
 
   function test() {
     startTesting(async () => {
@@ -192,11 +257,14 @@ export function AramexForm({
   }
 
   const saving = form.formState.isSubmitting;
+  // Drives the switch and the asterisks alike: the fields are required only
+  // while the carrier is on, so the markers appear exactly when they apply.
+  const enabled = form.watch('enabled');
 
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit((values) => persist(values, {}))}
+        onSubmit={form.handleSubmit(persist)}
         className="space-y-4 rounded-lg border border-border bg-card p-5"
       >
         {/* Header */}
@@ -210,9 +278,9 @@ export function AramexForm({
           <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
-              checked={account.enabled}
+              checked={enabled}
               disabled={saving}
-              onChange={(e) => void saveWith({ enabled: e.target.checked })}
+              onChange={(e) => void toggle('enabled', e.target.checked)}
               className="size-4 cursor-pointer accent-green-900 dark:accent-green-500"
             />
             {t('carrierEnabled')}
@@ -237,19 +305,21 @@ export function AramexForm({
         {/* Credentials */}
         <Section title={t('aramexCredentials')} hint={t('aramexCredentialsHint')}>
           <Grid>
-            <TextField control={form.control} name="username" label={t('aramexUsername')} />
+            <TextField control={form.control} name="username" label={t('aramexUsername')} required={enabled} />
             <SecretField
               control={form.control}
               name="password"
               label={t('aramexPassword')}
               stored={account.hasPassword}
               keepHint={t('apiCredentialKeep')}
+              required={enabled && !account.hasPassword}
             />
             <TextField
               control={form.control}
               name="accountNumber"
               label={t('aramexAccountNumber')}
               mono
+              required={enabled}
             />
             <SecretField
               control={form.control}
@@ -257,6 +327,7 @@ export function AramexForm({
               label={t('aramexAccountPin')}
               stored={account.hasAccountPin}
               keepHint={t('apiCredentialKeep')}
+              required={enabled && !account.hasAccountPin}
             />
             <TextField
               control={form.control}
@@ -264,6 +335,7 @@ export function AramexForm({
               label={t('aramexEntity')}
               placeholder="TUN"
               mono
+              required={enabled}
             />
             <TextField
               control={form.control}
@@ -271,15 +343,16 @@ export function AramexForm({
               label={t('aramexCountryCode')}
               placeholder="TN"
               mono
+              required={enabled}
             />
           </Grid>
 
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
-              checked={account.testMode}
+              checked={form.watch('testMode')}
               disabled={saving}
-              onChange={(e) => void saveWith({ testMode: e.target.checked })}
+              onChange={(e) => void toggle('testMode', e.target.checked)}
               className="size-4 cursor-pointer accent-green-900 dark:accent-green-500"
             />
             {t('aramexTestMode')}
@@ -290,23 +363,24 @@ export function AramexForm({
         {/* Shipper — required by Aramex on every shipment and pickup */}
         <Section title={t('shipperDetails')} hint={t('shipperDetailsHint')}>
           <Grid>
-            <TextField control={form.control} name="shipperCompany" label={t('shipperCompany')} />
+            <TextField control={form.control} name="shipperCompany" label={t('shipperCompany')} required={enabled} />
             <TextField
               control={form.control}
               name="shipperContactName"
               label={t('shipperContactName')}
+              required={enabled}
             />
-            <TextField control={form.control} name="shipperPhone" label={t('shipperPhone')} />
+            <TextField control={form.control} name="shipperPhone" label={t('shipperPhone')} required={enabled} />
             <TextField
               control={form.control}
               name="shipperCellPhone"
               label={t('shipperCellPhone')}
             />
-            <TextField control={form.control} name="shipperEmail" label={t('shipperEmail')} />
-            <TextField control={form.control} name="shipperCity" label={t('shipperCity')} />
+            <TextField control={form.control} name="shipperEmail" label={t('shipperEmail')} required={enabled} />
+            <TextField control={form.control} name="shipperCity" label={t('shipperCity')} required={enabled} />
           </Grid>
           <div className="mt-3">
-            <TextField control={form.control} name="shipperLine1" label={t('shipperLine1')} />
+            <TextField control={form.control} name="shipperLine1" label={t('shipperLine1')} required={enabled} />
           </div>
           <Grid className="mt-3">
             <TextField
@@ -315,6 +389,12 @@ export function AramexForm({
               label={t('shipperStateCode')}
             />
             <TextField control={form.control} name="shipperPostCode" label={t('shipperPostCode')} />
+            <TextField
+              control={form.control}
+              name="shipperCountryCode"
+              label={t('shipperCountryCode')}
+              placeholder="TN"
+            />
           </Grid>
         </Section>
 
@@ -364,6 +444,7 @@ export function AramexForm({
                 label={t('aramexProductGroup')}
                 placeholder="EXP"
                 mono
+                required={enabled}
               />
               <TextField
                 control={form.control}
@@ -371,6 +452,7 @@ export function AramexForm({
                 label={t('aramexProductType')}
                 placeholder="PPX"
                 mono
+                required={enabled}
               />
               <TextField
                 control={form.control}
@@ -378,6 +460,7 @@ export function AramexForm({
                 label={t('aramexCodCurrency')}
                 placeholder="USD"
                 mono
+                required={enabled}
               />
               <TextField
                 control={form.control}
@@ -385,6 +468,7 @@ export function AramexForm({
                 label={t('aramexVersion')}
                 placeholder="v1"
                 mono
+                required={enabled}
               />
             </Grid>
           </div>
@@ -434,18 +518,34 @@ function Grid({ children, className = '' }: { children: React.ReactNode; classNa
   return <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${className}`}>{children}</div>;
 }
 
+/**
+ * The marker tracks the schema rather than the field: these are required only
+ * while the carrier is enabled, so an asterisk on a disabled account would be
+ * claiming something untrue.
+ */
+function RequiredMark({ required }: { required?: boolean }) {
+  if (!required) return null;
+  return (
+    <span aria-hidden className="ms-0.5 text-red-600 dark:text-red-400">
+      *
+    </span>
+  );
+}
+
 function TextField({
   control,
   name,
   label,
   placeholder,
   mono,
+  required,
 }: {
   control: Control<AramexFormValues>;
-  name: FieldPath<AramexFormValues>;
+  name: TextFieldName;
   label: string;
   placeholder?: string;
   mono?: boolean;
+  required?: boolean;
 }) {
   return (
     <FormField
@@ -453,7 +553,10 @@ function TextField({
       name={name}
       render={({ field }) => (
         <FormItem className="gap-1.5">
-          <FormLabel>{label}</FormLabel>
+          <FormLabel>
+            {label}
+            <RequiredMark required={required} />
+          </FormLabel>
           <FormControl>
             <Input
               placeholder={placeholder}
@@ -475,12 +578,14 @@ function SecretField({
   label,
   stored,
   keepHint,
+  required,
 }: {
   control: Control<AramexFormValues>;
-  name: FieldPath<AramexFormValues>;
+  name: TextFieldName;
   label: string;
   stored: boolean;
   keepHint: string;
+  required?: boolean;
 }) {
   return (
     <FormField
@@ -488,7 +593,10 @@ function SecretField({
       name={name}
       render={({ field }) => (
         <FormItem className="gap-1.5">
-          <FormLabel>{label}</FormLabel>
+          <FormLabel>
+            {label}
+            <RequiredMark required={required} />
+          </FormLabel>
           <FormControl>
             <Input
               type="password"

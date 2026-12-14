@@ -319,6 +319,7 @@
     "shipperCity": "المدينة",
     "shipperStateCode": "رمز الولاية / المحافظة",
     "shipperPostCode": "الرمز البريدي",
+    "shipperCountryCode": "رمز البلد",
     "shippingDefaults": "إعدادات الشحن الافتراضية",
     "shippingDefaultsWarning": "اسأل Aramex عن القيم المناسبة لحسابك. القيم الافتراضية تخص الشحن السريع الدولي وقد لا تناسب الشحن المحلي.",
     "aramexProductGroup": "مجموعة المنتج",
