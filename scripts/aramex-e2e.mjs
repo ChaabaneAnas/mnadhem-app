@@ -262,7 +262,9 @@ async function main() {
   check('secrets reported as stored', saved.body?.hasPassword && saved.body?.hasAccountPin);
   check('password never echoed', !saved.text.includes(STUB_ACCOUNT.password));
 
-  const stored = await prisma.courierAccount.findUnique({ where: { tenantId: tenant.id } });
+  const stored = await prisma.courierAccount.findFirst({
+    where: { tenantId: tenant.id, courier: Courier.ARAMEX },
+  });
   check('password encrypted at rest', stored?.passwordCipher?.startsWith('v1:') === true);
   check(
     'plaintext absent from the column',
@@ -374,7 +376,7 @@ async function main() {
   await prisma.order.update({ where: { id: id('E2E-3') }, data: { tenantId: other.id } });
   try {
     await webhook({ WaybillNumber: tracking['E2E-3'], Status: 'DELIVERED' }, WEBHOOK_SECRET);
-    const foreign = await prisma.shipment.findUnique({ where: { trackingNumber: tracking['E2E-3'] } });
+    const foreign = await prisma.shipment.findFirst({ where: { trackingNumber: tracking['E2E-3'] } });
     eq('foreign shipment still PENDING', foreign.status, ShipmentStatus.PENDING);
     await expectStock('untouched by a foreign webhook', variant.id, START_PHYSICAL, reserved0, START_PHYSICAL - reserved0);
   } finally {
@@ -424,7 +426,7 @@ async function main() {
   // precisely so this event advances status without moving units a second time.
   await expectStock('unmoved by IN_TRANSIT', variant.id, START_PHYSICAL, reserved0, START_PHYSICAL - reserved0);
 
-  const s1 = await prisma.shipment.findUnique({
+  const s1 = await prisma.shipment.findFirst({
     where: { trackingNumber: tracking['E2E-1'] },
     include: { order: true },
   });
@@ -451,7 +453,7 @@ async function main() {
   // {-1,-1,0} per unit x2 units: physical and reserved both shrink, available holds.
   await expectStock('after delivery', variant.id, START_PHYSICAL - QTY, reserved0 - QTY, START_PHYSICAL - reserved0);
 
-  const delivered = await prisma.shipment.findUnique({
+  const delivered = await prisma.shipment.findFirst({
     where: { trackingNumber: tracking['E2E-1'] },
     include: { order: true },
   });
@@ -489,7 +491,7 @@ async function main() {
     START_PHYSICAL - reserved0 + QTY,
   );
 
-  const returned = await prisma.shipment.findUnique({
+  const returned = await prisma.shipment.findFirst({
     where: { trackingNumber: tracking['E2E-2'] },
     include: { order: true },
   });

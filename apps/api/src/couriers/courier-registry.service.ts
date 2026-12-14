@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { CourierAccount } from '@mnadhem/database';
+import { Courier, type CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
@@ -8,8 +8,8 @@ import type { AramexCredentials } from './carrier.types';
 /**
  * Resolves a tenant's Aramex account and hands back its decrypted credentials.
  *
- * There is one carrier and one account per tenant, so this is a lookup rather
- * than the provider-selection registry it used to be. Ciphertext never leaves
+ * Aramex is the only automatic carrier, with one account per tenant, so this is
+ * a lookup rather than a provider-selection registry. Ciphertext never leaves
  * this class.
  */
 @Injectable()
@@ -20,9 +20,11 @@ export class CourierRegistryService {
     readonly provider: AramexProvider,
   ) {}
 
-  /** The tenant's carrier, ready to call. Throws if it cannot be used. */
+  /** The tenant's automatic carrier, ready to call. Throws if it cannot be used. */
   async resolveForTenant(tenantId: string): Promise<AramexCredentials> {
-    const account = await this.prisma.courierAccount.findUnique({ where: { tenantId } });
+    const account = await this.prisma.courierAccount.findFirst({
+      where: { tenantId, courier: Courier.ARAMEX },
+    });
 
     if (!account) {
       throw new BadRequestException({
@@ -45,7 +47,9 @@ export class CourierRegistryService {
    * saved but not yet enabled — that is the whole point of testing it.
    */
   async resolveForTest(tenantId: string): Promise<AramexCredentials> {
-    const account = await this.prisma.courierAccount.findUnique({ where: { tenantId } });
+    const account = await this.prisma.courierAccount.findFirst({
+      where: { tenantId, courier: Courier.ARAMEX },
+    });
     if (!account) {
       throw new BadRequestException({
         code: 'ARAMEX_NOT_CONFIGURED',

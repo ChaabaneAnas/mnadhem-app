@@ -9,13 +9,13 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
-import type { CourierAccount } from '@mnadhem/database';
+import { Courier, type CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { InventoryStateMachineService } from './inventory-state-machine.service';
 import { AramexAdapter } from './adapters/aramex.adapter';
 
-/** The only carrier, and the only accepted path segment. */
+/** The only carrier that sends webhooks, and the only accepted path segment. */
 const ARAMEX_SLUG = 'aramex';
 
 @Controller('webhooks')
@@ -51,8 +51,8 @@ export class WebhooksController {
     if (!tenant)
       throw new NotFoundException({ code: 'TENANT_NOT_FOUND', message: 'Tenant not found' });
 
-    const account = await this.prisma.courierAccount.findUnique({
-      where: { tenantId: tenant.id },
+    const account = await this.prisma.courierAccount.findFirst({
+      where: { tenantId: tenant.id, courier: Courier.ARAMEX },
     });
     if (!account)
       throw new UnauthorizedException({

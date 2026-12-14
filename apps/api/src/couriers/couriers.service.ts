@@ -138,16 +138,20 @@ export class CouriersService {
     };
   }
 
+  private findAramex(tenantId: string): Promise<CourierAccount | null> {
+    return this.prisma.courierAccount.findFirst({ where: { tenantId, courier: Courier.ARAMEX } });
+  }
+
   async get(tenantId: string): Promise<AramexAccountView> {
     const [slug, account] = await Promise.all([
       this.tenantSlug(tenantId),
-      this.prisma.courierAccount.findUnique({ where: { tenantId } }),
+      this.findAramex(tenantId),
     ]);
     return this.toView(account, slug);
   }
 
   /**
-   * Upserts the tenant's single account. Secrets absent from the payload are
+   * Creates or updates the tenant's single Aramex account. Secrets absent from the payload are
    * left as they are, so saving the form without retyping a password keeps it.
    */
   async save(dto: UpdateAramexAccountDto, tenantId: string): Promise<AramexAccountView> {
@@ -185,11 +189,17 @@ export class CouriersService {
       }),
     };
 
-    const account = await this.prisma.courierAccount.upsert({
-      where: { tenantId },
-      update: data,
-      create: { ...(data as Prisma.CourierAccountUncheckedCreateInput), tenantId, courier: Courier.ARAMEX },
-    });
+    const existing = await this.findAramex(tenantId);
+    const account = existing
+      ? await this.prisma.courierAccount.update({ where: { id: existing.id }, data })
+      : await this.prisma.courierAccount.create({
+          data: {
+            ...(data as Prisma.CourierAccountUncheckedCreateInput),
+            tenantId,
+            courier: Courier.ARAMEX,
+            name: 'Aramex',
+          },
+        });
 
     return this.toView(account, slug);
   }
@@ -212,7 +222,7 @@ export class CouriersService {
     }
 
     const account = await this.prisma.courierAccount.update({
-      where: { tenantId },
+      where: { id: creds.account.id },
       data: { lastTestedAt: new Date(), lastTestOk: ok, lastTestError: error },
     });
 

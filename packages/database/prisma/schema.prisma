@@ -11,10 +11,13 @@ datasource db {
 // Enums
 // ---------------------------------------------------------------------------
 
-/// Supported courier integrations. Aramex is the only one implemented; the enum
-/// is kept so Shipment and WebhookEvent stay ready for a second carrier.
+/// How a carrier is operated. MANUAL is any delivery company without an API: the
+/// merchant enters tracking numbers and moves the order by hand, and the company's
+/// name lives on CourierAccount. FIRST_DELIVERY is reserved, not implemented yet.
 enum Courier {
   ARAMEX
+  FIRST_DELIVERY
+  MANUAL
 }
 
 /// State machine for a shipment, driven by courier webhook events.
@@ -104,13 +107,14 @@ model Tenant {
   orders          Order[]
   webhookEvents   WebhookEvent[]
   metricSnapshots MetricSnapshot[]
-  /// The tenant's carrier credentials. Replaces the former
+  /// The carriers this tenant ships with. Replaces the former
   /// yalidineApiKey/aramexApiKey/jexportApiKey columns, which conflated the
   /// inbound webhook secret with the outbound API credential.
   courierAccounts CourierAccount[]
 }
 
-/// A tenant's Aramex credentials and shipping defaults.
+/// A carrier a tenant ships with: one row per automatic carrier, and any number
+/// of MANUAL ones. The Aramex columns below are unused by other carriers.
 ///
 /// This is a table rather than columns on Tenant because Aramex authenticates
 /// with a six-field `ClientInfo` block — username, password, account number,
@@ -122,6 +126,13 @@ model CourierAccount {
   id      String  @id @default(cuid())
   courier Courier @default(ARAMEX)
   enabled Boolean @default(false)
+
+  /// Shown to the merchant. Chosen by them for a MANUAL carrier.
+  name                String
+  /// Public tracking page of a MANUAL carrier, with `{number}` as the placeholder.
+  trackingUrlTemplate String?
+  /// API token, for carriers that authenticate with a single one.
+  apiTokenCipher      String?
 
   // --- Aramex ClientInfo (sent with every outbound request) ---
   /// Aramex login email. Not secret — shown back in Settings.
@@ -188,8 +199,9 @@ model CourierAccount {
 
   shipments Shipment[]
 
-  /// One carrier per tenant, which is why there is no "default carrier" flag.
-  @@unique([tenantId])
+  /// A partial unique index, which Prisma cannot express, also limits each tenant
+  /// to one account per automatic carrier. See the manual_carriers migration.
+  @@unique([tenantId, courier, name])
 }
 
 /// Junction table granting a User access to a Tenant with a specific Role.
@@ -328,8 +340,9 @@ model OrderItem {
 model Shipment {
   id String @id @default(cuid())
   /// The courier's AWB / waybill number — returned by the carrier when the label
-  /// is generated, and the key inbound webhooks are matched on.
-  trackingNumber String         @unique
+  /// is generated, and the key inbound webhooks are matched on. Optional for a
+  /// manual carrier, which may not issue one.
+  trackingNumber String?
   courier        Courier
   status         ShipmentStatus @default(PENDING)
 
@@ -362,6 +375,8 @@ model Shipment {
 
   webhookEvents WebhookEvent[]
 
+  /// Two carriers may issue the same number, so it is unique per account only.
+  @@unique([courierAccountId, trackingNumber])
   /// Backs the awaiting-remittance sum, which runs on every dashboard load
   @@index([status, remittedAt])
 }

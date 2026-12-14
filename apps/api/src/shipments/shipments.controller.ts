@@ -2,18 +2,12 @@ import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/co
 import { JwtGuard } from '../common/guards/jwt.guard';
 import { TenantId } from '../common/decorators/user.decorator';
 import { ShipmentsService } from './shipments.service';
-import { CreateShipmentDto } from './dto/create-shipment.dto';
 import { RemitBulkDto, SetRemittedDto } from './dto/remit.dto';
 
 @Controller('shipments')
 @UseGuards(JwtGuard)
 export class ShipmentsController {
   constructor(private readonly service: ShipmentsService) {}
-
-  @Post()
-  create(@Body() dto: CreateShipmentDto, @TenantId() tenantId: string) {
-    return this.service.create(dto, tenantId);
-  }
 
   /**
    * Delivered parcels the courier still owes cash on.

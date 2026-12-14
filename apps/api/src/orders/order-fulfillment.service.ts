@@ -207,7 +207,7 @@ export class OrderFulfillmentService {
     if (eligible.length === 0) return { succeeded: 0, skipped };
 
     const courier = await this.registry.resolveForTenant(tenantId);
-    const awbNumbers = eligible.map((order) => order.shipment!.trackingNumber);
+    const awbNumbers = eligible.map((order) => order.shipment!.trackingNumber!);
 
     let pickup: Awaited<ReturnType<typeof this.registry.provider.requestPickup>>;
     try {
@@ -246,7 +246,7 @@ export class OrderFulfillmentService {
 
   private pickupIneligibility(order: FulfillableOrder): string | null {
     if (order.status !== OrderStatus.READY_FOR_SHIPMENT) return 'ORDER_NOT_READY';
-    if (!order.shipment) return 'ORDER_HAS_NO_AWB';
+    if (!order.shipment?.trackingNumber) return 'ORDER_HAS_NO_AWB';
     return null;
   }
 
@@ -322,7 +322,7 @@ export class OrderFulfillmentService {
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
 
     const { shipment } = order;
-    if (!shipment) return { url: null };
+    if (!shipment?.trackingNumber) return { url: null };
 
     return { url: this.registry.trackingUrl(shipment.trackingNumber) };
   }
