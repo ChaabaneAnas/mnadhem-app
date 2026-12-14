@@ -273,8 +273,8 @@ model Variant {
 /// the Governorate Risk Matrix for refusal-rate analytics.
 model Order {
   id        String @id @default(cuid())
-  /// Merchant's own order reference number
-  reference String @unique
+  /// Merchant's own order reference number (unique per tenant)
+  reference String
 
   /// Total Cash on Delivery amount to be collected from the customer
   codAmount Decimal @db.Decimal(10, 2)
@@ -303,6 +303,7 @@ model Order {
   items    OrderItem[]
   shipment Shipment?
 
+  @@unique([tenantId, reference])
   @@index([tenantId, createdAt])
 }
 

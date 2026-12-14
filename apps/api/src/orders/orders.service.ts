@@ -35,7 +35,9 @@ export class OrdersService {
   ) {}
 
   async create(dto: CreateOrderDto, tenantId: string) {
-    const existing = await this.prisma.order.findUnique({ where: { reference: dto.reference } });
+    const existing = await this.prisma.order.findUnique({
+      where: { tenantId_reference: { tenantId, reference: dto.reference } },
+    });
     if (existing)
       throw new ConflictException({
         code: 'ORDER_REFERENCE_TAKEN',
@@ -78,7 +80,9 @@ export class OrdersService {
    * This is the primary order-creation path for User B (social/manual merchants).
    */
   async createManual(dto: CreateOrderDto, tenantId: string) {
-    const existing = await this.prisma.order.findUnique({ where: { reference: dto.reference } });
+    const existing = await this.prisma.order.findUnique({
+      where: { tenantId_reference: { tenantId, reference: dto.reference } },
+    });
     if (existing)
       throw new ConflictException({
         code: 'ORDER_REFERENCE_TAKEN',
