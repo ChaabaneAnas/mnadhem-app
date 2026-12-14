@@ -1,0 +1,189 @@
+---
+name: Mnadhem
+description: Orders, stock and courier cash for cash-on-delivery merchants, kept in one ordered view.
+colors:
+  deep-slate: "oklch(0.208 0.042 264.695)"
+  forest-ink: "oklch(0.266 0.065 152.934)"
+  slate-gray: "oklch(0.53 0.023 264.364)"
+  alabaster: "oklch(0.984 0.003 247.858)"
+  paper: "oklch(1 0 0)"
+  slate-wash: "oklch(0.968 0.007 247.896)"
+  slate-line: "oklch(0.929 0.013 255.508)"
+  rail-hover: "oklch(0.279 0.041 260.031)"
+  alert-red: "oklch(0.577 0.245 27.325)"
+typography:
+  headline:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+  metric:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    fontFeature: "tnum"
+  title:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+  body:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+  label:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    letterSpacing: "0.025em"
+rounded:
+  sm: "2px"
+  md: "4px"
+  lg: "6px"
+  xl: "10px"
+components:
+  button-primary:
+    backgroundColor: "{colors.forest-ink}"
+    textColor: "{colors.alabaster}"
+    rounded: "{rounded.md}"
+    padding: "8px 16px"
+    height: "36px"
+  button-outline:
+    backgroundColor: "{colors.alabaster}"
+    textColor: "{colors.deep-slate}"
+    rounded: "{rounded.md}"
+    height: "36px"
+  input:
+    textColor: "{colors.deep-slate}"
+    rounded: "{rounded.md}"
+    padding: "4px 12px"
+    height: "36px"
+  metric-card:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  table-head:
+    backgroundColor: "{colors.slate-wash}"
+    textColor: "{colors.slate-gray}"
+    typography: "{typography.label}"
+    padding: "12px 16px"
+---
+
+# Design System: Mnadhem
+
+## Overview
+
+**Creative North Star: "The Ordered Stack"**
+
+The system takes its idea from the logo: separate boxes that fit exactly into one column. Orders, stock and cash are separate blocks, but they share the same edges, spacing and type, so a screen reads as one structure.
+
+The surface is calm and flat: a near-white page, white bordered panels and a dark slate navigation rail. Colour is kept for actions and for parcel status.
+
+**Key Characteristics:**
+- White bordered panels on a near-white page
+- A dark slate navigation rail
+- Small, dense type with aligned figures
+- One dark green for the main action
+- Tinted status pills
+
+## Colors
+
+Cool slate neutrals with one near-black green.
+
+### Primary
+- **Forest Ink** (`--accent`, renders as #032E15): main buttons, their focus ring and chart bars. Also the hover fill of outline and ghost buttons.
+
+### Neutral
+- **Deep Slate** (`--foreground`, `--sidebar`): text and the navigation rail.
+- **Slate Gray** (`--muted-foreground`): secondary text and table headers. It is dark enough for small text on Slate Wash (4.8:1).
+- **Focus Gray** (`--ring`): focus rings, one step lighter.
+- **Alabaster** (`--background`): the page.
+- **Paper** (`--card`): cards, tables, menus.
+- **Slate Wash** (`--muted`): table headers, tab tracks, selected rows.
+- **Slate Line** (`--border`, `--input`): borders and dividers.
+
+### Status
+
+Each order status is a pale fill, a matching border and dark text, defined once in `lib/order-status.ts`.
+
+| Status | Colour |
+|---|---|
+| Pending, Cancelled | Slate |
+| Ready to ship | Blue |
+| Pickup requested | Indigo |
+| Processing | Amber |
+| Delivered | Green |
+| Returned | Red |
+
+### Named Rules
+
+**The Settled Green Rule.** Forest Ink is the action green. The logo mark keeps its own #14532D on light surfaces and uses the lighter `--chart-4` green on the dark rail.
+
+## Typography
+
+**Font:** Geist Sans for French and English. Order references and SKUs use the system monospace font, because Geist Mono is not loaded. Arabic letters use Readex Pro, self-hosted in `app/fonts`, while digits and Latin text stay in Geist. Letter spacing is switched off in Arabic because the letters join.
+
+### Hierarchy
+- **Headline** (600, 20px): page titles.
+- **Metric** (600, 24px, tabular figures): the main number on a dashboard card.
+- **Title** (600, 14px): panel headings.
+- **Form heading** (500, 16px): the heading inside the sign-in card.
+- **Body** (400, 14px): table cells and form text.
+- **Label** (500, 12px, uppercase, slightly tracked): table headers and card labels.
+
+**The Aligned Figures Rule.** Amounts, counts and dates use tabular figures. Format money with `formatTND()`, which shows millimes when there are any and keeps "120 DT" in order on Arabic pages.
+
+## Layout
+
+- A navigation rail sits at the reading start, and moves to the right in Arabic. A 48px top bar holds the rail toggle and language switcher.
+- Page padding is 16px, then 24px from 640px wide and 32px from 1024px.
+- Dashboard cards go from one to two to four columns at those widths, with 16px gaps.
+- Below 640px, the orders table is replaced by a card list.
+- Use logical spacing (`ms-`, `pe-`, `text-start`) so Arabic mirrors correctly.
+
+## Elevation & Depth
+
+**The Only What Floats Rule.** Cards, tables and the page are flat and separated by borders. Only things above the page, such as menus, dialogs, toasts and the bulk bar, carry a shadow (`shadow-md` or `shadow-lg`).
+
+## Shapes
+
+Corners are tight: 4px on controls, 6px on panels and dialogs. Full rounding is for status pills and small count badges.
+
+## Components
+
+### Buttons
+Compact and plain. 36px high by default, 32px in toolbars and page headers. Primary is Forest Ink and fades to 90% on hover. Outline has a border and fills with Forest Ink on hover. Disabled drops to 50% opacity.
+
+### Status pills
+12px medium text, fully rounded, with a 1px border. Always use `orderStatusClasses()`.
+
+### Cards
+White, 1px border, 6px corners. Padding is 20px on dashboard cards, 24px on settings panels and 32px on sign-in. Cards that link elsewhere darken their border on hover. The shared `Card` component follows the same flat style.
+
+### Inputs
+36px high with a 1px border. Focus darkens the border and adds a 3px ring. Errors turn the border red, with the message under the field.
+
+### Tables
+The shared `Table` supplies a Slate Wash header with uppercase labels, 1px row dividers, a light hover tint and a solid tint when selected. In Inventory, each product is a tinted row with its variants indented below, and Ready to Sell figures are green.
+
+### Navigation
+White-on-slate links with a 16px outline icon. The current page gets a lighter slate fill and medium weight.
+
+### Filter tabs
+A Slate Wash track holding one tab per order status, each with its count. The active tab is a white tile. The track scrolls sideways on narrow screens.
+
+### Messages
+Errors inside a page use a pale red panel with a red border, an icon, the message and a retry button.
+
+### Bulk bar (signature)
+Appears at the bottom centre when orders are selected. It shows the count and the batch actions, and disables any action that no selected order qualifies for.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use the theme tokens instead of literal colour values.
+- **Do** pair every status colour with its written label.
+- **Do** check each screen in Arabic as well as French and English.
+
+### Don't:
+- **Don't** add shadows to cards, tables or page sections.
+- **Don't** use gradients or highly saturated colour.
+- **Don't** add a second action colour.

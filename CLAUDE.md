@@ -19,7 +19,7 @@ Enforce an aesthetic of "Quiet Authority." The interface must be a medical-clean
 * **Typography:** Strict, clean geometric typography (sans-serif). Emphasize clear hierarchies and readable data tables.
 * **Colors (Strict adherence to these Tailwind tokens):**
     * `bg-slate-900` / `#0F172A`: Primary Base (Deep Slate). Use for layout structures, primary sidebars, and main typography headers.
-    * `bg-green-900` / `#14532D`: Trust Anchor (Refined Forest Green). Use intentionally for CTAs, finalized delivery statuses, and cleared revenue metrics.
+    * `bg-accent` / `#032E15`: Trust Anchor (Forest Ink). Use intentionally for CTAs, finalized delivery statuses, and cleared revenue metrics.
     * `text-slate-500` / `#64748B`: Supporting Midtone (Slate Gray). Use for secondary descriptions, geometric grid lines, card borders, and database metadata.
     * `bg-slate-50` / `#F8FAFC`: Canvas Backdrop (Crisp Alabaster). Use as the main application background.
 * **Visual Style:** Flat vector styles, crisp borders, no heavy shadows, and no hyper-saturated tech gradients.

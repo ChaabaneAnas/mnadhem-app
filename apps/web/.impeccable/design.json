@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T19:58:57.824Z",
+  "title": "Design System: Mnadhem",
+  "extensions": {
+    "colorMeta": {
+      "deep-slate": {
+        "role": "text and navigation rail",
+        "displayName": "Deep Slate",
+        "canonical": "oklch(0.208 0.042 264.695)",
+        "tonalRamp": [
+          "oklch(0.15 0.021 264.695)",
+          "oklch(0.27 0.034 264.695)",
+          "oklch(0.39 0.042 264.695)",
+          "oklch(0.5 0.042 264.695)",
+          "oklch(0.62 0.038 264.695)",
+          "oklch(0.74 0.029 264.695)",
+          "oklch(0.85 0.017 264.695)",
+          "oklch(0.95 0.006 264.695)"
+        ]
+      },
+      "forest-ink": {
+        "role": "primary action",
+        "displayName": "Forest Ink",
+        "canonical": "oklch(0.266 0.065 152.934)",
+        "tonalRamp": [
+          "oklch(0.15 0.033 152.934)",
+          "oklch(0.27 0.052 152.934)",
+          "oklch(0.39 0.065 152.934)",
+          "oklch(0.5 0.065 152.934)",
+          "oklch(0.62 0.059 152.934)",
+          "oklch(0.74 0.045 152.934)",
+          "oklch(0.85 0.026 152.934)",
+          "oklch(0.95 0.010 152.934)"
+        ]
+      },
+      "slate-gray": {
+        "role": "secondary text",
+        "displayName": "Slate Gray",
+        "canonical": "oklch(0.53 0.023 264.364)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 264.364)",
+          "oklch(0.27 0.018 264.364)",
+          "oklch(0.39 0.023 264.364)",
+          "oklch(0.5 0.023 264.364)",
+          "oklch(0.62 0.021 264.364)",
+          "oklch(0.74 0.016 264.364)",
+          "oklch(0.85 0.009 264.364)",
+          "oklch(0.95 0.003 264.364)"
+        ]
+      },
+      "alabaster": {
+        "role": "page background",
+        "displayName": "Alabaster",
+        "canonical": "oklch(0.984 0.003 247.858)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 247.858)",
+          "oklch(0.27 0.002 247.858)",
+          "oklch(0.39 0.003 247.858)",
+          "oklch(0.5 0.003 247.858)",
+          "oklch(0.62 0.003 247.858)",
+          "oklch(0.74 0.002 247.858)",
+          "oklch(0.85 0.001 247.858)",
+          "oklch(0.95 0.000 247.858)"
+        ]
+      },
+      "paper": {
+        "role": "panel surface",
+        "displayName": "Paper",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.39 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.62 0 0)",
+          "oklch(0.74 0 0)",
+          "oklch(0.85 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "slate-wash": {
+        "role": "table headers and tracks",
+        "displayName": "Slate Wash",
+        "canonical": "oklch(0.968 0.007 247.896)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 247.896)",
+          "oklch(0.27 0.006 247.896)",
+          "oklch(0.39 0.007 247.896)",
+          "oklch(0.5 0.007 247.896)",
+          "oklch(0.62 0.006 247.896)",
+          "oklch(0.74 0.005 247.896)",
+          "oklch(0.85 0.003 247.896)",
+          "oklch(0.95 0.001 247.896)"
+        ]
+      },
+      "slate-line": {
+        "role": "borders",
+        "displayName": "Slate Line",
+        "canonical": "oklch(0.929 0.013 255.508)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 255.508)",
+          "oklch(0.27 0.010 255.508)",
+          "oklch(0.39 0.013 255.508)",
+          "oklch(0.5 0.013 255.508)",
+          "oklch(0.62 0.012 255.508)",
+          "oklch(0.74 0.009 255.508)",
+          "oklch(0.85 0.005 255.508)",
+          "oklch(0.95 0.002 255.508)"
+        ]
+      },
+      "rail-hover": {
+        "role": "navigation hover and current page",
+        "displayName": "Rail Hover",
+        "canonical": "oklch(0.279 0.041 260.031)",
+        "tonalRamp": [
+          "oklch(0.15 0.021 260.031)",
+          "oklch(0.27 0.033 260.031)",
+          "oklch(0.39 0.041 260.031)",
+          "oklch(0.5 0.041 260.031)",
+          "oklch(0.62 0.037 260.031)",
+          "oklch(0.74 0.029 260.031)",
+          "oklch(0.85 0.016 260.031)",
+          "oklch(0.95 0.006 260.031)"
+        ]
+      },
+      "alert-red": {
+        "role": "errors and destructive actions",
+        "displayName": "Alert Red",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.15 0.122 27.325)",
+          "oklch(0.27 0.196 27.325)",
+          "oklch(0.39 0.245 27.325)",
+          "oklch(0.5 0.245 27.325)",
+          "oklch(0.62 0.221 27.325)",
+          "oklch(0.74 0.171 27.325)",
+          "oklch(0.85 0.098 27.325)",
+          "oklch(0.95 0.037 27.325)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "The main number on a dashboard card."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells and form text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Table headers and card labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Menus, selects and toasts."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Dialogs, sheets and the bulk bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and focus changes."
+      },
+      {
+        "name": "panel-open",
+        "value": "200ms",
+        "purpose": "Dialogs fading and scaling in."
+      },
+      {
+        "name": "rail-toggle",
+        "value": "200ms linear",
+        "purpose": "Navigation rail opening and closing."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">New order</button>",
+      "css": ".ds-btn-primary{font-family:'Readex Pro','Geist Sans',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border-radius:4px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s cubic-bezier(.4,0,.2,1);border:0;background:var(--accent);color:var(--accent-foreground);}.ds-btn-primary:hover{background:color-mix(in oklab,var(--accent) 90%,transparent)}.ds-btn-primary:active{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions beside the main one.",
+      "html": "<button class=\"ds-btn-outline\">Bulk import</button>",
+      "css": ".ds-btn-outline{font-family:'Readex Pro','Geist Sans',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border-radius:4px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s cubic-bezier(.4,0,.2,1);border:1px solid var(--border);background:var(--background);color:var(--foreground);}.ds-btn-outline:hover{background:var(--accent);color:var(--accent-foreground)}.ds-btn-outline:active{opacity:.9}.ds-btn-outline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-btn-outline:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Single-line form field with its label.",
+      "html": "<label class=\"ds-field\">Store name<input class=\"ds-input\" placeholder=\"My Store\"></label>",
+      "css": ".ds-field{font-family:'Readex Pro','Geist Sans',sans-serif;display:grid;gap:8px;font-size:14px;font-weight:500;color:var(--foreground)}.ds-input{font-family:'Readex Pro','Geist Sans',sans-serif;box-sizing:border-box;height:36px;width:100%;border:1px solid var(--input);border-radius:4px;background:transparent;padding:4px 12px;font-size:14px;color:var(--foreground);outline:none;transition:box-shadow .15s,border-color .15s}.ds-input::placeholder{color:var(--muted-foreground)}.ds-input:hover,.ds-input:active{border-color:var(--input)}.ds-input:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50%,transparent)}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "description": "Parcel status, always with its written label.",
+      "html": "<span class=\"ds-pill-delivered\">Delivered</span> <span class=\"ds-pill-pickup\">Pickup requested</span> <span class=\"ds-pill-returned\">Returned</span>",
+      "css": ".ds-pill-delivered{font-family:'Readex Pro','Geist Sans',sans-serif;display:inline-flex;align-items:center;border-radius:9999px;border:1px solid oklch(92.5% .084 155.995);background:oklch(98.2% .018 155.826);color:oklch(44.8% .119 151.328);padding:2px 8px;font-size:12px;font-weight:500}.ds-pill-pickup{font-family:'Readex Pro','Geist Sans',sans-serif;display:inline-flex;align-items:center;border-radius:9999px;border:1px solid oklch(87% .065 274.039);background:oklch(96.2% .018 272.314);color:oklch(45.7% .24 277.023);padding:2px 8px;font-size:12px;font-weight:500}.ds-pill-returned{font-family:'Readex Pro','Geist Sans',sans-serif;display:inline-flex;align-items:center;border-radius:9999px;border:1px solid oklch(88.5% .062 18.334);background:oklch(97.1% .013 17.38);color:oklch(50.5% .213 27.518);padding:2px 8px;font-size:12px;font-weight:500}"
+    },
+    {
+      "name": "Metric Card",
+      "kind": "card",
+      "refersTo": "metric-card",
+      "description": "One headline figure on the dashboard, linking to its detail page.",
+      "html": "<a class=\"ds-metric\" href=\"#\"><span class=\"ds-metric-label\">Awaiting remittance</span><span class=\"ds-metric-value\">120 DT</span><span class=\"ds-metric-note\">Collected, not yet paid out</span></a>",
+      "css": ".ds-metric{font-family:'Readex Pro','Geist Sans',sans-serif;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:20px;text-decoration:none;transition:border-color .15s}.ds-metric:hover,.ds-metric:active{border-color:var(--ring)}.ds-metric:focus-visible{outline:2px solid var(--ring)}.ds-metric-label{font-size:12px;font-weight:500;letter-spacing:.025em;text-transform:uppercase;color:var(--muted-foreground)}.ds-metric-value{margin-top:12px;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground)}.ds-metric-note{margin-top:4px;font-size:12px;color:var(--muted-foreground)}"
+    },
+    {
+      "name": "Navigation Item",
+      "kind": "nav",
+      "description": "Link in the dark rail; the current page is filled.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav\" href=\"#\">Inventory</a><a class=\"ds-nav\" aria-current=\"page\" href=\"#\">Orders</a></nav>",
+      "css": ".ds-rail{display:grid;gap:4px;background:var(--sidebar);padding:16px 12px}.ds-nav{font-family:'Readex Pro','Geist Sans',sans-serif;display:flex;align-items:center;height:32px;box-sizing:border-box;padding:8px;border-radius:4px;font-size:14px;color:var(--sidebar-foreground);text-decoration:none}.ds-nav:hover{background:color-mix(in oklab,var(--sidebar-foreground) 10%,transparent)}.ds-nav:active,.ds-nav[aria-current]{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}.ds-nav[aria-current]{font-weight:500}.ds-nav:focus-visible{outline:2px solid var(--sidebar-ring)}"
+    },
+    {
+      "name": "Orders Table",
+      "kind": "custom",
+      "refersTo": "table-head",
+      "description": "Dense record table with a tinted label header.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Reference</th><th>Customer</th><th>COD amount</th></tr></thead><tbody><tr><td>ORD-1</td><td>Client</td><td>120 DT</td></tr></tbody></table>",
+      "css": ".ds-table{font-family:'Readex Pro','Geist Sans',sans-serif;width:100%;border:1px solid var(--border);border-radius:6px;border-spacing:0;overflow:hidden;background:var(--card);font-size:14px;color:var(--foreground);font-variant-numeric:tabular-nums}.ds-table th{background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:500;letter-spacing:.025em;text-transform:uppercase;text-align:start;padding:12px 16px}.ds-table td{border-top:1px solid var(--border);padding:12px 16px}.ds-table tbody tr:hover{background:color-mix(in oklab,var(--muted) 50%,transparent)}"
+    },
+    {
+      "name": "Bulk Bar",
+      "kind": "custom",
+      "description": "Floats above the page while orders are selected.",
+      "html": "<div class=\"ds-bulk\"><span>3 orders selected</span><button class=\"ds-bulk-btn\">Request pickup</button></div>",
+      "css": ".ds-bulk{font-family:'Readex Pro','Geist Sans',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:10px;font-size:12px;font-weight:500;color:var(--foreground);box-shadow:0 10px 15px -3px rgb(0 0 0 / .1),0 4px 6px -4px rgb(0 0 0 / .1)}.ds-bulk-btn{font-family:'Readex Pro','Geist Sans',sans-serif;height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-foreground);font-size:12px;font-weight:500;cursor:pointer}.ds-bulk-btn:hover,.ds-bulk-btn:active{opacity:.9}.ds-bulk-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Ordered Stack",
+    "overview": "The system takes its idea from the logo: separate boxes that fit exactly into one column. Orders, stock and cash are separate blocks, but they share the same edges, spacing and type, so a screen reads as one structure.\n\nThe surface is calm and flat: a near-white page, white bordered panels and a dark slate navigation rail. Colour is kept for actions and for parcel status.",
+    "keyCharacteristics": [
+      "White bordered panels on a near-white page",
+      "A dark slate navigation rail",
+      "Small, dense type with aligned figures",
+      "One dark green for the main action",
+      "Tinted status pills"
+    ],
+    "rules": [
+      {
+        "name": "The Settled Green Rule",
+        "body": "Forest Ink is the action green. The logo mark keeps its own #14532D on light surfaces and uses the lighter `--chart-4` green on the dark rail.",
+        "section": "colors"
+      },
+      {
+        "name": "The Aligned Figures Rule",
+        "body": "Amounts, counts and dates use tabular figures. Format money with `formatTND()`, which shows millimes when there are any and keeps \"120 DT\" in order on Arabic pages.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only What Floats Rule",
+        "body": "Cards, tables and the page are flat and separated by borders. Only things above the page, such as menus, dialogs, toasts and the bulk bar, carry a shadow (`shadow-md` or `shadow-lg`).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the theme tokens instead of literal colour values.",
+      "**Do** pair every status colour with its written label.",
+      "**Do** check each screen in Arabic as well as French and English."
+    ],
+    "donts": [
+      "**Don't** add shadows to cards, tables or page sections.",
+      "**Don't** use gradients or highly saturated colour.",
+      "**Don't** add a second action colour."
+    ]
+  }
+}

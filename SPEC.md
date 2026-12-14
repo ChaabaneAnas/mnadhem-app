@@ -14,7 +14,7 @@ In the local retail and e-commerce ecosystem, Cash on Delivery (COD) accounts fo
 
 ### Visual Design Tokens
 * **Primary Base (Deep Slate - #0F172A):** Foundational structure, headers, and sidebar navigation.
-* **Trust Anchor (Refined Forest Green - #14532D):** Call-to-actions, financial growth, successful deliveries.
+* **Trust Anchor (Forest Ink - #032E15):** Call-to-actions, financial growth, successful deliveries.
 * **Supporting Midtone (Slate Gray - #64748B):** Geometric grid system, card borders, secondary text.
 * **Canvas Backdrop (Crisp Alabaster - #F8FAFC):** Medical-clean workspace background.
 
