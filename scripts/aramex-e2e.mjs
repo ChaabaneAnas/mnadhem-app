@@ -13,14 +13,14 @@
  * Everything belonging to the fixture tenant is wiped first, so the run is
  * repeatable and the expected stock numbers are absolute rather than relative.
  */
-import { createHmac } from 'node:crypto';
 import pkg from '@mnadhem/database';
+import {
+  API, AUTH_SECRET, all, api, check, eq, expectStock, finish, section, wipeTenant,
+} from './e2e-lib.mjs';
 
 // dist/index.js is CJS, so the named exports are only reachable off the default.
 const { prisma, Courier, OrderStatus, ShipmentStatus, StoreType } = pkg;
 
-const API = `http://localhost:${process.env.PORT ?? 3000}/api/v1`;
-const AUTH_SECRET = process.env.AUTH_SECRET;
 const TENANT_SLUG = 'aramex-e2e';
 const WEBHOOK_SECRET = 'e2e-webhook-secret';
 
@@ -40,79 +40,7 @@ const COD = '120.00';
 
 const ORDERS = ['E2E-1', 'E2E-2', 'E2E-3'];
 
-// ── Assertions ──────────────────────────────────────────────────────────────
-
-let passed = 0;
-const failures = [];
-
-function check(name, condition, detail = '') {
-  if (condition) {
-    passed += 1;
-    console.log(`  ok    ${name}`);
-  } else {
-    failures.push(name);
-    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
-  }
-}
-
-const eq = (name, actual, expected) =>
-  check(name, Object.is(actual, expected), `expected ${expected}, got ${actual}`);
-
-/**
- * `[].every(...)` is true, so a step that produced nothing would silently
- * "pass" every per-row assertion about it — which is exactly what happened the
- * first time this driver ran against a deliberately broken provider. An empty
- * collection is a failure here, never a pass.
- */
-const all = (name, rows, predicate) =>
-  check(
-    name,
-    Array.isArray(rows) && rows.length > 0 && rows.every(predicate),
-    rows?.length ? '' : 'no rows to check',
-  );
-
-function section(title) {
-  console.log(`\n${title}`);
-}
-
 // ── HTTP ────────────────────────────────────────────────────────────────────
-
-const b64url = (input) =>
-  Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-/**
- * Mints the same HS256 token apps/web/lib/api.ts signs — the guard only reads
- * the `userId` and `activeTenantId` claims and never looks the user up, so no
- * User row is needed.
- */
-function token(tenantId) {
-  const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const now = Math.floor(Date.now() / 1000);
-  const payload = b64url(
-    JSON.stringify({ userId: 'e2e-runner', activeTenantId: tenantId, iat: now, exp: now + 3600 }),
-  );
-  const signature = createHmac('sha256', AUTH_SECRET).update(`${header}.${payload}`).digest('base64url');
-  return `${header}.${payload}.${signature}`;
-}
-
-async function api(method, path, body, tenantId) {
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token(tenantId)}`,
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const text = await res.text();
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    /* non-JSON error page */
-  }
-  return { status: res.status, body: json, text };
-}
 
 async function webhook(body, apiKey) {
   const res = await fetch(`${API}/webhooks/${TENANT_SLUG}/aramex`, {
@@ -126,18 +54,7 @@ async function webhook(body, apiKey) {
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 async function seed() {
-  const existing = await prisma.tenant.findUnique({ where: { slug: TENANT_SLUG } });
-  if (existing) {
-    // Explicit order rather than relying on cascade: WebhookEvent.tenant has no
-    // onDelete rule, so it would block the tenant delete.
-    await prisma.webhookEvent.deleteMany({ where: { tenantId: existing.id } });
-    await prisma.shipment.deleteMany({ where: { order: { tenantId: existing.id } } });
-    await prisma.orderItem.deleteMany({ where: { order: { tenantId: existing.id } } });
-    await prisma.order.deleteMany({ where: { tenantId: existing.id } });
-    await prisma.variant.deleteMany({ where: { product: { tenantId: existing.id } } });
-    await prisma.product.deleteMany({ where: { tenantId: existing.id } });
-    await prisma.courierAccount.deleteMany({ where: { tenantId: existing.id } });
-  }
+  await wipeTenant(TENANT_SLUG);
 
   const tenant = await prisma.tenant.upsert({
     where: { slug: TENANT_SLUG },
@@ -188,30 +105,6 @@ async function seed() {
   }
 
   return { tenant, variant, orders };
-}
-
-const stockOf = async (variantId) => {
-  const v = await prisma.variant.findUnique({ where: { id: variantId } });
-  return { physical: v.stockPhysical, reserved: v.stockReserved, available: v.stockAvailable };
-};
-
-/**
- * Asserts the whole triple at once, plus the standing invariant
- * `available = physical - reserved`. Checking the invariant every time is what
- * turns a wrong delta into an immediate failure rather than a later mystery.
- */
-async function expectStock(label, variantId, physical, reserved, available) {
-  const s = await stockOf(variantId);
-  check(
-    `stock ${label}`,
-    s.physical === physical && s.reserved === reserved && s.available === available,
-    `expected ${physical}/${reserved}/${available}, got ${s.physical}/${s.reserved}/${s.available}`,
-  );
-  check(
-    `invariant available = physical - reserved (${label})`,
-    s.available === s.physical - s.reserved,
-    `${s.available} != ${s.physical} - ${s.reserved}`,
-  );
 }
 
 // ── Run ─────────────────────────────────────────────────────────────────────
@@ -514,11 +407,7 @@ async function main() {
   const third = await prisma.order.findUnique({ where: { id: id('E2E-3') } });
   eq('E2E-3 still PICKUP_REQUESTED', third.status, OrderStatus.PICKUP_REQUESTED);
 
-  console.log(`\n${passed} passed, ${failures.length} failed`);
-  if (failures.length > 0) {
-    console.log(failures.map((f) => `  - ${f}`).join('\n'));
-    process.exitCode = 1;
-  }
+  finish();
 }
 
 main()

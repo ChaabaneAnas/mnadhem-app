@@ -1,9 +1,13 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { OrderStatus, Prisma, ShipmentStatus } from '@mnadhem/database';
+import { OrderStatus, Prisma, ShipmentStatus, type Courier } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ICourierWebhookPayload, WebhookEventType } from './interfaces/courier-webhook-payload.interface';
 
 type Tx = Prisma.TransactionClient;
+
+const LOCKED_ORDER_INCLUDE = { items: true, shipment: true } satisfies Prisma.OrderInclude;
+
+export type LockedOrder = Prisma.OrderGetPayload<{ include: typeof LOCKED_ORDER_INCLUDE }>;
 
 interface StockDelta {
   physical: number;
@@ -128,90 +132,148 @@ export class InventoryStateMachineService {
     }
   }
 
-  async handle(payload: ICourierWebhookPayload, tenantId: string): Promise<void> {
+  /**
+   * Reads one order and holds its row until `tx` ends. Every path that changes an
+   * order's status goes through here first, so a button, a webhook and a cancel
+   * arriving together run one after another, each seeing the previous result.
+   *
+   * Null when the order is deleted or belongs to another store.
+   */
+  async lockOrder(orderId: string, tenantId: string, tx: Tx): Promise<LockedOrder | null> {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Order"
+      WHERE "id" = ${orderId} AND "tenantId" = ${tenantId} AND "deletedAt" IS NULL
+      FOR UPDATE`;
+    if (rows.length === 0) return null;
+
+    return tx.order.findUnique({ where: { id: orderId }, include: LOCKED_ORDER_INCLUDE });
+  }
+
+  /** Entry point for carrier webhooks, which identify a parcel by its number. */
+  async handle(
+    payload: ICourierWebhookPayload,
+    tenantId: string,
+    courierAccountId: string,
+  ): Promise<void> {
     const { trackingNumber, event, courier, rawPayload } = payload;
 
-    // Scoped to the store whose key authenticated the webhook, so one store can
-    // never move another's stock.
-    const shipment = await this.prisma.shipment.findFirst({
-      where: { trackingNumber, order: { tenantId } },
-      include: { order: { include: { items: true } } },
-    });
+    // Scoped to the account whose key authenticated the webhook: two carriers may
+    // issue the same number, and one store can never move another's stock.
+    const shipment = trackingNumber
+      ? await this.prisma.shipment.findFirst({
+          where: { trackingNumber, courierAccountId, order: { tenantId } },
+          select: { id: true, orderId: true },
+        })
+      : null;
 
     if (!shipment) {
       this.logger.warn(`Unmatched webhook — tracking: ${trackingNumber}, event: ${event}`);
+      await this.prisma.webhookEvent.create({
+        data: { courier, eventType: event, payload: rawPayload as never, tenantId },
+      });
+      return;
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      const deltaSign = DELTA_MAP[event];
-      const newShipmentStatus = SHIPMENT_STATUS_MAP[event];
-      const newOrderStatus = ORDER_STATUS_MAP[event];
-      const stockDeltas: unknown[] = [];
+    const changed = await this.prisma.$transaction((tx) =>
+      this.applyEvent(
+        {
+          shipmentId: shipment.id,
+          orderId: shipment.orderId,
+          tenantId,
+          event,
+          courier,
+          payload: rawPayload,
+        },
+        tx,
+      ),
+    );
 
-      // Claim the transition before touching stock. The status check and the write
-      // are one statement, so of several simultaneous copies only one gets count 1.
-      const claimed =
-        shipment && deltaSign
-          ? await tx.shipment.updateMany({
-              where: { id: shipment.id, status: { in: ALLOWED_FROM[event] } },
-              data: {
-                status: newShipmentStatus,
-                ...(event === 'DELIVERED' && { collectedCash: shipment.order.codAmount }),
-              },
-            })
-          : null;
+    if (changed) this.logger.log(`Handled ${event} for ${trackingNumber} (tenant: ${tenantId})`);
+    else this.logger.warn(`Ignored ${event} for ${trackingNumber}: nothing to change`);
+  }
 
-      if (claimed?.count === 0) {
-        this.logger.warn(`Ignored repeated or late ${event} for ${trackingNumber}`);
-      }
+  /**
+   * The single place a parcel's status changes, whoever reports it. Moves the
+   * stock, advances the shipment and the order, and records the event.
+   *
+   * Returns false when nothing changed: the event is a repeat, arrived late, or
+   * its order was cancelled or deleted. It is still recorded.
+   */
+  async applyEvent(
+    input: {
+      shipmentId: string;
+      orderId: string;
+      tenantId: string;
+      event: WebhookEventType;
+      courier: Courier;
+      payload: Record<string, unknown>;
+    },
+    tx: Tx,
+  ): Promise<boolean> {
+    const { shipmentId, orderId, tenantId, event, courier, payload } = input;
+    const deltaSign = DELTA_MAP[event];
+    const newOrderStatus = ORDER_STATUS_MAP[event];
+    const stockDeltas: unknown[] = [];
 
-      if (shipment && deltaSign && claimed?.count) {
-        // IN_TRANSIT on an order that has not yet been collected means stock was
-        // already reserved at manual order creation time — skip the inventory
-        // mutation and only advance the statuses to avoid a double-reservation.
-        const stockAlreadyReserved =
-          event === 'IN_TRANSIT' && PRE_TRANSIT_STATUSES.has(shipment.order.status);
+    const order = await this.lockOrder(orderId, tenantId, tx);
 
-        if (!stockAlreadyReserved) {
-          for (const item of shipment.order.items) {
-            await tx.variant.update({
-              where: { id: item.variantId },
-              data: {
-                stockPhysical: { increment: deltaSign.physical * item.quantity },
-                stockReserved: { increment: deltaSign.reserved * item.quantity },
-                stockAvailable: { increment: deltaSign.available * item.quantity },
-              },
-            });
+    // Cancelling or deleting already gave the stock back, so a late event must not
+    // move it again.
+    const claimed =
+      order && order.status !== OrderStatus.CANCELLED && deltaSign
+        ? await tx.shipment.updateMany({
+            where: { id: shipmentId, status: { in: ALLOWED_FROM[event] } },
+            data: {
+              status: SHIPMENT_STATUS_MAP[event],
+              ...(event === 'DELIVERED' && { collectedCash: order.codAmount }),
+            },
+          })
+        : null;
+    const changed = claimed?.count === 1;
 
-            stockDeltas.push({
-              variantId: item.variantId,
-              quantity: item.quantity,
-              delta: deltaSign,
-            });
-          }
-        }
+    if (changed && order && deltaSign) {
+      // IN_TRANSIT on an order that has not yet been collected means stock was
+      // already reserved at manual order creation time — skip the inventory
+      // mutation and only advance the statuses to avoid a double-reservation.
+      const stockAlreadyReserved =
+        event === 'IN_TRANSIT' && PRE_TRANSIT_STATUSES.has(order.status);
 
-        if (newOrderStatus) {
-          await tx.order.update({
-            where: { id: shipment.orderId },
-            data: { status: newOrderStatus },
+      if (!stockAlreadyReserved) {
+        for (const item of order.items) {
+          await tx.variant.update({
+            where: { id: item.variantId },
+            data: {
+              stockPhysical: { increment: deltaSign.physical * item.quantity },
+              stockReserved: { increment: deltaSign.reserved * item.quantity },
+              stockAvailable: { increment: deltaSign.available * item.quantity },
+            },
+          });
+
+          stockDeltas.push({
+            variantId: item.variantId,
+            quantity: item.quantity,
+            delta: deltaSign,
           });
         }
       }
 
-      // Immutable audit record — always written, even for unmatched or ignored webhooks
-      await tx.webhookEvent.create({
-        data: {
-          courier,
-          eventType: event,
-          payload: rawPayload as never,
-          tenantId,
-          shipmentId: shipment?.id ?? null,
-          stockDelta: stockDeltas.length > 0 ? (stockDeltas as never) : undefined,
-        },
-      });
+      if (newOrderStatus) {
+        await tx.order.update({ where: { id: orderId }, data: { status: newOrderStatus } });
+      }
+    }
+
+    // Immutable audit record — always written, even for ignored events
+    await tx.webhookEvent.create({
+      data: {
+        courier,
+        eventType: event,
+        payload: payload as never,
+        tenantId,
+        shipmentId,
+        stockDelta: stockDeltas.length > 0 ? (stockDeltas as never) : undefined,
+      },
     });
 
-    this.logger.log(`Handled ${event} for ${trackingNumber} (tenant: ${tenantId})`);
+    return changed;
   }
 }

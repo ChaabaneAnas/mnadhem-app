@@ -63,7 +63,7 @@ export class WebhooksController {
     this.validateApiKey(account, apiKey);
 
     const payload = this.aramex.normalize(body);
-    await this.stateMachine.handle(payload, tenant.id);
+    await this.stateMachine.handle(payload, tenant.id, account.id);
 
     return { received: true };
   }

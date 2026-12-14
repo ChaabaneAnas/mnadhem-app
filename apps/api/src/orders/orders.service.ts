@@ -163,21 +163,19 @@ export class OrdersService {
    * settled with the courier, not in this app.
    */
   async cancel(id: string, tenantId: string) {
-    const order = await this.prisma.order.findFirst({
-      where: { id, tenantId, deletedAt: null },
-    });
-    if (!order)
-      throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
-    if (!CANCELLABLE_STATUSES.has(order.status)) {
-      throw new BadRequestException({
-        code: 'ORDER_NOT_CANCELLABLE',
-        message:
-          'Only orders that have not been collected yet can be cancelled. Once a pickup is ' +
-          'requested, cancel with the courier directly.',
-      });
-    }
-
     return this.prisma.$transaction(async (tx) => {
+      const order = await this.stateMachine.lockOrder(id, tenantId, tx);
+      if (!order)
+        throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      if (!CANCELLABLE_STATUSES.has(order.status)) {
+        throw new BadRequestException({
+          code: 'ORDER_NOT_CANCELLABLE',
+          message:
+            'Only orders that have not been collected yet can be cancelled. Once a pickup is ' +
+            'requested, cancel with the courier directly.',
+        });
+      }
+
       await this.stateMachine.releaseOrderReservation(id, tenantId, tx);
       return tx.order.update({
         where: { id },
@@ -191,15 +189,22 @@ export class OrdersService {
    * pre-transit status, not just PENDING_FULFILLMENT — the reservation is
    * released in the same transaction before archiving the record. Missing the
    * two fulfillment states here would strand the reserved units permanently.
+   *
+   * Refused while the parcel is with the courier: a deleted order ignores later
+   * events, so its units would stay reserved for good.
    */
   async remove(id: string, tenantId: string) {
-    const order = await this.prisma.order.findFirst({
-      where: { id, tenantId, deletedAt: null },
-    });
-    if (!order)
-      throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
-
     return this.prisma.$transaction(async (tx) => {
+      const order = await this.stateMachine.lockOrder(id, tenantId, tx);
+      if (!order)
+        throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      if (order.status === OrderStatus.PROCESSING) {
+        throw new BadRequestException({
+          code: 'ORDER_IN_TRANSIT',
+          message: 'This order is with the courier. Mark it delivered or returned first.',
+        });
+      }
+
       if (STOCK_RESERVED_STATUSES.has(order.status)) {
         await this.stateMachine.releaseOrderReservation(id, tenantId, tx);
       }
@@ -210,4 +215,3 @@ export class OrdersService {
     });
   }
 }
-
