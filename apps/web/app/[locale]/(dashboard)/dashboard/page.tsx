@@ -20,7 +20,7 @@ interface Summary {
   awaitingRemittance: number;
   inTransitCount: number;
   lowStockCount: number;
-  toPack: number;
+  ordersToPack: number;
 }
 
 interface TimeseriesPoint {
@@ -61,7 +61,7 @@ const EMPTY_SUMMARY: Summary = {
   awaitingRemittance: 0,
   inTransitCount: 0,
   lowStockCount: 0,
-  toPack: 0,
+  ordersToPack: 0,
 };
 
 export default async function DashboardPage({
@@ -142,7 +142,7 @@ export default async function DashboardPage({
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{t('awaitingFulfillment', { count: summary.toPack })}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('awaitingFulfillment', { count: summary.ordersToPack })}</p>
         </div>
 
         {/* Cash in Transit */}

@@ -47,12 +47,20 @@
   A medical-clean workspace. See SPEC.md / CLAUDE.md for the brand blueprint.
     · Canvas Backdrop  — Crisp Alabaster  #F8FAFC (slate-50)   → background
     · Primary Base     — Deep Slate       #0F172A (slate-900)  → foreground / primary
-    · Trust Anchor     — Forest Green      #14532D (green-900)  → accent / CTAs
-    · Supporting Mid   — Slate Gray        #64748B (slate-500)  → muted text, borders
+    · Trust Anchor     — Forest Ink        #032E15 (green-950)  → accent / CTAs
+    · Supporting Mid   — Slate Gray        #656C7A              → muted text
 */
 
 body {
   position: relative;
+  /* Arabic first: its unicode-range covers Arabic letters only. */
+  font-family: var(--font-arabic), var(--font-geist-sans), sans-serif;
+}
+
+/* Arabic letters join, so tracking would pull words apart. */
+:root:lang(ar) {
+  --tracking-tight: 0em;
+  --tracking-wide: 0em;
 }
 
 :root {
@@ -73,9 +81,9 @@ body {
   --secondary-foreground: oklch(0.208 0.042 264.695);/* slate-900 */
 
   --muted: oklch(0.968 0.007 247.896);               /* slate-100 */
-  --muted-foreground: oklch(0.554 0.023 264.364);    /* slate-500 — Supporting Midtone */
+  --muted-foreground: oklch(0.53 0.023 264.364);     /* Supporting Midtone, dark enough for AA on --muted */
 
-  --accent: oklch(0.266 0.065 152.934);              /* green-900 — Trust Anchor */
+  --accent: oklch(0.266 0.065 152.934);              /* green-950 — Trust Anchor */
   --accent-foreground: oklch(0.984 0.003 247.858);   /* alabaster */
 
   --destructive: oklch(0.577 0.245 27.325);          /* red-600 */
@@ -86,8 +94,8 @@ body {
   --ring: oklch(0.554 0.023 264.364);                /* slate-500 — restrained focus ring */
 
   /* Data-visualization palette — Trust Anchor greens ramping to slate */
-  --chart-1: oklch(0.266 0.065 152.934);             /* green-900 */
-  --chart-2: oklch(0.393 0.095 152.535);             /* green-800 */
+  --chart-1: oklch(0.266 0.065 152.934);             /* green-950 */
+  --chart-2: oklch(0.393 0.095 152.535);             /* green-900 */
   --chart-3: oklch(0.527 0.120 150.069);             /* green-700 */
   --chart-4: oklch(0.723 0.150 149.579);             /* green-500 */
   --chart-5: oklch(0.554 0.023 264.364);             /* slate-500 */
@@ -95,12 +103,12 @@ body {
   /* Sidebar — the deep-slate navigation rail */
   --sidebar: oklch(0.208 0.042 264.695);             /* slate-900 */
   --sidebar-foreground: oklch(0.929 0.013 255.508);  /* slate-200 */
-  --sidebar-primary: oklch(0.266 0.065 152.934);     /* green-900 — active item */
+  --sidebar-primary: oklch(0.266 0.065 152.934);     /* green-950 — active item */
   --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
   --sidebar-accent: oklch(0.279 0.041 260.031);      /* slate-800 — hover */
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(0.279 0.041 260.031);      /* slate-800 */
-  --sidebar-ring: oklch(0.266 0.065 152.934);        /* green-900 */
+  --sidebar-ring: oklch(0.266 0.065 152.934);        /* green-950 */
 }
 
 /*
@@ -125,7 +133,7 @@ body {
   --muted: oklch(0.279 0.041 260.031);               /* slate-800 */
   --muted-foreground: oklch(0.704 0.04 256.788);     /* slate-400 */
 
-  --accent: oklch(0.393 0.095 152.535);              /* green-800 */
+  --accent: oklch(0.393 0.095 152.535);              /* green-900 */
   --accent-foreground: oklch(0.984 0.003 247.858);
 
   --destructive: oklch(0.704 0.191 22.216);
@@ -137,13 +145,13 @@ body {
 
   --chart-1: oklch(0.723 0.150 149.579);             /* green-500 */
   --chart-2: oklch(0.527 0.120 150.069);             /* green-700 */
-  --chart-3: oklch(0.393 0.095 152.535);             /* green-800 */
-  --chart-4: oklch(0.266 0.065 152.934);             /* green-900 */
+  --chart-3: oklch(0.393 0.095 152.535);             /* green-900 */
+  --chart-4: oklch(0.266 0.065 152.934);             /* green-950 */
   --chart-5: oklch(0.704 0.04 256.788);              /* slate-400 */
 
   --sidebar: oklch(0.208 0.042 264.695);             /* slate-900 */
   --sidebar-foreground: oklch(0.929 0.013 255.508);  /* slate-200 */
-  --sidebar-primary: oklch(0.393 0.095 152.535);     /* green-800 */
+  --sidebar-primary: oklch(0.393 0.095 152.535);     /* green-900 */
   --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
   --sidebar-accent: oklch(0.279 0.041 260.031);      /* slate-800 */
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);

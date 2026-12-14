@@ -28,12 +28,12 @@ export function StatusFilterTabs({
       <TabsList>
         <TabsTrigger value="ALL">
           {t('filterAll')}
-          <span className="tabular-nums opacity-60">{counts.ALL}</span>
+          <span className="tabular-nums">{counts.ALL}</span>
         </TabsTrigger>
         {ORDER_STATUS_SEQUENCE.map((status) => (
           <TabsTrigger key={status} value={status}>
             {ts(status)}
-            <span className="tabular-nums opacity-60">{counts[status]}</span>
+            <span className="tabular-nums">{counts[status]}</span>
           </TabsTrigger>
         ))}
       </TabsList>

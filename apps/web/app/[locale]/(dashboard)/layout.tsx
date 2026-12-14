@@ -44,10 +44,10 @@ export default async function DashboardLayout({
                 {/* Brand + store name */}
                 <SidebarHeader className="px-2 py-5 border-b border-sidebar-border">
                     <Link className="flex gap-1 items-center" href="/dashboard">
-                        <Logo className="h-16 w-16 shrink-0 text-slate-200" />
+                        <Logo className="h-16 w-16 shrink-0 text-slate-200 [--logo-accent:var(--chart-4)]" />
                         <div className="flex flex-col items-start justify-end">
                             <h1 className="text-2xl font-semibold tracking-tight">
-                                Mna<span className="text-[#14532D]">dhem</span>
+                                Mna<span className="text-chart-4">dhem</span>
                             </h1>
                             <span
                                 className="mt-0.5 text-xs text-sidebar-foreground/60 truncate"

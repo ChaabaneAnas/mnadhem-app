@@ -74,7 +74,7 @@ export function OrdersTable({
               />
             </TableHead>
 
-            <TableHead className="h-auto px-4 py-3 text-start text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <TableHead className="h-auto px-4 py-3">
               {t('colReference')}
             </TableHead>
 
@@ -89,10 +89,10 @@ export function OrdersTable({
               />
             ))}
 
-            <TableHead className="h-auto px-4 py-3 text-start text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <TableHead className="h-auto px-4 py-3">
               {t('colWilaya')}
             </TableHead>
-            <TableHead className="h-auto px-4 py-3 text-start text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <TableHead className="h-auto px-4 py-3">
               {t('colCourier')}
             </TableHead>
 
@@ -186,7 +186,7 @@ function SortableHead({
 }) {
   const active = sort.key === column.key;
   return (
-    <TableHead className="h-auto px-4 py-3 text-start text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <TableHead className="h-auto px-4 py-3">
       <button
         type="button"
         onClick={() => onSort(column.key)}

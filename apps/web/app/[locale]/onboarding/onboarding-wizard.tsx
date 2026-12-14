@@ -119,7 +119,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
           type="button"
           variant="outline"
           onClick={() => onSelect('MANUAL')}
-          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card hover:shadow-sm focus:ring-2 focus:ring-ring"
+          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
             <MessageCircle size={20} className="text-muted-foreground" strokeWidth={1.75} />
@@ -138,7 +138,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
           type="button"
           variant="outline"
           onClick={() => onSelect('SHOPIFY')}
-          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card hover:shadow-sm focus:ring-2 focus:ring-ring"
+          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
             <Globe size={20} className="text-muted-foreground" strokeWidth={1.75} />

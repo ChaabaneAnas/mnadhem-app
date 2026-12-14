@@ -48,7 +48,7 @@ function TabsTrigger({
         "text-muted-foreground hover:text-foreground",
         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         "disabled:pointer-events-none disabled:opacity-50",
-        "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+        "data-[state=active]:bg-card data-[state=active]:text-foreground",
         className
       )}
       {...props}

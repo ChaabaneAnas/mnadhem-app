@@ -61,7 +61,7 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
               <div className="relative w-full sm:w-48">
                   <Search
                       size={14}
-                      className="absolute inset-s top-1/2 -translate-y-1/2 text-muted-foreground"
+                      className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                   />
                   <Input
                       type="text"
@@ -125,7 +125,6 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
                               <TableRow>
                                   <TableHead>{to('colReference')}</TableHead>
                                   <TableHead>{to('colCustomer')}</TableHead>
-                                  <TableHead>{to('colWilaya')}</TableHead>
                                   <TableHead className="text-end">
                                       COD
                                   </TableHead>
@@ -145,9 +144,9 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
                                           </TableCell>
                                           <TableCell className="text-foreground">
                                               {o.customerName}
-                                          </TableCell>
-                                          <TableCell className="text-muted-foreground">
-                                              {o.wilaya}
+                                              <span className="block text-xs text-muted-foreground">
+                                                  {o.wilaya}
+                                              </span>
                                           </TableCell>
                                           <TableCell className="text-end tabular-nums text-foreground">
                                               {formatTND(o.codAmount)}
