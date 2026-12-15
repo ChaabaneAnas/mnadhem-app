@@ -51,7 +51,7 @@ export function CancelModal({ order, onClose }: { order: Order; onClose: () => v
           size="sm"
           onClick={handleCancel}
           disabled={pending}
-          className="rounded-md bg-red-600 text-xs font-medium transition-colors hover:bg-red-700 disabled:opacity-50"
+          className="rounded-md bg-destructive text-xs font-medium transition-colors hover:bg-destructive/90 disabled:opacity-50"
         >
           {pending ? t('cancelling') : t('cancel')}
         </Button>

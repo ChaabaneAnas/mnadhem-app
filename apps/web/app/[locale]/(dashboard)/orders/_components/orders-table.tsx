@@ -70,10 +70,10 @@ export function OrdersTable({
 
   return (
     <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
-      <Table className="text-sm">
+      <Table className="text-sm [&_th]:whitespace-normal">
         <TableHeader>
           <TableRow className="border-b border-border bg-muted hover:bg-muted">
-            <TableHead className="h-auto w-10 px-4 py-3">
+            <TableHead className="h-auto w-10 px-3 py-3">
               <Checkbox
                 checked={headerState}
                 onCheckedChange={onToggleAll}
@@ -81,10 +81,10 @@ export function OrdersTable({
               />
             </TableHead>
 
-            <TableHead className="h-auto px-4 py-3">
+            <TableHead className="h-auto px-3 py-3">
               {t('colReference')}
             </TableHead>
-            {showStore && <TableHead className="h-auto px-4 py-3">{t('colStore')}</TableHead>}
+            {showStore && <TableHead className="h-auto px-3 py-3">{t('colStore')}</TableHead>}
 
             {SORTABLE.slice(0, 2).map((column) => (
               <SortableHead
@@ -97,10 +97,10 @@ export function OrdersTable({
               />
             ))}
 
-            <TableHead className="h-auto px-4 py-3">
+            <TableHead className="h-auto px-3 py-3">
               {t('colWilaya')}
             </TableHead>
-            <TableHead className="h-auto px-4 py-3">
+            <TableHead className="h-auto px-3 py-3">
               {t('colCourier')}
             </TableHead>
 
@@ -116,7 +116,7 @@ export function OrdersTable({
             ))}
 
             {/* Pinned to the row end so the menu stays reachable when the table scrolls. */}
-            <TableHead className="sticky end-0 h-auto w-16 border-s border-border bg-muted px-4 py-3">
+            <TableHead className="sticky end-0 h-auto w-16 border-s border-border bg-muted px-3 py-3">
               <span className="sr-only">{t('colActions')}</span>
             </TableHead>
           </TableRow>
@@ -131,42 +131,42 @@ export function OrdersTable({
                 data-state={selected ? 'selected' : undefined}
                 className="group border-b border-border hover:bg-muted/50"
               >
-                <TableCell className="px-4 py-3">
+                <TableCell className="px-3 py-3">
                   <Checkbox
                     checked={selected}
                     onCheckedChange={() => onToggle(order.id)}
                     aria-label={`${t('selectRow')} ${order.reference}`}
                   />
                 </TableCell>
-                <TableCell className="px-4 py-3 font-mono text-xs text-foreground">
+                <TableCell className="px-3 py-3 font-mono text-xs text-foreground">
                   {order.reference}
                 </TableCell>
                 {showStore && (
-                  <TableCell className="px-4 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
+                  <TableCell className="px-3 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
                 )}
-                <TableCell className="px-4 py-3 text-sm text-foreground">
+                <TableCell className="min-w-32 max-w-44 px-3 py-3 text-sm whitespace-normal text-foreground">
                   {order.customerName}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-sm tabular-nums text-foreground">
+                <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
                   {formatTND(order.codAmount)}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-sm text-muted-foreground">
+                <TableCell className="px-3 py-3 text-sm text-muted-foreground">
                   {order.wilaya}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-xs text-muted-foreground">
+                <TableCell className="px-3 py-3 text-xs text-muted-foreground">
                   {shipmentCarrier(order.shipment)}
                 </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell className="px-3 py-3">
                   <span
                     className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
                   >
                     {ts(order.status)}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-xs tabular-nums text-muted-foreground">
+                <TableCell className="px-3 py-3 text-xs tabular-nums text-muted-foreground">
                   {order.createdAt.slice(0, 10)}
                 </TableCell>
-                <TableCell className="sticky end-0 border-s border-border bg-card px-4 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
+                <TableCell className="sticky end-0 border-s border-border bg-card px-3 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
                   <OrderRowActions
                     order={order}
                     onRun={onRun}
@@ -202,7 +202,7 @@ function SortableHead({
   return (
     <TableHead
       aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className="h-auto px-4 py-3"
+      className="h-auto px-3 py-3"
     >
       <button
         type="button"

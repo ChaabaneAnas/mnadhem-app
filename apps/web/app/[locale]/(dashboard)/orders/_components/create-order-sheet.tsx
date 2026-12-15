@@ -532,7 +532,7 @@ export function CreateOrderSheet({
                                                                             item.variantId
                                                                         )
                                                                     }
-                                                                    className="text-muted-foreground hover:bg-transparent hover:text-red-700 transition-colors"
+                                                                    className="text-muted-foreground hover:bg-transparent hover:text-destructive transition-colors"
                                                                 >
                                                                     <Trash2
                                                                         size={

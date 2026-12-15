@@ -453,7 +453,7 @@ function DeleteModal({
                   size="sm"
                   onClick={handleConfirm}
                   disabled={pending}
-                  className="rounded-md bg-red-600 text-xs font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
+                  className="rounded-md bg-destructive text-xs font-medium hover:bg-destructive/90 disabled:opacity-50 transition-colors"
               >
                   {pending ? t('archiving') : t('archive')}
               </Button>
@@ -481,7 +481,7 @@ function SyncWarningModal({
   return (
     <Modal title={t('syncTitle')} onClose={onClose}>
       <div className="flex gap-3 mb-4">
-        <AlertTriangle size={18} className="text-amber-500 mt-0.5 shrink-0" />
+        <AlertTriangle size={18} className="text-amber-500 dark:text-amber-400 mt-0.5 shrink-0" />
         <p className="text-sm text-muted-foreground">
           {t('syncWarning', { label, platform })}
         </p>
@@ -675,7 +675,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                           </td>
                                           <td className="px-3 py-2 text-foreground">
                                               {row.name || (
-                                                  <span className="text-red-700">
+                                                  <span className="text-destructive">
                                                       —
                                                   </span>
                                               )}
@@ -690,7 +690,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                               {row.price > 0 ? (
                                                   row.price
                                               ) : (
-                                                  <span className="text-red-700">
+                                                  <span className="text-destructive">
                                                       —
                                                   </span>
                                               )}
@@ -700,7 +700,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                           </td>
                                           <td className="px-3 py-2">
                                               {row.errors.length > 0 && (
-                                                  <span className="text-red-700">
+                                                  <span className="text-destructive">
                                                       {row.errors
                                                           .map((c) => t(c))
                                                           .join(', ')}

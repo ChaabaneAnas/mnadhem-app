@@ -64,7 +64,7 @@ export function ScopeSwitcher({ workspaces, workspaceId, storeId, label }: Props
       <DropdownMenuTrigger
         disabled={pending}
         aria-label={t('switchScope')}
-        className="mt-0.5 flex max-w-full items-center gap-1 rounded-sm text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-chart-4"
+        className="flex min-h-6 max-w-full items-center gap-1 rounded-sm pointer-coarse:min-h-11 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-chart-4"
       >
         <span className="truncate" title={label}>{label}</span>
         <ChevronsUpDown size={12} className="shrink-0" />

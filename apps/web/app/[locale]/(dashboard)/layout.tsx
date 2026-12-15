@@ -57,9 +57,9 @@ export default async function DashboardLayout({
                         </Link>
                         <div className="flex min-w-0 flex-col items-start justify-end">
                             <Link href="/dashboard">
-                                <h1 className="text-2xl font-semibold tracking-tight">
+                                <span className="block text-2xl font-semibold tracking-tight">
                                     Mna<span className="text-chart-4">dhem</span>
-                                </h1>
+                                </span>
                             </Link>
                             {showSwitcher ? (
                                 <ScopeSwitcher

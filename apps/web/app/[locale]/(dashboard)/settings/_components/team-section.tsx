@@ -69,10 +69,10 @@ export function TeamSection({ team }: { team: Team }) {
           <p className="mt-1 text-xs text-muted-foreground">{t('inviteHint')}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="grid gap-1.5">
+          <div className="grid w-full gap-1.5 sm:w-auto">
             <Label htmlFor="invite-role">{t('role')}</Label>
             <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as StaffRole)}>
-              <SelectTrigger id="invite-role" className="w-40">
+              <SelectTrigger id="invite-role" className="w-full max-w-full sm:w-auto">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -121,7 +121,7 @@ export function TeamSection({ team }: { team: Team }) {
                     onValueChange={(v) => run(() => changeMemberRole(m.id, v as StaffRole), t('roleChanged'))}
                     disabled={pending}
                   >
-                    <SelectTrigger className="w-32" aria-label={t('role')}>
+                    <SelectTrigger className="w-auto max-w-full" aria-label={t('role')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
