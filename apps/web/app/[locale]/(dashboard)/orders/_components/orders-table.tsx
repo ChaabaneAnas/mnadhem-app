@@ -111,7 +111,8 @@ export function OrdersTable({
               />
             ))}
 
-            <TableHead className="h-auto w-16 px-4 py-3">
+            {/* Pinned to the row end so the menu stays reachable when the table scrolls. */}
+            <TableHead className="sticky end-0 h-auto w-16 border-s border-border bg-muted px-4 py-3">
               <span className="sr-only">{t('colActions')}</span>
             </TableHead>
           </TableRow>
@@ -124,7 +125,7 @@ export function OrdersTable({
               <TableRow
                 key={order.id}
                 data-state={selected ? 'selected' : undefined}
-                className="border-b border-border hover:bg-muted/50"
+                className="group border-b border-border hover:bg-muted/50"
               >
                 <TableCell className="px-4 py-3">
                   <Checkbox
@@ -158,7 +159,7 @@ export function OrdersTable({
                 <TableCell className="px-4 py-3 text-xs tabular-nums text-muted-foreground">
                   {order.createdAt.slice(0, 10)}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-end">
+                <TableCell className="sticky end-0 border-s border-border bg-card px-4 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
                   <OrderRowActions
                     order={order}
                     onRun={onRun}

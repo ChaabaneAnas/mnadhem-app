@@ -127,6 +127,7 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
     <Button
       variant={variant}
       size="sm"
+      className="text-xs"
       disabled={pending}
       onClick={() => markOnePaid(s)}
       aria-label={`${t('markPaidRow')} ${s.order.reference}`}
@@ -145,6 +146,7 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
         </span>
         <Button
           size="sm"
+          className="text-xs"
           disabled={selected.size === 0 || pending}
           onClick={markSelectedPaid}
         >

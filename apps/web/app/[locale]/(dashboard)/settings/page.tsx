@@ -22,7 +22,13 @@ import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
 import type { Carrier } from '@/lib/carriers';
 import { CarriersSection } from './_components/carriers-section';
-import { getAramexAccount, getCarriers, updateStore, type AramexAccountView } from './actions';
+import {
+  getAramexAccount,
+  getCarriers,
+  getStore,
+  updateStore,
+  type AramexAccountView,
+} from './actions';
 
 /**
  * Mirrors `CreateTenantDto`: name is `@MinLength(2)`, slug is
@@ -85,10 +91,12 @@ export default function SettingsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getCarriers(), getAramexAccount()])
-      .then(([carriers, aramex]) => {
+    Promise.all([getCarriers(), getAramexAccount(), getStore()])
+      .then(([carriers, aramex, store]) => {
         if (cancelled) return;
         setData({ carriers, aramex });
+        // A reload after saving a carrier must not wipe store edits still being typed.
+        if (!form.formState.isDirty) form.reset(store);
         setLoadError(null);
       })
       .catch((err: unknown) => {
@@ -99,7 +107,8 @@ export default function SettingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadCount]);
+    // `form` is stable for the component's lifetime, so it adds no extra runs.
+  }, [reloadCount, form]);
 
   /**
    * Errors used to be swallowed here with a `// silent` comment, so a rejected
@@ -112,6 +121,9 @@ export default function SettingsPage() {
         ...(values.slug ? { slug: values.slug } : {}),
       });
       toast({ variant: 'success', title: t('savedSuccess') });
+      // Clears the dirty state, then reloads so blanks show the kept values again.
+      form.reset(values);
+      reloadAccounts();
     } catch (err) {
       toast({ variant: 'destructive', title: getError(err) });
     }

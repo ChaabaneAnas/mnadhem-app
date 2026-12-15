@@ -99,7 +99,7 @@ export default async function DashboardPage({
           <RangeSelect value={String(days)} />
           <Link
             href="/orders"
-            className={buttonVariants({ size: 'sm' })}
+            className={buttonVariants({ size: 'sm', className: 'text-xs' })}
           >
             <Plus size={13} />
             {t('newOrder')}

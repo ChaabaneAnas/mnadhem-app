@@ -117,6 +117,16 @@ export async function updateManualCarrier(
 
 // ── Store details ───────────────────────────────────────────────────────────
 
+/** The current name and identifier, so the form shows them instead of blanks. */
+export async function getStore(): Promise<{ name: string; slug: string }> {
+  const session = await auth();
+  const tenantId = session?.user?.activeTenantId;
+  if (!tenantId) throw codedError('TENANT_NOT_FOUND');
+
+  const { name, slug } = await apiRequest<{ name: string; slug: string }>(`/tenants/${tenantId}`);
+  return { name, slug };
+}
+
 /**
  * `PATCH /tenants/:id` takes the id in the path rather than reading the JWT's
  * activeTenantId, so the session is resolved here — the same thing the

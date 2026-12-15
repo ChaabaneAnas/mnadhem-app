@@ -157,7 +157,7 @@ Corners are tight: 4px on controls, 6px on panels and dialogs. Full rounding is 
 ## Components
 
 ### Buttons
-Compact and plain. 36px high by default, 32px in toolbars and page headers. Primary is Forest Ink and fades to 90% on hover. Outline has a border and fills with Forest Ink on hover. Disabled drops to 50% opacity.
+Compact and plain, with 12px medium text. 36px high by default, 32px in toolbars and page headers. Primary is Forest Ink and fades to 90% on hover. Outline has a border and fills with Forest Ink on hover. Disabled drops to 50% opacity.
 
 ### Status pills
 12px medium text, fully rounded, with a 1px border. Always use `orderStatusClasses()`.
