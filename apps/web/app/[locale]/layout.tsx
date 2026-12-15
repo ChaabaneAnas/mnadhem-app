@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, isRtl } from "@/i18n/routing";
+import { DirectionProvider } from "@/components/ui/direction";
 import { Toaster } from "@/components/ui/toaster";
 
 // Geist has no Arabic letters. The unicode-range keeps Latin text and digits in
@@ -59,9 +60,11 @@ export default async function LocaleLayout({
     <html lang={locale} dir={isRtl(locale) ? "rtl" : "ltr"} suppressHydrationWarning>
       <body className={`${GeistSans.variable} ${readexArabic.variable}`} suppressHydrationWarning>
         <NextIntlClientProvider>
-          {children}
-          {/* Inside the intl provider so toast copy can be translated at the call site. */}
-          <Toaster />
+          <DirectionProvider dir={isRtl(locale) ? "rtl" : "ltr"}>
+            {children}
+            {/* Inside the intl provider so toast copy can be translated at the call site. */}
+            <Toaster />
+          </DirectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

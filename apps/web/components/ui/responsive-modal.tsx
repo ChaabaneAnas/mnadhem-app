@@ -48,7 +48,7 @@ function ResponsiveModal({
         <Drawer open onOpenChange={handleOpenChange}>
             <DrawerContent className="bg-card">
                 <DrawerHeader className="flex-row items-center justify-between space-y-0 border-b border-border px-5 py-4 text-start">
-                    <DrawerTitle className="text-center sm:text-left text-sm font-semibold text-foreground">
+                    <DrawerTitle className="text-center sm:text-start text-sm font-semibold text-foreground">
                         {title}
                     </DrawerTitle>
                     <Button
@@ -56,7 +56,7 @@ function ResponsiveModal({
                         size="icon-sm"
                         onClick={onClose}
                         aria-label={tc("close")}
-                        className="hidden sm:block text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+                        className="hidden sm:inline-flex text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
                     >
                         <XIcon size={16} />
                     </Button>

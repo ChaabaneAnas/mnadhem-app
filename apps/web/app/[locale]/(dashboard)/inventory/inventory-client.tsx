@@ -403,7 +403,7 @@ function DeleteModal({
                   variant="outline"
                   size="sm"
                   onClick={onClose}
-                  className="hidden sm:block rounded-md border-border text-xs text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors"
+                  className="hidden sm:inline-flex rounded-md border-border text-xs text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors"
               >
                   {tc('cancel')}
               </Button>
@@ -531,7 +531,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                   size="icon-sm"
                   onClick={onClose}
                   aria-label={tc('close')}
-                  className="hidden sm:block text-muted-foreground hover:bg-transparent hover:text-foreground transition-colors"
+                  className="hidden sm:inline-flex text-muted-foreground hover:bg-transparent hover:text-foreground transition-colors"
               >
                   <X size={16} />
               </Button>

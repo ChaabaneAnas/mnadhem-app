@@ -65,7 +65,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-hidden transition-colors",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 px-2 py-1.5 text-xs outline-hidden transition-colors",
         "focus:bg-accent focus:text-accent-foreground",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         "data-[variant=destructive]:text-red-600 dark:data-[variant=destructive]:text-red-400",
@@ -89,7 +89,7 @@ function DropdownMenuCheckboxItem({
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-sm py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
         "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
@@ -126,7 +126,7 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-sm py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
         "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
