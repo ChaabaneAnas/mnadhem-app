@@ -1,9 +1,12 @@
 import type { OrderStatus } from '@/lib/order-status';
 
 export interface ShipmentInfo {
-  trackingNumber: string;
+  trackingNumber: string | null;
   courier: string;
+  courierAccount: { name: string } | null;
   status: string;
+  /** Null when no carrier issued a label, so there is nothing to print. */
+  awbGeneratedAt: string | null;
 }
 
 export interface Order {
@@ -16,6 +19,11 @@ export interface Order {
   createdAt: string;
   shipment: ShipmentInfo | null;
 }
+
+/** A dialog acting on one or more orders. */
+export type OrderDialog =
+  | { type: 'ship'; orders: Order[] }
+  | { type: 'DELIVERED' | 'RETURNED'; orders: Order[] };
 
 export interface PickerVariant {
   id: string;

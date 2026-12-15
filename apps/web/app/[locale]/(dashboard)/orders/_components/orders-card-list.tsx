@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
+import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
 import { OrderRowActions } from './order-row-actions';
-import type { Order } from './types';
-import type { FulfillmentAction } from './use-fulfillment';
+import type { Order, OrderDialog } from './types';
 
 /**
  * Phone layout for the same rows.
@@ -21,13 +21,17 @@ export function OrdersCardList({
   onToggle,
   onRun,
   onCancel,
+  onOpen,
+  hasAutomatic,
   pending,
 }: {
   orders: Order[];
   selectedIds: Set<string>;
   onToggle: (id: string) => void;
-  onRun: (action: FulfillmentAction, orderIds: string[]) => void;
+  onRun: (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => void;
   onCancel: (order: Order) => void;
+  onOpen: (dialog: OrderDialog) => void;
+  hasAutomatic: boolean;
   pending: boolean;
 }) {
   const t = useTranslations('orders');
@@ -74,7 +78,7 @@ export function OrdersCardList({
                   />
                   <Row
                     label={t('colCourier')}
-                    value={order.shipment?.courier ?? '—'}
+                    value={shipmentCarrier(order.shipment)}
                     muted
                   />
                 </dl>
@@ -84,6 +88,8 @@ export function OrdersCardList({
                 order={order}
                 onRun={onRun}
                 onCancel={onCancel}
+                onOpen={onOpen}
+                hasAutomatic={hasAutomatic}
                 disabled={pending}
               />
             </div>

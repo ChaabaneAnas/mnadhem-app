@@ -68,6 +68,31 @@ export async function requestPickups(orderIds: string[]): Promise<FulfillmentRes
   return result;
 }
 
+/** Records parcels handed to a carrier. Orders with a label ignore both carrier and number. */
+export async function shipOrders(data: {
+  courierAccountId?: string;
+  orders: { orderId: string; trackingNumber?: string }[];
+}): Promise<FulfillmentResult> {
+  const result = await apiRequest<FulfillmentResult>('/orders/ship', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  revalidatePath('/orders');
+  return result;
+}
+
+export async function setOrderStatus(
+  orderIds: string[],
+  event: 'DELIVERED' | 'RETURNED',
+): Promise<FulfillmentResult> {
+  const result = await apiRequest<FulfillmentResult>('/orders/status', {
+    method: 'POST',
+    body: JSON.stringify({ orderIds, event }),
+  });
+  revalidatePath('/orders');
+  return result;
+}
+
 /**
  * Returns the merged label PDF base64-encoded rather than as a stream: a server
  * action's return value is serialized, so binary cannot be forwarded. The client

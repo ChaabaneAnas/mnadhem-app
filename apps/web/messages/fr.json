@@ -124,6 +124,25 @@
     "collectedNotPaid": "Encaissé, pas encore versé"
   },
   "orders": {
+    "markShipped": "Marquer comme expédiée",
+    "markDelivered": "Marquer comme livrée",
+    "markReturned": "Marquer comme retournée",
+    "shipTitle": "Expédier {count, plural, one {# commande} other {# commandes}}",
+    "shipChooseCarrier": "Choisissez un transporteur",
+    "shipTracking": "Numéro de suivi (facultatif)",
+    "shipNoCarrier": "Ajoutez la société qui livre vos commandes, puis revenez les expédier.",
+    "shipAddCarrier": "Ajouter un transporteur",
+    "deliverConfirm": "Marquer {count, plural, one {# commande} other {# commandes}} comme {count, plural, one {livrée} other {livrées}} ? Le stock sort de votre inventaire et {amount} s’ajoutent à l’argent que votre transporteur vous doit. Cette action est irréversible.",
+    "returnConfirm": "Marquer {count, plural, one {# commande} other {# commandes}} comme {count, plural, one {retournée} other {retournées}} ? Faites-le une fois la marchandise récupérée : elle sera de nouveau disponible à la vente. Cette action est irréversible.",
+    "shipDone": "{count, plural, one {# commande expédiée} other {# commandes expédiées}}",
+    "shipPartial": "{done, plural, one {# commande expédiée} other {# commandes expédiées}}. {skipped, plural, one {# commande ignorée} other {# commandes ignorées}}.",
+    "shipNone": "Aucune commande n’a été expédiée.",
+    "deliverDone": "{count, plural, one {# commande livrée} other {# commandes livrées}}",
+    "deliverPartial": "{done, plural, one {# commande livrée} other {# commandes livrées}}. {skipped, plural, one {# commande ignorée} other {# commandes ignorées}}.",
+    "deliverNone": "Aucune commande n’a été marquée comme livrée.",
+    "returnDone": "{count, plural, one {# commande retournée} other {# commandes retournées}}",
+    "returnPartial": "{done, plural, one {# commande retournée} other {# commandes retournées}}. {skipped, plural, one {# commande ignorée} other {# commandes ignorées}}.",
+    "returnNone": "Aucune commande n’a été marquée comme retournée.",
     "title": "Commandes",
     "count": "{count, plural, one {# commande} other {# commandes}}",
     "newOrder": "Nouvelle commande",
@@ -400,6 +419,7 @@
     "ARAMEX_CURRENCY_INVALID": "Utilisez un code devise à 3 lettres."
   },
   "remittance": {
+    "colCarrier": "Transporteur",
     "title": "Versements",
     "subtitle": "Argent encaissé par les transporteurs, pas encore versé",
     "totalOutstanding": "Total en attente",

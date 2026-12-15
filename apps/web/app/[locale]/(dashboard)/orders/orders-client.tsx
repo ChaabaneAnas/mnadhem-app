@@ -4,15 +4,18 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { isManual, type Carrier } from '@/lib/carriers';
 import { orderStatusRank, ORDER_STATUS_SEQUENCE } from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
 import { CreateOrderSheet } from './_components/create-order-sheet';
 import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
+import { ShipModal } from './_components/ship-modal';
+import { StatusModal } from './_components/status-modal';
 import { StatusFilterTabs, type StatusFilter } from './_components/status-filter-tabs';
 import { useFulfillment } from './_components/use-fulfillment';
-import type { Order, PickerVariant, SortKey, SortState } from './_components/types';
+import type { Order, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
 
 /**
  * Orchestrates the orders view: filter, sort, selection, and the modals.
@@ -24,14 +27,17 @@ import type { Order, PickerVariant, SortKey, SortState } from './_components/typ
 export function OrdersClient({
   orders,
   variants,
+  carriers,
 }: {
   orders: Order[];
   variants: PickerVariant[];
+  carriers: Carrier[];
 }) {
   const t = useTranslations('orders');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
+  const [dialog, setDialog] = useState<OrderDialog | null>(null);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortState>({ key: 'createdAt', direction: 'desc' });
@@ -39,7 +45,8 @@ export function OrdersClient({
   // A completed action changes statuses, so a stale selection would leave the
   // bulk bar offering actions the rows no longer qualify for.
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
-  const { run, pending, labelFor } = useFulfillment(clearSelection);
+  const { run, perform, pending, labelFor } = useFulfillment(clearSelection);
+  const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
 
   const counts = useMemo(() => {
     const base = { ALL: orders.length } as Record<StatusFilter, number>;
@@ -167,6 +174,8 @@ export function OrdersClient({
                   onSort={handleSort}
                   onRun={run}
                   onCancel={setCancellingOrder}
+                  onOpen={setDialog}
+                  hasAutomatic={hasAutomatic}
                   pending={pending}
                 />
                 <OrdersCardList
@@ -175,6 +184,8 @@ export function OrdersClient({
                   onToggle={toggle}
                   onRun={run}
                   onCancel={setCancellingOrder}
+                  onOpen={setDialog}
+                  hasAutomatic={hasAutomatic}
                   pending={pending}
                 />
               </>
@@ -186,6 +197,8 @@ export function OrdersClient({
       <BulkActionsBar
         selected={selected}
         onRun={run}
+        onOpen={setDialog}
+        hasAutomatic={hasAutomatic}
         onClear={clearSelection}
         pending={pending}
         labelFor={labelFor}
@@ -193,6 +206,24 @@ export function OrdersClient({
 
       {cancellingOrder && (
         <CancelModal order={cancellingOrder} onClose={() => setCancellingOrder(null)} />
+      )}
+      {dialog?.type === 'ship' && (
+        <ShipModal
+          orders={dialog.orders}
+          carriers={carriers}
+          perform={perform}
+          pending={pending}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog && dialog.type !== 'ship' && (
+        <StatusModal
+          orders={dialog.orders}
+          event={dialog.type}
+          perform={perform}
+          pending={pending}
+          onClose={() => setDialog(null)}
+        />
       )}
       {createOpen && (
         <CreateOrderSheet variants={variants} onClose={() => setCreateOpen(false)} />

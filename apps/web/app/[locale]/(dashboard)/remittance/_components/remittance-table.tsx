@@ -13,13 +13,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
+import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { remitShipments, setShipmentRemitted } from '../actions';
 
 export interface AwaitingShipment {
   id: string;
-  trackingNumber: string;
+  trackingNumber: string | null;
   courier: string;
+  courierAccount: { name: string } | null;
   collectedCash: string | number | null;
   order: {
     reference: string;
@@ -163,6 +165,7 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
               <RowCheckbox checked={allSelected} onChange={toggleAll} label={t('selectAll')} />
             </TableHead>
             <TableHead className="text-start">{t('colReference')}</TableHead>
+            <TableHead className="text-start">{t('colCarrier')}</TableHead>
             <TableHead className="text-start">{t('colTracking')}</TableHead>
             <TableHead className="text-start">{t('colCustomer')}</TableHead>
             <TableHead className="text-start">{t('colWilaya')}</TableHead>
@@ -181,7 +184,8 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
                 />
               </TableCell>
               <TableCell className="font-medium">{s.order.reference}</TableCell>
-              <TableCell className="font-mono text-xs">{s.trackingNumber}</TableCell>
+              <TableCell>{shipmentCarrier(s)}</TableCell>
+              <TableCell className="font-mono text-xs">{s.trackingNumber ?? '—'}</TableCell>
               <TableCell>{s.order.customerName}</TableCell>
               <TableCell>{s.order.wilaya}</TableCell>
               <TableCell className="tabular-nums">

@@ -1,23 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { apiRequest } from '@/lib/api';
+import type { Carrier } from '@/lib/carriers';
 import { OrdersClient } from './orders-client';
-
-interface ShipmentInfo {
-  trackingNumber: string;
-  courier: string;
-  status: string;
-}
-
-interface Order {
-  id: string;
-  reference: string;
-  customerName: string;
-  wilaya: string;
-  codAmount: string | number;
-  status: 'PENDING_FULFILLMENT' | 'PROCESSING' | 'DELIVERED' | 'RETURNED' | 'CANCELLED';
-  createdAt: string;
-  shipment: ShipmentInfo | null;
-}
+import type { Order } from './_components/types';
 
 interface Variant {
   id: string;
@@ -41,9 +26,10 @@ export async function generateMetadata() {
 }
 
 export default async function OrdersPage() {
-  const [orders, products] = await Promise.all([
+  const [orders, products, carriers] = await Promise.all([
     apiRequest<Order[]>('/orders'),
     apiRequest<Product[]>('/products'),
+    apiRequest<Carrier[]>('/couriers'),
   ]);
 
   const variants = products.flatMap((p) =>
@@ -59,5 +45,5 @@ export default async function OrdersPage() {
     })),
   );
 
-  return <OrdersClient orders={orders} variants={variants} />;
+  return <OrdersClient orders={orders} variants={variants} carriers={carriers} />;
 }

@@ -85,3 +85,17 @@ export function canCancel(status: OrderStatus): boolean {
 export function canTrack(status: OrderStatus): boolean {
   return status === 'PICKUP_REQUESTED' || status === 'PROCESSING';
 }
+
+/** Can be handed to a carrier by hand, with or without a label. */
+export function canShip(status: OrderStatus): boolean {
+  return (
+    status === 'PENDING_FULFILLMENT' ||
+    status === 'READY_FOR_SHIPMENT' ||
+    status === 'PICKUP_REQUESTED'
+  );
+}
+
+/** Only a parcel in transit can be marked delivered or returned. */
+export function canSettle(status: OrderStatus): boolean {
+  return status === 'PROCESSING';
+}

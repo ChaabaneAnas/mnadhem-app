@@ -124,6 +124,25 @@
     "collectedNotPaid": "Collected, not yet paid out"
   },
   "orders": {
+    "markShipped": "Mark as shipped",
+    "markDelivered": "Mark as delivered",
+    "markReturned": "Mark as returned",
+    "shipTitle": "Mark {count, plural, one {# order} other {# orders}} as shipped",
+    "shipChooseCarrier": "Choose a carrier",
+    "shipTracking": "Tracking number (optional)",
+    "shipNoCarrier": "Add the company that delivers your orders, then come back to ship them.",
+    "shipAddCarrier": "Add a carrier",
+    "deliverConfirm": "Mark {count, plural, one {# order} other {# orders}} as delivered? The stock leaves your inventory and {amount} is added to the cash your carrier owes you. This cannot be undone.",
+    "returnConfirm": "Mark {count, plural, one {# order} other {# orders}} as returned? Do this once you have the goods back: they become ready to sell again. This cannot be undone.",
+    "shipDone": "{count, plural, one {# order} other {# orders}} marked as shipped",
+    "shipPartial": "{done, plural, one {# order} other {# orders}} marked as shipped. {skipped, plural, one {# order was skipped} other {# orders were skipped}}.",
+    "shipNone": "No orders were marked as shipped.",
+    "deliverDone": "{count, plural, one {# order} other {# orders}} marked as delivered",
+    "deliverPartial": "{done, plural, one {# order} other {# orders}} marked as delivered. {skipped, plural, one {# order was skipped} other {# orders were skipped}}.",
+    "deliverNone": "No orders were marked as delivered.",
+    "returnDone": "{count, plural, one {# order} other {# orders}} marked as returned",
+    "returnPartial": "{done, plural, one {# order} other {# orders}} marked as returned. {skipped, plural, one {# order was skipped} other {# orders were skipped}}.",
+    "returnNone": "No orders were marked as returned.",
     "title": "Orders",
     "count": "{count, plural, one {# order} other {# orders}}",
     "newOrder": "New order",
@@ -400,6 +419,7 @@
     "ARAMEX_CURRENCY_INVALID": "Use a 3-letter currency code."
   },
   "remittance": {
+    "colCarrier": "Carrier",
     "title": "Remittance",
     "subtitle": "Cash couriers have collected but not yet paid to you",
     "totalOutstanding": "Total Outstanding",

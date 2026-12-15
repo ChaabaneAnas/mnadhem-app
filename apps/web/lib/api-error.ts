@@ -16,8 +16,9 @@ export class ApiError extends Error {
   }
 }
 
-/** Extracts the error code from any thrown value (ApiError, Error, or unknown). */
+/** Extracts the error code from a thrown value, or takes a bare code such as a bulk skip reason. */
 export function errorCode(err: unknown): string {
+  if (typeof err === 'string') return err || 'unknown';
   if (err instanceof ApiError) return err.code;
   if (err instanceof Error) {
     return (err as Error & { digest?: string }).digest || err.message || 'unknown';

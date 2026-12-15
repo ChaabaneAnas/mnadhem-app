@@ -6,8 +6,11 @@ import {
     ExternalLink,
     FileText,
     MoreHorizontal,
+    PackageCheck,
     Printer,
+    Send,
     Truck,
+    Undo2,
     X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,11 +28,12 @@ import {
     canGenerateAwb,
     canPrintLabel,
     canRequestPickup,
+    canSettle,
+    canShip,
     canTrack
 } from '@/lib/order-status';
 import { getTrackingUrl } from '../actions';
-import type { Order } from './types';
-import type { FulfillmentAction } from './use-fulfillment';
+import type { Order, OrderDialog } from './types';
 
 /**
  * Per-row actions, replacing the single Cancel link the column used to hold.
@@ -43,11 +47,16 @@ export function OrderRowActions({
     order,
     onRun,
     onCancel,
+    onOpen,
+    hasAutomatic,
     disabled
 }: {
     order: Order;
-    onRun: (action: FulfillmentAction, orderIds: string[]) => void;
+    onRun: (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => void;
     onCancel: (order: Order) => void;
+    onOpen: (dialog: OrderDialog) => void;
+    /** Whether a connected carrier can create labels and take pickup requests. */
+    hasAutomatic: boolean;
     disabled: boolean;
 }) {
     const t = useTranslations('orders');
@@ -55,15 +64,19 @@ export function OrderRowActions({
     const [tracking, startTracking] = useTransition();
     const [open, setOpen] = useState(false);
 
-    const showAwb = canGenerateAwb(order.status);
-    const showPrint = canPrintLabel(order.status) && order.shipment !== null;
-    const showPickup = canRequestPickup(order.status);
-    const showTrack = canTrack(order.status) && order.shipment !== null;
+    const showAwb = hasAutomatic && canGenerateAwb(order.status);
+    const showPrint = canPrintLabel(order.status) && !!order.shipment?.awbGeneratedAt;
+    const showPickup = hasAutomatic && canRequestPickup(order.status);
+    const showShip = canShip(order.status);
+    const showSettle = canSettle(order.status);
+    const showTrack = canTrack(order.status) && !!order.shipment?.trackingNumber;
     const showCancel = canCancel(order.status);
 
     // Every terminal status lands here; rendering an empty menu button would
     // suggest there is something to click.
-    if (!showAwb && !showPrint && !showPickup && !showTrack && !showCancel) {
+    // Anything that can be labelled, printed, tracked or cancelled can also be
+    // shipped or settled, so these two cover every order that is still open.
+    if (!showShip && !showSettle) {
         return null;
     }
 
@@ -125,6 +138,33 @@ export function OrderRowActions({
                         {t('requestPickup')}
                     </DropdownMenuItem>
                 )}
+                {showShip && (
+                    <DropdownMenuItem
+                        disabled={disabled}
+                        onSelect={() => onOpen({ type: 'ship', orders: [order] })}
+                    >
+                        <Send />
+                        {t('markShipped')}
+                    </DropdownMenuItem>
+                )}
+                {showSettle && (
+                    <>
+                        <DropdownMenuItem
+                            disabled={disabled}
+                            onSelect={() => onOpen({ type: 'DELIVERED', orders: [order] })}
+                        >
+                            <PackageCheck />
+                            {t('markDelivered')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={disabled}
+                            onSelect={() => onOpen({ type: 'RETURNED', orders: [order] })}
+                        >
+                            <Undo2 />
+                            {t('markReturned')}
+                        </DropdownMenuItem>
+                    </>
+                )}
                 {showTrack && (
                     <DropdownMenuItem
                         disabled={tracking}
@@ -135,10 +175,7 @@ export function OrderRowActions({
                     </DropdownMenuItem>
                 )}
 
-                {showCancel &&
-                    (showAwb || showPrint || showPickup || showTrack) && (
-                        <DropdownMenuSeparator />
-                    )}
+                {showCancel && <DropdownMenuSeparator />}
                 {showCancel && (
                     <DropdownMenuItem
                         variant="destructive"

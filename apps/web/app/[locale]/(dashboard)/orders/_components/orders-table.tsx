@@ -11,11 +11,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
+import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
 import { OrderRowActions } from './order-row-actions';
-import type { Order, SortKey, SortState } from './types';
-import type { FulfillmentAction } from './use-fulfillment';
+import type { Order, OrderDialog, SortKey, SortState } from './types';
 
 /** Sortable headers, in column order. Reference and Wilaya stay static. */
 const SORTABLE: { key: SortKey; label: string }[] = [
@@ -40,6 +40,8 @@ export function OrdersTable({
   onSort,
   onRun,
   onCancel,
+  onOpen,
+  hasAutomatic,
   pending,
 }: {
   orders: Order[];
@@ -48,8 +50,10 @@ export function OrdersTable({
   onToggle: (id: string) => void;
   onToggleAll: () => void;
   onSort: (key: SortKey) => void;
-  onRun: (action: FulfillmentAction, orderIds: string[]) => void;
+  onRun: (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => void;
   onCancel: (order: Order) => void;
+  onOpen: (dialog: OrderDialog) => void;
+  hasAutomatic: boolean;
   pending: boolean;
 }) {
   const t = useTranslations('orders');
@@ -142,7 +146,7 @@ export function OrdersTable({
                   {order.wilaya}
                 </TableCell>
                 <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                  {order.shipment?.courier ?? '—'}
+                  {shipmentCarrier(order.shipment)}
                 </TableCell>
                 <TableCell className="px-4 py-3">
                   <span
@@ -159,6 +163,8 @@ export function OrdersTable({
                     order={order}
                     onRun={onRun}
                     onCancel={onCancel}
+                    onOpen={onOpen}
+                    hasAutomatic={hasAutomatic}
                     disabled={pending}
                   />
                 </TableCell>

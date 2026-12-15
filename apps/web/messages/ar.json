@@ -124,6 +124,25 @@
     "collectedNotPaid": "محصّل، لم يُحوَّل بعد"
   },
   "orders": {
+    "markShipped": "تحديد كمشحون",
+    "markDelivered": "تحديد كمُسلَّم",
+    "markReturned": "تحديد كمُرجَع",
+    "shipTitle": "شحن {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}",
+    "shipChooseCarrier": "اختر شركة الشحن",
+    "shipTracking": "رقم التتبّع (اختياري)",
+    "shipNoCarrier": "أضف الشركة التي توصّل طلباتك ثم عد لشحنها.",
+    "shipAddCarrier": "إضافة شركة شحن",
+    "deliverConfirm": "تأكيد تسليم {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}؟ سيخرج المخزون من مخزنك ويُضاف {amount} إلى المبالغ المستحقة لك لدى شركة الشحن. لا يمكن التراجع عن ذلك.",
+    "returnConfirm": "تأكيد إرجاع {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}؟ افعل ذلك بعد استلام البضاعة: ستصبح متاحة للبيع من جديد. لا يمكن التراجع عن ذلك.",
+    "shipDone": "تم شحن {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}",
+    "shipPartial": "تم شحن {done, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}. {skipped, plural, one {تم تخطي طلب واحد} two {تم تخطي طلبين} few {تم تخطي # طلبات} other {تم تخطي # طلبًا}}.",
+    "shipNone": "لم يتم شحن أي طلب.",
+    "deliverDone": "تم تسليم {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}",
+    "deliverPartial": "تم تسليم {done, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}. {skipped, plural, one {تم تخطي طلب واحد} two {تم تخطي طلبين} few {تم تخطي # طلبات} other {تم تخطي # طلبًا}}.",
+    "deliverNone": "لم يتم تسليم أي طلب.",
+    "returnDone": "تم إرجاع {count, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}",
+    "returnPartial": "تم إرجاع {done, plural, one {طلب واحد} two {طلبين} few {# طلبات} other {# طلبًا}}. {skipped, plural, one {تم تخطي طلب واحد} two {تم تخطي طلبين} few {تم تخطي # طلبات} other {تم تخطي # طلبًا}}.",
+    "returnNone": "لم يتم إرجاع أي طلب.",
     "title": "الطلبات",
     "count": "{count, plural, zero {لا توجد طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}",
     "newOrder": "طلب جديد",
@@ -400,6 +419,7 @@
     "ARAMEX_CURRENCY_INVALID": "استخدم رمز عملة من 3 أحرف."
   },
   "remittance": {
+    "colCarrier": "شركة الشحن",
     "title": "التحويلات",
     "subtitle": "الأموال التي حصّلها الناقلون ولم تُحوَّل إليك بعد",
     "totalOutstanding": "إجمالي المستحقات",

@@ -13,7 +13,7 @@ import {
 } from '../actions';
 
 /**
- * Runs the three fulfillment actions and turns their `{ succeeded, skipped }`
+ * Runs the fulfillment actions and turns their `{ succeeded, skipped }`
  * result into a toast.
  *
  * Reporting the skipped orders is the whole point — spec section 4.D requires
@@ -22,7 +22,13 @@ import {
  * and says nothing, which is the behaviour this deliberately does not copy.
  */
 
-export type FulfillmentAction = 'awb' | 'pickup' | 'print';
+export type FulfillmentAction = 'awb' | 'pickup' | 'print' | 'ship' | 'deliver' | 'return';
+
+/** Runs an action and reports it. Resolves false when the whole request failed. */
+export type Perform = (
+  action: FulfillmentAction,
+  call: () => Promise<FulfillmentResult>,
+) => Promise<boolean>;
 
 /**
  * Distinct skip reasons, most common first, so a toast lists "no label yet"
@@ -48,43 +54,25 @@ export function useFulfillment(onDone?: () => void) {
       const reasons = distinctReasons(skipped).map(getError).join(' ');
 
       if (succeeded > 0 && skipped.length === 0) {
-        toast({
-          variant: 'success',
-          title:
-            action === 'awb'
-              ? t('awbDone', { count: succeeded })
-              : action === 'pickup'
-                ? t('pickupDone', { count: succeeded })
-                : t('printDone', { count: succeeded }),
-        });
+        toast({ variant: 'success', title: t(`${action}Done`, { count: succeeded }) });
         return;
       }
 
       if (succeeded > 0) {
         toast({
           variant: 'warning',
-          title:
-            action === 'awb'
-              ? t('awbPartial', { done: succeeded, skipped: skipped.length })
-              : action === 'pickup'
-                ? t('pickupPartial', { ready: succeeded, skipped: skipped.length })
-                : t('printPartial', { done: succeeded, skipped: skipped.length }),
+          title: t(`${action}Partial`, {
+            done: succeeded,
+            ready: succeeded,
+            skipped: skipped.length,
+          }),
           description: reasons,
         });
         return;
       }
 
       // Nothing succeeded: the reasons are the message, not a footnote.
-      toast({
-        variant: 'destructive',
-        title:
-          action === 'awb'
-            ? t('awbNone')
-            : action === 'pickup'
-              ? t('pickupNone')
-              : t('printNone'),
-        description: reasons,
-      });
+      toast({ variant: 'destructive', title: t(`${action}None`), description: reasons });
     },
     [getError, t],
   );
@@ -108,43 +96,52 @@ export function useFulfillment(onDone?: () => void) {
     [t],
   );
 
-  const run = useCallback(
-    (action: FulfillmentAction, orderIds: string[]) => {
-      if (orderIds.length === 0) return;
-      setRunning(action);
+  const perform: Perform = useCallback(
+    (action, call) =>
+      new Promise((resolve) => {
+        setRunning(action);
 
-      startTransition(async () => {
-        try {
-          if (action === 'print') {
-            const result = await printLabelsAction(orderIds);
-            if (result.pdfBase64) downloadPdf(result.pdfBase64);
-            report('print', result);
-          } else {
-            const result =
-              action === 'awb'
-                ? await generateAwbsAction(orderIds)
-                : await requestPickupsAction(orderIds);
-            report(action, result);
+        startTransition(async () => {
+          try {
+            report(action, await call());
+            onDone?.();
+            resolve(true);
+          } catch (err) {
+            // A thrown error is a whole-action failure (no default carrier, auth,
+            // network) rather than a per-order skip.
+            toast({ variant: 'destructive', title: getError(err) });
+            resolve(false);
+          } finally {
+            setRunning(null);
           }
-          onDone?.();
-        } catch (err) {
-          // A thrown error is a whole-action failure (no default carrier, auth,
-          // network) rather than a per-order skip.
-          toast({ variant: 'destructive', title: getError(err) });
-        } finally {
-          setRunning(null);
-        }
+        });
+      }),
+    [getError, onDone, report],
+  );
+
+  /** The actions that need no dialog: labels, printing and pickups. */
+  const run = useCallback(
+    (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => {
+      if (orderIds.length === 0) return;
+
+      void perform(action, async () => {
+        if (action === 'awb') return generateAwbsAction(orderIds);
+        if (action === 'pickup') return requestPickupsAction(orderIds);
+        const result = await printLabelsAction(orderIds);
+        if (result.pdfBase64) downloadPdf(result.pdfBase64);
+        return result;
       });
     },
-    [downloadPdf, getError, onDone, report],
+    [downloadPdf, perform],
   );
 
   return {
     run,
+    perform,
     pending,
     running,
     /** Label for a button while its own action is in flight. */
-    labelFor: (action: FulfillmentAction, idle: string) =>
+    labelFor: (action: 'awb' | 'pickup' | 'print', idle: string) =>
       running === action
         ? action === 'awb'
           ? t('generating')

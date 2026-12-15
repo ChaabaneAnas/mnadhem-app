@@ -11,6 +11,11 @@ export interface Carrier {
 
 export const isManual = (carrier: Carrier) => carrier.courier === 'MANUAL';
 
+/** The carrier's name, falling back to its type for shipments older than carrier accounts. */
+export const shipmentCarrier = (
+  shipment: { courier: string; courierAccount: { name: string } | null } | null,
+) => shipment?.courierAccount?.name ?? shipment?.courier ?? '—';
+
 /**
  * Tunisian delivery companies offered as shortcuts when adding a carrier. They only
  * fill in the name: each one is run by hand until it has a real integration.
