@@ -91,7 +91,7 @@ function CarrierState({ carrier }: { carrier: Carrier }) {
   if (!carrier.enabled) return t('carrierDisabled');
   // Only an automatic carrier has a connection to test.
   if (carrier.lastTestOk === false)
-    return <span className="text-red-600 dark:text-red-400">{t('testFailed')}</span>;
+    return <span className="text-red-700 dark:text-red-400">{t('testFailed')}</span>;
   if (carrier.lastTestOk) return t('testOk');
   return t('carrierEnabled');
 }

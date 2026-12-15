@@ -46,7 +46,7 @@ function TabsTrigger({
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 pointer-coarse:min-h-11 text-xs font-medium transition-colors",
         "text-muted-foreground hover:text-foreground",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
         "disabled:pointer-events-none disabled:opacity-50",
         "data-[state=active]:bg-card data-[state=active]:text-foreground",
         className

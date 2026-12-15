@@ -27,7 +27,7 @@ const SORTABLE: { key: SortKey; label: string }[] = [
 
 function SortIcon({ active, direction }: { active: boolean; direction: 'asc' | 'desc' }) {
   // Vertical arrows carry no reading direction, so they need no RTL flip.
-  if (!active) return <ChevronsUpDown size={12} className="opacity-40" />;
+  if (!active) return <ChevronsUpDown size={12} />;
   return direction === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />;
 }
 

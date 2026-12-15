@@ -292,7 +292,7 @@ export function AramexForm({
             className={`flex items-center gap-1.5 text-xs ${
               account.lastTestOk
                 ? 'text-green-700 dark:text-green-400'
-                : 'text-red-600 dark:text-red-400'
+                : 'text-red-700 dark:text-red-400'
             }`}
           >
             {account.lastTestOk ? <Check size={12} /> : <X size={12} />}
@@ -526,7 +526,7 @@ function Grid({ children, className = '' }: { children: React.ReactNode; classNa
 function RequiredMark({ required }: { required?: boolean }) {
   if (!required) return null;
   return (
-    <span aria-hidden className="ms-0.5 text-red-600 dark:text-red-400">
+    <span aria-hidden className="ms-0.5 text-red-700 dark:text-red-400">
       *
     </span>
   );

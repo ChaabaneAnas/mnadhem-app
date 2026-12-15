@@ -90,7 +90,7 @@ body {
   --destructive-foreground: oklch(0.984 0.003 247.858);
 
   --border: oklch(0.929 0.013 255.508);              /* slate-200 */
-  --input: oklch(0.929 0.013 255.508);               /* slate-200 */
+  --input: oklch(0.62 0.03 257);       /* Field Line: 3:1 on white, so fields are findable */
   --ring: oklch(0.554 0.023 264.364);                /* slate-500 — restrained focus ring */
 
   /* Data-visualization palette — Trust Anchor greens ramping to slate */
@@ -108,7 +108,7 @@ body {
   --sidebar-accent: oklch(0.279 0.041 260.031);      /* slate-800 — hover */
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(0.279 0.041 260.031);      /* slate-800 */
-  --sidebar-ring: oklch(0.266 0.065 152.934);        /* green-950 */
+  --sidebar-ring: oklch(0.723 0.150 149.579);        /* green-500 — visible on the rail */
 }
 
 /*
@@ -161,7 +161,7 @@ body {
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   body {

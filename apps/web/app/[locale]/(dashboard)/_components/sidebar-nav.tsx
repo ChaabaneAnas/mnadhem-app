@@ -34,7 +34,7 @@ export function SidebarNav() {
                 className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
               >
                 <Link href={href} aria-current={active ? 'page' : undefined}>
-                  <Icon size={16} strokeWidth={1.75} />
+                  <Icon size={16} strokeWidth={1.75} className={active ? 'text-chart-4' : undefined} />
                   <span>{t(key)}</span>
                 </Link>
               </SidebarMenuButton>

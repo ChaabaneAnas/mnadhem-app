@@ -419,7 +419,7 @@ export function CreateOrderSheet({
                                                     {formatTND(v.price)}
                                                 </p>
                                                 <p
-                                                    className={`text-xs ${v.stockAvailable > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                                                    className={`text-xs ${v.stockAvailable > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
                                                 >
                                                     {t('ready', {
                                                         count: v.stockAvailable
@@ -526,7 +526,7 @@ export function CreateOrderSheet({
                                                                             item.variantId
                                                                         )
                                                                     }
-                                                                    className="text-muted-foreground hover:bg-transparent hover:text-red-500 transition-colors"
+                                                                    className="text-muted-foreground hover:bg-transparent hover:text-red-700 transition-colors"
                                                                 >
                                                                     <Trash2
                                                                         size={

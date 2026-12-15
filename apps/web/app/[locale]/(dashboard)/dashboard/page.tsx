@@ -128,7 +128,7 @@ export default async function DashboardPage({
                 className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${
                   trendUp
                     ? 'bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400'
-                    : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                    : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400'
                 }`}
               >
                 {trendUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
@@ -200,14 +200,14 @@ export default async function DashboardPage({
               <div className={`rounded-lg p-2 ${summary.lowStockCount > 0 ? 'bg-red-50 dark:bg-red-950/40' : 'bg-secondary'}`}>
                 <AlertTriangle
                   size={16}
-                  className={summary.lowStockCount > 0 ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground'}
+                  className={summary.lowStockCount > 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}
                 />
               </div>
             </div>
             <div className="mt-3">
               <span
                 className={`text-2xl font-semibold tabular-nums ${
-                  summary.lowStockCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'
+                  summary.lowStockCount > 0 ? 'text-red-700 dark:text-red-400' : 'text-foreground'
                 }`}
               >
                 {summary.lowStockCount}

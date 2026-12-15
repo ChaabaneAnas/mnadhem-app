@@ -102,7 +102,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                     <p className="truncate font-mono text-xs text-muted-foreground">{v.sku ?? '—'}</p>
                                 </div>
                                 <div className="flex shrink-0 flex-col items-end gap-0.5">
-                                    <span className={`text-sm font-medium tabular-nums ${low ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
+                                    <span className={`text-sm font-medium tabular-nums ${low ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}>
                                         {v.stockAvailable}
                                     </span>
                                     <span className="text-xs tabular-nums text-muted-foreground">{t('colPhysical')}: {v.stockPhysical}</span>
@@ -153,7 +153,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                     </TableCell>
                                     <TableCell className="text-end">
                                         <span
-                                            className={`tabular-nums font-medium ${low ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}
+                                            className={`tabular-nums font-medium ${low ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}
                                         >
                                             {v.stockAvailable}
                                         </span>

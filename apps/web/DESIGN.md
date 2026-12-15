@@ -9,6 +9,8 @@ colors:
   paper: "oklch(1 0 0)"
   slate-wash: "oklch(0.968 0.007 247.896)"
   slate-line: "oklch(0.929 0.013 255.508)"
+  field-line: "oklch(0.62 0.03 257)"
+  signal-green: "oklch(0.723 0.150 149.579)"
   rail-hover: "oklch(0.279 0.041 260.031)"
   alert-red: "oklch(0.577 0.245 27.325)"
 typography:
@@ -94,11 +96,16 @@ Cool slate neutrals with one near-black green.
 ### Neutral
 - **Deep Slate** (`--foreground`, `--sidebar`): text and the navigation rail.
 - **Slate Gray** (`--muted-foreground`): secondary text and table headers. It is dark enough for small text on Slate Wash (4.8:1).
-- **Focus Gray** (`--ring`): focus rings, one step lighter.
+- **Focus Gray** (`--ring`): solid focus rings and outlines (4.8:1 on white). Never fade it: at half strength it drops below 3:1.
 - **Alabaster** (`--background`): the page.
 - **Paper** (`--card`): cards, tables, menus.
 - **Slate Wash** (`--muted`): table headers, tab tracks, selected rows.
-- **Slate Line** (`--border`, `--input`): borders and dividers.
+- **Slate Line** (`--border`): card borders and dividers. Decorative, so it stays light.
+- **Field Line** (`--input`): outlines of fields, dropdowns and checkboxes. At least 3:1 on white, because the outline is what shows where to type or tick.
+- **Signal Green** (`--chart-4`, `--sidebar-ring`): the logo accent, the current page's icon and focus rings on the dark rail. Used only on the rail.
+
+### Problem text
+Red text for low stock, failures and required marks uses red-700 in the light theme (6.4:1 on white). Red-500 and red-600 fail on white or pale red.
 
 ### Status
 

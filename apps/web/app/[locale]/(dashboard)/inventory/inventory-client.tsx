@@ -590,7 +590,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                               {t('rowsParsed', { count: rows.length })}
                           </p>
                           {errorCount > 0 && (
-                              <span className="text-xs text-red-600 dark:text-red-400 font-medium">
+                              <span className="text-xs text-red-700 dark:text-red-400 font-medium">
                                   {t('rowsWithErrors', { count: errorCount })}
                               </span>
                           )}
@@ -632,7 +632,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                           </td>
                                           <td className="px-3 py-2 text-foreground">
                                               {row.name || (
-                                                  <span className="text-red-500">
+                                                  <span className="text-red-700">
                                                       —
                                                   </span>
                                               )}
@@ -647,7 +647,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                               {row.price > 0 ? (
                                                   row.price
                                               ) : (
-                                                  <span className="text-red-500">
+                                                  <span className="text-red-700">
                                                       —
                                                   </span>
                                               )}
@@ -657,7 +657,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                           </td>
                                           <td className="px-3 py-2">
                                               {row.errors.length > 0 && (
-                                                  <span className="text-red-500">
+                                                  <span className="text-red-700">
                                                       {row.errors
                                                           .map((c) => t(c))
                                                           .join(', ')}
@@ -745,7 +745,7 @@ export function InventoryClient({
                               variants: totalVariants
                           })}
                           {lowStock > 0 && (
-                              <span className="ms-2 text-red-600 dark:text-red-400 font-medium">
+                              <span className="ms-2 text-red-700 dark:text-red-400 font-medium">
                                   {t('outOfStock', { count: lowStock })}
                               </span>
                           )}
@@ -891,7 +891,7 @@ export function InventoryClient({
                                                                       )
                                                               )
                                                           }
-                                                          className="rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                          className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                                                       >
                                                           <Trash2 size={13} />
                                                       </Button>
@@ -919,7 +919,7 @@ export function InventoryClient({
                                                   </td>
                                                   <td className="px-4 py-2.5 text-end">
                                                       <span
-                                                          className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                                                          className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
                                                       >
                                                           {
                                                               variant.stockAvailable
@@ -988,7 +988,7 @@ export function InventoryClient({
                                                                           )
                                                                   )
                                                               }
-                                                              className="rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                                                           >
                                                               <Trash2
                                                                   size={13}
@@ -1084,7 +1084,7 @@ export function InventoryClient({
                                                       )
                                                   )
                                               }
-                                              className="rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                                           >
                                               <Trash2 size={15} />
                                           </Button>
@@ -1177,7 +1177,7 @@ export function InventoryClient({
                                                                           )
                                                                   )
                                                               }
-                                                              className="rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                                                           >
                                                               <Trash2
                                                                   size={15}
@@ -1226,7 +1226,7 @@ export function InventoryClient({
                                                               )}
                                                           </dt>
                                                           <dd
-                                                              className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                                                              className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
                                                           >
                                                               {
                                                                   variant.stockAvailable
