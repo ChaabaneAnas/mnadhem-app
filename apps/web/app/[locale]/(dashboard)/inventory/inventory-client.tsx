@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useTransition, useState, useRef } from 'react';
+import { Fragment, createContext, useContext, useTransition, useState, useRef } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslations } from 'next-intl';
 import { Plus, Pencil, Trash2, SlidersHorizontal, Upload, X, AlertTriangle } from 'lucide-react';
@@ -863,7 +863,7 @@ export function InventoryClient({
                               </thead>
                               <tbody>
                                   {products.map((product) => (
-                                      <>
+                                      <Fragment key={product.id}>
                                           {/* Product row */}
                                           <tr
                                               key={`p-${product.id}`}
@@ -897,7 +897,7 @@ export function InventoryClient({
                                                                   product
                                                               )
                                                           }
-                                                          className="rounded text-muted-foreground hover:text-green-800 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors"
+                                                          className="rounded text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                                                       >
                                                           <Plus size={13} />
                                                       </Button>
@@ -1066,7 +1066,7 @@ export function InventoryClient({
                                                   </td>
                                               </tr>
                                           )}
-                                      </>
+                                      </Fragment>
                                   ))}
                               </tbody>
                           </table>
@@ -1101,7 +1101,7 @@ export function InventoryClient({
                                               onClick={() =>
                                                   setAddVariantFor(product)
                                               }
-                                              className="rounded text-muted-foreground hover:text-green-800 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors"
+                                              className="rounded text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                                           >
                                               <Plus size={15} />
                                           </Button>

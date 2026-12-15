@@ -87,7 +87,7 @@ export function StoresSection({ stores }: { stores: StoreRow[] }) {
               id="store-slug"
               value={slug}
               required
-              pattern="[a-z0-9-]+"
+              pattern="[a-z0-9\-]+"
               className="font-mono"
               onChange={(e) => {
                 setSlugEdited(true);

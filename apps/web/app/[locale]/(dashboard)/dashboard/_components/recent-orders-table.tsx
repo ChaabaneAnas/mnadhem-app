@@ -96,7 +96,8 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
                                   <p className="truncate font-mono text-xs text-foreground">
                                       {o.reference}
                                   </p>
-                                  <p className="truncate text-xs text-muted-foreground">
+                                  {/* dir=auto: a Latin name in Arabic UI truncates at its end; w-fit keeps it on the row's start side */}
+                                  <p dir="auto" className="w-fit max-w-full truncate text-xs text-muted-foreground">
                                       {o.customerName} · {o.wilaya}
                                   </p>
                               </div>

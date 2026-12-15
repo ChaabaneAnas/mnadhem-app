@@ -23,6 +23,9 @@ import { StatusFilterTabs, type StatusFilter } from './_components/status-filter
 import { useFulfillment } from './_components/use-fulfillment';
 import type { Order, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
 
+/** Rows rendered per step; "Show more" adds another step. */
+const PAGE_SIZE = 100;
+
 /**
  * Orchestrates the orders view: filter, sort, selection, and the modals.
  *
@@ -52,6 +55,7 @@ export function OrdersClient({
   const showStore = stores.length > 0;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortState>({ key: 'createdAt', direction: 'desc' });
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   // A completed action changes statuses, so a stale selection would leave the
   // bulk bar offering actions the rows no longer qualify for.
@@ -126,6 +130,9 @@ export function OrdersClient({
     });
   }, [orders, filter, storeFilter, sort]);
 
+  // Table and card list both render every row they get, so cap what reaches the DOM.
+  const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
+
   const selected = useMemo(
     () => orders.filter((order) => selectedIds.has(order.id)),
     [orders, selectedIds],
@@ -140,13 +147,13 @@ export function OrdersClient({
     });
   }
 
-  /** Scoped to the active filter, so it never selects rows the merchant can't see. */
+  /** Scoped to the rows on screen, so it never selects rows the merchant can't see. */
   function toggleAll() {
     setSelectedIds((prev) => {
       const everyVisibleSelected =
-        visible.length > 0 && visible.every((order) => prev.has(order.id));
+        shown.length > 0 && shown.every((order) => prev.has(order.id));
       const next = new Set(prev);
-      for (const order of visible) {
+      for (const order of shown) {
         if (everyVisibleSelected) next.delete(order.id);
         else next.add(order.id);
       }
@@ -165,6 +172,7 @@ export function OrdersClient({
 
   function changeFilter(next: StatusFilter) {
     setFilter(next);
+    setLimit(PAGE_SIZE);
     // Selections do not survive a tab change: carrying hidden rows into a bulk
     // action is the kind of thing a merchant only notices after the fact.
     clearSelection();
@@ -226,6 +234,7 @@ export function OrdersClient({
                   value={storeFilter}
                   onValueChange={(v) => {
                     setStoreFilter(v);
+                    setLimit(PAGE_SIZE);
                     clearSelection();
                   }}
                 >
@@ -251,7 +260,7 @@ export function OrdersClient({
             ) : (
               <>
                 <OrdersTable
-                  orders={visible}
+                  orders={shown}
                   selectedIds={selectedIds}
                   sort={sort}
                   onToggle={toggle}
@@ -265,7 +274,7 @@ export function OrdersClient({
                   showStore={showStore}
                 />
                 <OrdersCardList
-                  orders={visible}
+                  orders={shown}
                   selectedIds={selectedIds}
                   onToggle={toggle}
                   onRun={run}
@@ -275,6 +284,20 @@ export function OrdersClient({
                   pending={pending}
                   showStore={showStore}
                 />
+                {visible.length > shown.length && (
+                  <div className="mt-4 flex items-center justify-center gap-3">
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {t('shownOf', { shown: shown.length, total: visible.length })}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setLimit((l) => l + PAGE_SIZE)}
+                    >
+                      {t('showMore', { count: Math.min(PAGE_SIZE, visible.length - shown.length) })}
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </>

@@ -69,7 +69,7 @@ export function TeamSection({ team }: { team: Team }) {
           <p className="mt-1 text-xs text-muted-foreground">{t('inviteHint')}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="grid w-full gap-1.5 sm:w-auto">
+          <div className="grid w-full grid-cols-1 gap-1.5 sm:w-auto">
             <Label htmlFor="invite-role">{t('role')}</Label>
             <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as StaffRole)}>
               <SelectTrigger id="invite-role" className="w-full max-w-full sm:w-auto">

@@ -140,7 +140,7 @@ export default function SettingsPage() {
     <div className="max-w-2xl p-4 sm:p-6 lg:p-8">
       <div className="mb-6">
         <h1 className="text-xl font-semibold text-foreground">{t('title')}</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{t('subtitle')}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{office ? t('officeSubtitle') : t('subtitle')}</p>
       </div>
 
       <Form {...form}>

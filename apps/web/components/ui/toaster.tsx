@@ -76,7 +76,7 @@ export function Toaster() {
               </ToastPrimitive.Action>
             )}
             <ToastPrimitive.Close
-              className="shrink-0 rounded-sm opacity-60 transition-opacity hover:opacity-100"
+              className="-m-2 shrink-0 rounded-sm p-2 opacity-60 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={tc("close")}
             >
               <X size={13} />

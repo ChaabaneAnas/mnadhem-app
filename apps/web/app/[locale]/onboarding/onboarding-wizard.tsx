@@ -170,7 +170,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
         </div>
         <div>
           <p className="text-sm font-semibold text-foreground">{t('officeTitle')}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('officeDesc')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-pretty text-muted-foreground">{t('officeDesc')}</p>
         </div>
       </Button>
     </div>

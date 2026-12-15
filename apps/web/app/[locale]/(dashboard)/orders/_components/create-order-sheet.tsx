@@ -286,7 +286,12 @@ export function CreateOrderSheet({
                                             <FormLabel>{t('phone')}</FormLabel>
                                             <FormControl>
                                                 <Input
-                                                    placeholder="0770 000 000"
+                                                    type="tel"
+                                                    inputMode="tel"
+                                                    autoComplete="tel"
+                                                    dir="ltr"
+                                                    className="rtl:text-right"
+                                                    placeholder="20 123 456"
                                                     {...field}
                                                 />
                                             </FormControl>
@@ -344,7 +349,7 @@ export function CreateOrderSheet({
                                             </FormLabel>
                                             <FormControl>
                                                 <Input
-                                                    placeholder="Bab El Oued"
+                                                    placeholder="La Marsa"
                                                     {...field}
                                                 />
                                             </FormControl>
