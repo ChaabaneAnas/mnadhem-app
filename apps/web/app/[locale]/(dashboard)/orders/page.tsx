@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { auth } from '@/auth';
 import { apiRequest } from '@/lib/api';
 import type { Carrier } from '@/lib/carriers';
 import { OrdersClient } from './orders-client';
@@ -18,6 +19,7 @@ interface Product {
   id: string;
   name: string;
   variants: Variant[];
+  tenant: { id: string; name: string };
 }
 
 export async function generateMetadata() {
@@ -26,6 +28,9 @@ export async function generateMetadata() {
 }
 
 export default async function OrdersPage() {
+  const session = await auth();
+  // An office on "All stores" sees whose order is whose; anyone else sees one store.
+  const showStore = session?.user?.activeWorkspaceKind === 'FULFILLMENT' && !session.user.activeStoreId;
   const [orders, products, carriers] = await Promise.all([
     apiRequest<Order[]>('/orders'),
     apiRequest<Product[]>('/products'),
@@ -41,9 +46,13 @@ export default async function OrdersPage() {
       // the `number` that `PickerVariant` promises.
       price: Number(v.price),
       stockAvailable: v.stockAvailable,
-      productName: p.name,
+      productName: showStore ? `${p.tenant.name} · ${p.name}` : p.name,
+      storeId: p.tenant.id,
     })),
   );
+  const stores = showStore
+    ? [...new Map(orders.map((o) => [o.tenant.id, o.tenant])).values()].sort((a, b) => a.name.localeCompare(b.name))
+    : [];
 
-  return <OrdersClient orders={orders} variants={variants} carriers={carriers} />;
+  return <OrdersClient orders={orders} variants={variants} carriers={carriers} stores={stores} />;
 }

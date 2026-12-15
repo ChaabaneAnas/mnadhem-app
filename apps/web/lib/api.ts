@@ -5,8 +5,8 @@ import { auth } from '@/auth';
 const secret = new TextEncoder().encode(process.env.AUTH_SECRET!);
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 
-async function getToken(userId: string, tenantId: string): Promise<string> {
-  return new SignJWT({ userId, activeTenantId: tenantId })
+async function getToken(userId: string, workspaceId: string, storeId: string | null): Promise<string> {
+  return new SignJWT({ userId, activeWorkspaceId: workspaceId, activeStoreId: storeId })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('1h')
@@ -26,11 +26,11 @@ export async function apiRequest<T = unknown>(
   options?: RequestInit,
 ): Promise<T> {
   const session = await auth();
-  if (!session?.user?.id || !session.user.activeTenantId) {
-    throw new Error('Not authenticated or no active tenant');
+  if (!session?.user?.id || !session.user.activeWorkspaceId) {
+    throw new Error('Not authenticated or no active workspace');
   }
 
-  const token = await getToken(session.user.id, session.user.activeTenantId);
+  const token = await getToken(session.user.id, session.user.activeWorkspaceId, session.user.activeStoreId);
 
   let res: Response;
   try {

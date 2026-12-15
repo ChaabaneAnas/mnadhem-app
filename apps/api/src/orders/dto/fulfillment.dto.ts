@@ -1,4 +1,4 @@
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsString } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsOptional, IsString } from 'class-validator';
 
 /**
  * Selection payload shared by the three bulk fulfillment actions. Orders that
@@ -14,4 +14,11 @@ export class BulkOrderIdsDto {
   @ArrayMaxSize(200, { message: 'TOO_MANY_ORDERS_SELECTED' })
   @IsString({ each: true })
   orderIds!: string[];
+}
+
+export class GenerateAwbsDto extends BulkOrderIdsDto {
+  /** Needed only when more than one automatic carrier is turned on. */
+  @IsOptional()
+  @IsString()
+  courierAccountId?: string;
 }

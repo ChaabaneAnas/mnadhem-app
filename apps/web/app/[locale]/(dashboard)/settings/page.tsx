@@ -25,9 +25,11 @@ import { CarriersSection } from './_components/carriers-section';
 import {
   getAramexAccount,
   getCarriers,
+  getColissimoAccount,
   getStore,
   updateStore,
   type AramexAccountView,
+  type ColissimoAccountView,
 } from './actions';
 
 /**
@@ -64,10 +66,14 @@ export default function SettingsPage() {
   const tc = useTranslations('common');
   const getError = useErrorMessage();
 
-  const [data, setData] = useState<{ carriers: Carrier[]; aramex: AramexAccountView } | null>(
-    null,
-  );
+  const [data, setData] = useState<{
+    carriers: Carrier[];
+    aramex: AramexAccountView;
+    colissimo: ColissimoAccountView;
+  } | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
+  /** An office edits its own name here; a solo merchant, their store's. */
+  const [office, setOffice] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
 
   const schema = useStoreSchema();
@@ -91,12 +97,13 @@ export default function SettingsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getCarriers(), getAramexAccount(), getStore()])
-      .then(([carriers, aramex, store]) => {
+    Promise.all([getCarriers(), getAramexAccount(), getColissimoAccount(), getStore()])
+      .then(([carriers, aramex, colissimo, store]) => {
         if (cancelled) return;
-        setData({ carriers, aramex });
+        setData({ carriers, aramex, colissimo });
+        setOffice(store.kind === 'FULFILLMENT');
         // A reload after saving a carrier must not wipe store edits still being typed.
-        if (!form.formState.isDirty) form.reset(store);
+        if (!form.formState.isDirty) form.reset({ name: store.name, slug: store.slug });
         setLoadError(null);
       })
       .catch((err: unknown) => {
@@ -139,14 +146,14 @@ export default function SettingsPage() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="mb-8">
           <div className="space-y-4 rounded-lg border border-border bg-card p-6">
-            <h2 className="text-sm font-semibold text-foreground">{t('storeDetails')}</h2>
+            <h2 className="text-sm font-semibold text-foreground">{office ? t('officeDetails') : t('storeDetails')}</h2>
 
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem className="gap-1.5">
-                  <FormLabel>{t('storeName')}</FormLabel>
+                  <FormLabel>{office ? t('officeName') : t('storeName')}</FormLabel>
                   <FormControl>
                     <Input placeholder="My Store" className="text-sm" {...field} />
                   </FormControl>

@@ -3,8 +3,19 @@ import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@mnadhem/database';
 import { authConfig } from './auth.config';
+import { resolveScope, type SessionScope } from './lib/scopes';
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+function scopeFields(scope: SessionScope | null) {
+  return {
+    activeWorkspaceId: scope?.workspaceId ?? null,
+    activeWorkspaceName: scope?.workspaceName ?? null,
+    activeWorkspaceKind: scope?.workspaceKind ?? null,
+    activeStoreId: scope?.storeId ?? null,
+    activeStoreName: scope?.storeName ?? null,
+  };
+}
+
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
@@ -23,59 +34,47 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) return null;
 
-        const firstMembership = await prisma.tenantMember.findFirst({
-          where: { userId: user.id },
-          include: { tenant: { select: { id: true, name: true } } },
-          orderBy: { joinedAt: 'asc' },
-        });
-
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           locale: user.locale,
-          activeTenantId: firstMembership?.tenantId ?? null,
-          activeTenantName: firstMembership?.tenant?.name ?? null,
+          ...scopeFields(await resolveScope(user.id)),
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
-      // On sign-in: populate from the authorize() return value
-      if (user) {
-        const u = user as {
-          activeTenantId?: string | null;
-          activeTenantName?: string | null;
-          locale?: string | null;
-        };
-        token.userId = user.id;
-        token.activeTenantId = u.activeTenantId ?? null;
-        token.activeTenantName = u.activeTenantName ?? null;
-        token.locale = u.locale ?? null;
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = authConfig.callbacks.jwt(params);
+      const { trigger, session } = params;
+      const userId = token.userId as string | undefined;
+
+      // The switcher: checked against the database again, never trusted from the client.
+      const wanted = (session as { scope?: { workspaceId: string; storeId: string | null } } | undefined)?.scope;
+      if (trigger === 'update' && userId && wanted) {
+        const scope = await resolveScope(userId, wanted);
+        if (scope) Object.assign(token, scopeFields(scope));
+        return token;
       }
-      // Self-healing: if the token has a user but no tenant, re-check the DB.
-      // This fires once after onboarding creates the first tenant, then caches
-      // the result in the JWT so subsequent requests never hit the DB.
-      if (token.userId && !token.activeTenantId) {
-        const membership = await prisma.tenantMember.findFirst({
-          where: { userId: token.userId as string },
-          include: { tenant: { select: { id: true, name: true } } },
-          orderBy: { joinedAt: 'asc' },
-        });
-        if (membership) {
-          token.activeTenantId = membership.tenantId;
-          token.activeTenantName = membership.tenant.name;
-        }
+
+      // Self-healing: no workspace yet (just onboarded or accepted an invite), a
+      // session from before workspaces, or a workspace the user was removed from
+      // (then the next one they can reach, or none, which leads to onboarding).
+      // shortcut: one lookup per auth() call, since RSC cannot persist the token; throttle if it shows up in profiles.
+      if (userId) {
+        const workspaceId = token.activeWorkspaceId as string | null | undefined;
+        const storeId = (token.activeStoreId as string | null | undefined) ?? null;
+        const scope =
+          (workspaceId && (await resolveScope(userId, { workspaceId, storeId }))) ||
+          // The store was archived: stay in the office, on "All stores".
+          (workspaceId && storeId && (await resolveScope(userId, { workspaceId, storeId: null }))) ||
+          (await resolveScope(userId));
+        Object.assign(token, scopeFields(scope || null));
+        delete token.activeTenantId;
       }
       return token;
-    },
-    session({ session, token }) {
-      session.user.id = token.userId as string;
-      session.user.activeTenantId = token.activeTenantId as string | null;
-      session.user.activeTenantName = token.activeTenantName as string | null;
-      session.user.locale = token.locale as string | null;
-      return session;
     },
   },
 });

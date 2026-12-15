@@ -16,13 +16,15 @@ export class ProductsService {
       });
       if (conflict) throw new ConflictException(`SKU "${dto.sku}" already exists`);
     }
-    return this.prisma.product.create({ data: { ...dto, tenantId } });
+    const { storeId: _store, ...data } = dto;
+    return this.prisma.product.create({ data: { ...data, tenantId } });
   }
 
-  findAll(tenantId: string) {
+  findAll(storeIds: string[]) {
     return this.prisma.product.findMany({
-      where: { tenantId, deletedAt: null },
+      where: { tenantId: { in: storeIds }, deletedAt: null },
       include: {
+        tenant: { select: { id: true, name: true } },
         variants: {
           where: { deletedAt: null },
           select: {
@@ -41,20 +43,20 @@ export class ProductsService {
     });
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, storeIds: string[]) {
     const product = await this.prisma.product.findFirst({
-      where: { id, tenantId, deletedAt: null },
+      where: { id, tenantId: { in: storeIds }, deletedAt: null },
       include: { variants: { where: { deletedAt: null } } },
     });
     if (!product) throw new NotFoundException('Product not found');
     return product;
   }
 
-  async update(id: string, dto: UpdateProductDto, tenantId: string) {
-    const product = await this.findOne(id, tenantId);
+  async update(id: string, dto: UpdateProductDto, storeIds: string[]) {
+    const product = await this.findOne(id, storeIds);
     if (dto.sku && dto.sku !== product.sku) {
       const conflict = await this.prisma.product.findFirst({
-        where: { tenantId, sku: dto.sku, deletedAt: null, id: { not: id } },
+        where: { tenantId: product.tenantId, sku: dto.sku, deletedAt: null, id: { not: id } },
       });
       if (conflict) throw new ConflictException(`SKU "${dto.sku}" already exists`);
     }
@@ -132,9 +134,9 @@ export class ProductsService {
    * Soft-deletes a product and all its active variants in one transaction.
    * Blocked if any variant has units currently reserved with a courier.
    */
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, storeIds: string[]) {
     const product = await this.prisma.product.findFirst({
-      where: { id, tenantId, deletedAt: null },
+      where: { id, tenantId: { in: storeIds }, deletedAt: null },
       include: { variants: { where: { deletedAt: null } } },
     });
     if (!product) throw new NotFoundException('Product not found');

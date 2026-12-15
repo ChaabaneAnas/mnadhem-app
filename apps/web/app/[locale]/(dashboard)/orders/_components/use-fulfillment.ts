@@ -9,6 +9,7 @@ import {
   printLabels as printLabelsAction,
   requestPickups as requestPickupsAction,
   type FulfillmentResult,
+  type LabelLink,
   type SkippedOrder,
 } from '../actions';
 
@@ -47,6 +48,8 @@ export function useFulfillment(onDone?: () => void) {
   const getError = useErrorMessage();
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<FulfillmentAction | null>(null);
+  // Labels that are carrier pages rather than PDFs; the merchant opens each one.
+  const [labelLinks, setLabelLinks] = useState<LabelLink[]>([]);
 
   const report = useCallback(
     (action: FulfillmentAction, result: FulfillmentResult) => {
@@ -129,6 +132,7 @@ export function useFulfillment(onDone?: () => void) {
         if (action === 'pickup') return requestPickupsAction(orderIds);
         const result = await printLabelsAction(orderIds);
         if (result.pdfBase64) downloadPdf(result.pdfBase64);
+        if (result.labelLinks.length > 0) setLabelLinks(result.labelLinks);
         return result;
       });
     },
@@ -140,6 +144,8 @@ export function useFulfillment(onDone?: () => void) {
     perform,
     pending,
     running,
+    labelLinks,
+    clearLabelLinks: () => setLabelLinks([]),
     /** Label for a button while its own action is in flight. */
     labelFor: (action: 'awb' | 'pickup' | 'print', idle: string) =>
       running === action

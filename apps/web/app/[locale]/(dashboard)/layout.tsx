@@ -6,6 +6,8 @@ import { LogOut } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { SidebarNav } from './_components/sidebar-nav';
 import { LanguageSwitcher } from './_components/language-switcher';
+import { ScopeSwitcher } from './_components/scope-switcher';
+import { reachableWorkspaces } from '@/lib/scopes';
 import { Button } from '@/components/ui/button';
 import {
     Sidebar,
@@ -30,33 +32,52 @@ export default async function DashboardLayout({
     const session = await auth();
     if (!session) redirect({ href: '/sign-in', locale });
     // `redirect` above throws, so `session` is non-null past this point.
-    if (!session!.user.activeTenantId)
+    const user = session!.user;
+    if (!user.activeWorkspaceId)
         redirect({ href: '/onboarding', locale });
 
-    const tenantName =
-        session!.user.activeTenantName ??
-        session!.user.name ??
-        tc('storeFallback');
+    // A solo merchant sees their store's name, as before; an office sees
+    // "Office · Store" or "Office · All stores".
+    const office = user.activeWorkspaceKind === 'FULFILLMENT';
+    const tenantName = office
+        ? `${user.activeWorkspaceName} · ${user.activeStoreName ?? t('allStores')}`
+        : (user.activeStoreName ?? user.activeWorkspaceName ?? user.name ?? tc('storeFallback'));
+    const workspaces = await reachableWorkspaces(user.id);
+    const showSwitcher = office || workspaces.length > 1;
 
     return (
         <SidebarProvider>
             <Sidebar side={isRtl(locale) ? 'right' : 'left'}>
                 {/* Brand + store name */}
                 <SidebarHeader className="px-2 py-5 border-b border-sidebar-border">
-                    <Link className="flex gap-1 items-center" href="/dashboard">
-                        <Logo className="h-16 w-16 shrink-0 text-slate-200 [--logo-accent:var(--chart-4)]" />
-                        <div className="flex flex-col items-start justify-end">
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Mna<span className="text-chart-4">dhem</span>
-                            </h1>
-                            <span
-                                className="mt-0.5 text-xs text-sidebar-foreground/60 truncate"
-                                title={tenantName}
-                            >
-                                {tenantName}
-                            </span>
+                    {/* Logo and title link home; the name below may be a switcher, which cannot sit inside a link. */}
+                    <div className="flex gap-1 items-center">
+                        <Link href="/dashboard" aria-hidden tabIndex={-1}>
+                            <Logo className="h-16 w-16 shrink-0 text-slate-200 [--logo-accent:var(--chart-4)]" />
+                        </Link>
+                        <div className="flex min-w-0 flex-col items-start justify-end">
+                            <Link href="/dashboard">
+                                <h1 className="text-2xl font-semibold tracking-tight">
+                                    Mna<span className="text-chart-4">dhem</span>
+                                </h1>
+                            </Link>
+                            {showSwitcher ? (
+                                <ScopeSwitcher
+                                    workspaces={workspaces}
+                                    workspaceId={user.activeWorkspaceId!}
+                                    storeId={user.activeStoreId}
+                                    label={tenantName}
+                                />
+                            ) : (
+                                <span
+                                    className="mt-0.5 max-w-full text-xs text-sidebar-foreground/60 truncate"
+                                    title={tenantName}
+                                >
+                                    {tenantName}
+                                </span>
+                            )}
                         </div>
-                    </Link>
+                    </div>
                 </SidebarHeader>
 
                 {/* Navigation */}

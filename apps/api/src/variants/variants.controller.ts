@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../common/guards/jwt.guard';
-import { TenantId } from '../common/decorators/user.decorator';
+import { Scope } from '../common/decorators/user.decorator';
+import type { RequestScope } from '../common/scope';
 import { VariantsService } from './variants.service';
 import { CreateVariantDto } from './dto/create-variant.dto';
 import { UpdateVariantDto } from './dto/update-variant.dto';
@@ -15,41 +16,41 @@ export class VariantsController {
   create(
     @Param('productId') productId: string,
     @Body() dto: CreateVariantDto,
-    @TenantId() tenantId: string,
+    @Scope() scope: RequestScope,
   ) {
-    return this.service.create(productId, dto, tenantId);
+    return this.service.create(productId, dto, scope.storeIds);
   }
 
   @Get('products/:productId/variants')
-  findAll(@Param('productId') productId: string, @TenantId() tenantId: string) {
-    return this.service.findAll(productId, tenantId);
+  findAll(@Param('productId') productId: string, @Scope() scope: RequestScope) {
+    return this.service.findAll(productId, scope.storeIds);
   }
 
   @Get('variants/:id')
-  findOne(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.findOne(id, tenantId);
+  findOne(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.findOne(id, scope.storeIds);
   }
 
   @Patch('variants/:id')
   update(
     @Param('id') id: string,
     @Body() dto: UpdateVariantDto,
-    @TenantId() tenantId: string,
+    @Scope() scope: RequestScope,
   ) {
-    return this.service.update(id, dto, tenantId);
+    return this.service.update(id, dto, scope.storeIds);
   }
 
   @Patch('variants/:id/stock')
   adjustStock(
     @Param('id') id: string,
     @Body() dto: StockAdjustmentDto,
-    @TenantId() tenantId: string,
+    @Scope() scope: RequestScope,
   ) {
-    return this.service.adjustStock(id, dto, tenantId);
+    return this.service.adjustStock(id, dto, scope.storeIds);
   }
 
   @Delete('variants/:id')
-  remove(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.remove(id, tenantId);
+  remove(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.remove(id, scope.storeIds);
   }
 }

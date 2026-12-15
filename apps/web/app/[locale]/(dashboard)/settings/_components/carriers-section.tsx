@@ -5,23 +5,29 @@ import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isManual, type Carrier } from '@/lib/carriers';
-import type { AramexAccountView } from '../actions';
+import type { AramexAccountView, ColissimoAccountView } from '../actions';
 import { AramexForm } from './aramex-form';
+import { ColissimoForm } from './colissimo-form';
 import { ManualCarrierModal } from './manual-carrier-modal';
 
-/** The store's carriers. Manual ones open in a dialog, Aramex in its own form below. */
+type AutomaticForm = 'ARAMEX' | 'COLISSIMO';
+
+/** The store's carriers. Manual ones open in a dialog, automatic ones in their own form below. */
 export function CarriersSection({
   carriers,
   aramex,
+  colissimo,
   onSaved,
 }: {
   carriers: Carrier[];
   aramex: AramexAccountView;
+  colissimo: ColissimoAccountView;
   onSaved: () => void;
 }) {
   const t = useTranslations('settings');
   const [modal, setModal] = useState<{ carrier: Carrier | null } | null>(null);
-  const [aramexOpen, setAramexOpen] = useState(false);
+  const [openForm, setOpenForm] = useState<AutomaticForm | null>(null);
+  const toggleForm = (form: AutomaticForm) => setOpenForm((open) => (open === form ? null : form));
 
   return (
     <>
@@ -44,9 +50,11 @@ export function CarriersSection({
                   variant="outline"
                   size="sm"
                   aria-label={`${t('editCarrier')} ${carrier.name}`}
-                  aria-expanded={isManual(carrier) ? undefined : aramexOpen}
+                  aria-expanded={isManual(carrier) ? undefined : openForm === carrier.courier}
                   onClick={() =>
-                    isManual(carrier) ? setModal({ carrier }) : setAramexOpen((open) => !open)
+                    isManual(carrier)
+                      ? setModal({ carrier })
+                      : toggleForm(carrier.courier === 'COLISSIMO' ? 'COLISSIMO' : 'ARAMEX')
                   }
                   className="rounded-md text-xs"
                 >
@@ -68,15 +76,16 @@ export function CarriersSection({
         </div>
       </div>
 
-      {aramexOpen && <AramexForm account={aramex} onSaved={onSaved} />}
+      {openForm === 'ARAMEX' && <AramexForm account={aramex} onSaved={onSaved} />}
+      {openForm === 'COLISSIMO' && <ColissimoForm account={colissimo} onSaved={onSaved} />}
 
       {modal && (
         <ManualCarrierModal
           carrier={modal.carrier}
           carriers={carriers}
-          onAramex={() => {
+          onAutomatic={(form) => {
             setModal(null);
-            setAramexOpen(true);
+            setOpenForm(form);
           }}
           onClose={() => setModal(null)}
           onSaved={onSaved}

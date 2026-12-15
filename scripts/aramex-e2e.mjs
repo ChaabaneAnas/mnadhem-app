@@ -15,11 +15,11 @@
  */
 import pkg from '@mnadhem/database';
 import {
-  API, AUTH_SECRET, all, api, check, eq, expectStock, finish, section, wipeTenant,
+  API, AUTH_SECRET, all, api, check, createFixtureStore, eq, expectStock, finish, section, wipeTenant,
 } from './e2e-lib.mjs';
 
 // dist/index.js is CJS, so the named exports are only reachable off the default.
-const { prisma, Courier, OrderStatus, ShipmentStatus, StoreType } = pkg;
+const { prisma, Courier, OrderStatus, ShipmentStatus } = pkg;
 
 const TENANT_SLUG = 'aramex-e2e';
 const WEBHOOK_SECRET = 'e2e-webhook-secret';
@@ -54,13 +54,7 @@ async function webhook(body, apiKey) {
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 async function seed() {
-  await wipeTenant(TENANT_SLUG);
-
-  const tenant = await prisma.tenant.upsert({
-    where: { slug: TENANT_SLUG },
-    update: {},
-    create: { name: 'Aramex E2E Store', slug: TENANT_SLUG, storeType: StoreType.MANUAL },
-  });
+  const tenant = await createFixtureStore(TENANT_SLUG);
 
   // A manual order reserves its stock at creation, so the fixture starts in the
   // state the pipeline actually inherits — reserved, not free. The whole
@@ -156,7 +150,7 @@ async function main() {
   check('password never echoed', !saved.text.includes(STUB_ACCOUNT.password));
 
   const stored = await prisma.courierAccount.findFirst({
-    where: { tenantId: tenant.id, courier: Courier.ARAMEX },
+    where: { workspaceId: tenant.workspaceId, courier: Courier.ARAMEX },
   });
   check('password encrypted at rest', stored?.passwordCipher?.startsWith('v1:') === true);
   check(
@@ -261,11 +255,7 @@ async function main() {
 
   section("8b. Another store's parcel cannot be changed");
   // Borrow a real parcel by moving its order to a second store for one request.
-  const other = await prisma.tenant.upsert({
-    where: { slug: `${TENANT_SLUG}-other` },
-    update: {},
-    create: { name: 'Aramex E2E Other Store', slug: `${TENANT_SLUG}-other`, storeType: StoreType.MANUAL },
-  });
+  const other = await createFixtureStore(`${TENANT_SLUG}-other`);
   await prisma.order.update({ where: { id: id('E2E-3') }, data: { tenantId: other.id } });
   try {
     await webhook({ WaybillNumber: tracking['E2E-3'], Status: 'DELIVERED' }, WEBHOOK_SECRET);
@@ -274,15 +264,14 @@ async function main() {
     await expectStock('untouched by a foreign webhook', variant.id, START_PHYSICAL, reserved0, START_PHYSICAL - reserved0);
   } finally {
     await prisma.order.update({ where: { id: id('E2E-3') }, data: { tenantId: tenant.id } });
-    await prisma.tenant.delete({ where: { id: other.id } });
+    await wipeTenant(other.slug);
   }
 
   section('8c. Order references are unique per store, not globally');
-  const second = await prisma.tenant.create({
+  const secondStore = await createFixtureStore(`${TENANT_SLUG}-other`);
+  const second = await prisma.tenant.update({
+    where: { id: secondStore.id },
     data: {
-      name: 'Aramex E2E Other Store',
-      slug: `${TENANT_SLUG}-other`,
-      storeType: StoreType.MANUAL,
       products: {
         create: {
           name: 'Other Product',
@@ -307,8 +296,7 @@ async function main() {
     eq('the same store cannot', repeated.status, 409);
     eq('reported as ORDER_REFERENCE_TAKEN', repeated.body?.code, 'ORDER_REFERENCE_TAKEN');
   } finally {
-    await prisma.order.deleteMany({ where: { tenantId: second.id } });
-    await prisma.tenant.delete({ where: { id: second.id } });
+    await wipeTenant(second.slug);
   }
 
   // 9 ─ The double-reservation guard

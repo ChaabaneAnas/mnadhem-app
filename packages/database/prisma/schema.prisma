@@ -17,6 +17,7 @@ datasource db {
 enum Courier {
   ARAMEX
   FIRST_DELIVERY
+  COLISSIMO
   MANUAL
 }
 
@@ -63,6 +64,19 @@ enum OrderStatus {
   CANCELLED
 }
 
+/// A solo merchant's account, or a fulfillment office running many merchants' stores.
+enum WorkspaceKind {
+  MERCHANT
+  FULFILLMENT
+}
+
+/// Roles of the people working for a workspace.
+enum StaffRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
 /// How the tenant captures orders — determines onboarding path and sync-warning behaviour.
 enum StoreType {
   MANUAL
@@ -74,7 +88,7 @@ enum StoreType {
 // Identity & Multi-Tenancy
 // ---------------------------------------------------------------------------
 
-/// Platform-level user account. A user can belong to multiple tenant workspaces.
+/// Platform-level user account. A user can be staff of several workspaces.
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -86,7 +100,58 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships TenantMember[]
+  memberships          TenantMember[]
+  workspaceMemberships WorkspaceMember[]
+}
+
+/// The customer account: a solo merchant (one store) or a fulfillment office
+/// (many merchants' stores). Owns the staff and the carrier contracts, which
+/// every store in it ships with. See docs/superpowers/specs/2026-12-15-fulfillment-offices-design.md.
+model Workspace {
+  id        String        @id @default(cuid())
+  name      String
+  /// Webhook paths use it. Backfilled from, and kept equal to, a solo merchant's store slug.
+  slug      String        @unique
+  kind      WorkspaceKind @default(MERCHANT)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  stores          Tenant[]
+  staff           WorkspaceMember[]
+  invites         Invite[]
+  courierAccounts CourierAccount[]
+}
+
+/// A person working for a workspace, with access to all of its stores.
+/// A one-time link that makes whoever opens it staff of the workspace.
+/// Only the SHA-256 of the token is stored; the link is shown once.
+model Invite {
+  id          String    @id @default(cuid())
+  role        StaffRole @default(STAFF)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model WorkspaceMember {
+  id       String    @id @default(cuid())
+  role     StaffRole @default(STAFF)
+  joinedAt DateTime  @default(now())
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
 }
 
 /// An independent merchant workspace. Stores its own courier API keys,
@@ -102,19 +167,25 @@ model Tenant {
   /// How this tenant captures orders — drives onboarding path and sync-warning guardrails
   storeType StoreType @default(MANUAL)
 
+  /// Set when an office stops serving this client. Never deleted: its orders are financial history.
+  archivedAt DateTime?
+
+  /// The account this store belongs to; never changes.
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  /// Client users of an office's store (phase 3). Staff are WorkspaceMember.
   members         TenantMember[]
   products        Product[]
   orders          Order[]
   webhookEvents   WebhookEvent[]
   metricSnapshots MetricSnapshot[]
-  /// The carriers this tenant ships with. Replaces the former
-  /// yalidineApiKey/aramexApiKey/jexportApiKey columns, which conflated the
-  /// inbound webhook secret with the outbound API credential.
-  courierAccounts CourierAccount[]
+
+  @@index([workspaceId])
 }
 
-/// A carrier a tenant ships with: one row per automatic carrier, and any number
-/// of MANUAL ones. The Aramex columns below are unused by other carriers.
+/// A carrier a workspace ships with, for all of its stores: one row per automatic
+/// carrier, and any number of MANUAL ones. The Aramex columns below are unused by other carriers.
 ///
 /// This is a table rather than columns on Tenant because Aramex authenticates
 /// with a six-field `ClientInfo` block — username, password, account number,
@@ -131,8 +202,11 @@ model CourierAccount {
   name                String
   /// Public tracking page of a MANUAL carrier, with `{number}` as the placeholder.
   trackingUrlTemplate String?
-  /// API token, for carriers that authenticate with a single one.
+  /// API token, for carriers that authenticate with a single one. For Colissimo,
+  /// the token that creates parcels ("Token d'ajout").
   apiTokenCipher      String?
+  /// Colissimo issues a second token that only reads parcel states ("Token de tracking").
+  trackingTokenCipher String?
 
   // --- Aramex ClientInfo (sent with every outbound request) ---
   /// Aramex login email. Not secret — shown back in Settings.
@@ -191,20 +265,21 @@ model CourierAccount {
   lastTestOk    Boolean?
   lastTestError String?
 
-  tenantId String
-  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   shipments Shipment[]
 
-  /// A partial unique index, which Prisma cannot express, also limits each tenant
-  /// to one account per automatic carrier. See the manual_carriers migration.
-  @@unique([tenantId, courier, name])
+  /// A partial unique index, which Prisma cannot express, also limits each workspace
+  /// to one account per automatic carrier. See the workspaces migration.
+  @@unique([workspaceId, courier, name])
 }
 
-/// Junction table granting a User access to a Tenant with a specific Role.
+/// A user's access to one store. Staff moved to WorkspaceMember; phase 3 uses
+/// this for an office's client users.
 model TenantMember {
   id       String   @id @default(cuid())
   role     Role     @default(MEMBER)
@@ -225,7 +300,7 @@ model TenantMember {
 
 /// A top-level product in a tenant's catalog.
 model Product {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String
   /// Merchant's own SKU reference (optional, unique per tenant)
   sku         String?
@@ -338,7 +413,7 @@ model OrderItem {
 /// Tracks the courier assignment, tracking number, and live delivery state
 /// for a single Order. Also records floating-capital remittance.
 model Shipment {
-  id String @id @default(cuid())
+  id             String         @id @default(cuid())
   /// The courier's AWB / waybill number — returned by the carrier when the label
   /// is generated, and the key inbound webhooks are matched on. Optional for a
   /// manual carrier, which may not issue one.
@@ -419,9 +494,9 @@ model WebhookEvent {
 /// records snapshot-only metrics (floating capital, low-stock count) so
 /// their history can be charted over time. One row per tenant per day.
 model MetricSnapshot {
-  id       String   @id @default(cuid())
+  id       String @id @default(cuid())
   tenantId String
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   /// Calendar day this snapshot represents (no time component)
   date DateTime @db.Date

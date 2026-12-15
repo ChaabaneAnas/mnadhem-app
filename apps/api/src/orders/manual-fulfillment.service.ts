@@ -31,15 +31,20 @@ export class ManualFulfillmentService {
     private readonly stateMachine: InventoryStateMachineService,
   ) {}
 
-  async ship(dto: ShipOrdersDto, tenantId: string, userId: string): Promise<FulfillmentResult> {
+  async ship(
+    dto: ShipOrdersDto,
+    storeIds: string[],
+    workspaceId: string,
+    userId: string,
+  ): Promise<FulfillmentResult> {
     // Checked once, up front: a carrier that cannot be used fails the whole action
     // rather than reporting every order as individually skipped.
     const carrier = dto.courierAccountId
-      ? await this.usableCarrier(dto.courierAccountId, tenantId)
+      ? await this.usableCarrier(dto.courierAccountId, workspaceId)
       : null;
     const numbers = new Map(dto.orders.map((o) => [o.orderId, o.trackingNumber?.trim() || null]));
 
-    return this.forEachOrder([...numbers.keys()], tenantId, async (order, tx) => {
+    return this.forEachOrder([...numbers.keys()], storeIds, async (order, tx) => {
       if (!SHIPPABLE_STATUSES.has(order.status)) return 'ORDER_NOT_SHIPPABLE';
 
       let { shipment } = order;
@@ -59,7 +64,7 @@ export class ManualFulfillmentService {
         {
           shipmentId: shipment.id,
           orderId: order.id,
-          tenantId,
+          tenantId: order.tenantId,
           event: 'IN_TRANSIT',
           courier: shipment.courier,
           payload: { source: 'manual', userId },
@@ -72,17 +77,17 @@ export class ManualFulfillmentService {
 
   async setStatus(
     dto: SetOrderStatusDto,
-    tenantId: string,
+    storeIds: string[],
     userId: string,
   ): Promise<FulfillmentResult> {
-    return this.forEachOrder([...new Set(dto.orderIds)], tenantId, async (order, tx) => {
+    return this.forEachOrder([...new Set(dto.orderIds)], storeIds, async (order, tx) => {
       if (order.status !== OrderStatus.PROCESSING || !order.shipment) return 'ORDER_NOT_IN_TRANSIT';
 
       const changed = await this.stateMachine.applyEvent(
         {
           shipmentId: order.shipment.id,
           orderId: order.id,
-          tenantId,
+          tenantId: order.tenantId,
           event: dto.event,
           courier: order.shipment.courier,
           payload: { source: 'manual', userId },
@@ -93,8 +98,9 @@ export class ManualFulfillmentService {
     });
   }
 
-  private async usableCarrier(id: string, tenantId: string): Promise<CourierAccount> {
-    const carrier = await this.prisma.courierAccount.findFirst({ where: { id, tenantId } });
+  /** The workspace's carriers serve all its stores. */
+  private async usableCarrier(id: string, workspaceId: string): Promise<CourierAccount> {
+    const carrier = await this.prisma.courierAccount.findFirst({ where: { id, workspaceId } });
     if (!carrier)
       throw new BadRequestException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
     if (!carrier.enabled)
@@ -111,7 +117,7 @@ export class ManualFulfillmentService {
    */
   private async forEachOrder(
     orderIds: string[],
-    tenantId: string,
+    storeIds: string[],
     work: (order: LockedOrder, tx: Tx) => Promise<string | null>,
   ): Promise<FulfillmentResult> {
     const result: FulfillmentResult = { succeeded: 0, skipped: [] };
@@ -121,7 +127,7 @@ export class ManualFulfillmentService {
       let reason: string | null;
       try {
         reason = await this.prisma.$transaction(async (tx) => {
-          const order = await this.stateMachine.lockOrder(orderId, tenantId, tx);
+          const order = await this.stateMachine.lockOrder(orderId, storeIds, tx);
           if (!order) return 'ORDER_NOT_FOUND';
           reference = order.reference;
           return work(order, tx);

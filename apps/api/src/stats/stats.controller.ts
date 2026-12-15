@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../common/guards/jwt.guard';
-import { TenantId } from '../common/decorators/user.decorator';
+import { Scope } from '../common/decorators/user.decorator';
+import type { RequestScope } from '../common/scope';
 import { StatsService } from './stats.service';
 import { StatsSnapshotService } from './stats-snapshot.service';
 
@@ -14,25 +15,26 @@ export class StatsController {
 
   /** Current KPIs (floating capital, low stock, to-pack) plus the order trend. */
   @Get('summary')
-  summary(@TenantId() tenantId: string) {
-    return this.service.summary(tenantId);
+  summary(@Scope() scope: RequestScope) {
+    return this.service.summary(scope.storeIds);
   }
 
   /** Daily order volume + COD value for the last `days` days (default 7). */
   @Get('timeseries')
-  timeseries(@TenantId() tenantId: string, @Query('days') days?: string) {
-    return this.service.timeseries(tenantId, days ? parseInt(days, 10) : 7);
+  timeseries(@Scope() scope: RequestScope, @Query('days') days?: string) {
+    return this.service.timeseries(scope.storeIds, days ? parseInt(days, 10) : 7);
   }
 
   /** Historical snapshot metrics for the last `days` days (default 7). */
   @Get('snapshots')
-  snapshotHistory(@TenantId() tenantId: string, @Query('days') days?: string) {
-    return this.service.snapshots(tenantId, days ? parseInt(days, 10) : 7);
+  snapshotHistory(@Scope() scope: RequestScope, @Query('days') days?: string) {
+    return this.service.snapshots(scope.storeIds, days ? parseInt(days, 10) : 7);
   }
 
-  /** Manually capture today's snapshot for this tenant (testing / backfill). */
+  /** Manually capture today's snapshot for each store in scope (testing / backfill). */
   @Post('snapshot/run')
-  runSnapshot(@TenantId() tenantId: string) {
-    return this.snapshots.captureForTenant(tenantId);
+  async runSnapshot(@Scope() scope: RequestScope) {
+    for (const id of scope.storeIds) await this.snapshots.captureForTenant(id);
+    return { captured: scope.storeIds.length };
   }
 }

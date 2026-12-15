@@ -19,4 +19,7 @@ export class BulkCreateDto {
   @ValidateNested({ each: true })
   @Type(() => BulkCreateRowDto)
   rows!: BulkCreateRowDto[];
+
+  /** Required under "All stores". */
+  @IsOptional() @IsString() storeId?: string;
 }

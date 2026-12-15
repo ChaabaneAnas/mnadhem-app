@@ -23,7 +23,7 @@ export default async function OnboardingPage({
   ]);
   if (!session) redirect({ href: '/sign-in', locale });
   // `redirect` above throws, so `session` is non-null past this point.
-  if (session!.user.activeTenantId) redirect({ href: '/inventory', locale });
+  if (session!.user.activeWorkspaceId) redirect({ href: '/inventory', locale });
 
   const t = await getTranslations('onboarding');
   const tn = await getTranslations('nav');
@@ -32,7 +32,7 @@ export default async function OnboardingPage({
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
       <OnboardingWizard
         initialError={error}
-        initialTrack={track === 'MANUAL' || track === 'STOREFRONT' ? track : undefined}
+        initialTrack={track === 'MANUAL' || track === 'STOREFRONT' || track === 'OFFICE' ? track : undefined}
         defaultStoreName={storeName}
         defaultStoreSlug={storeSlug}
       />

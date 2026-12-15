@@ -9,10 +9,13 @@ export async function generateMetadata() {
 
 export default async function SignUpPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ callbackUrl?: string }>;
 }) {
   const { locale } = await params;
+  const { callbackUrl } = await searchParams;
   const t = await getTranslations('auth.signUp');
 
   return (
@@ -32,13 +35,13 @@ export default async function SignUpPage({
                       {t('cardTitle')}
                   </h2>
 
-                  <SignUpForm locale={locale} />
+                  <SignUpForm locale={locale} callbackUrl={callbackUrl} />
               </div>
 
               <p className="mt-4 text-center text-xs text-muted-foreground">
                   {t('haveAccount')}{' '}
                   <Link
-                      href="/sign-in"
+                      href={callbackUrl ? { pathname: '/sign-in', query: { callbackUrl } } : '/sign-in'}
                       className="text-muted-foreground hover:underline"
                   >
                       {t('signInLink')}

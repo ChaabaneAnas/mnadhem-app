@@ -1,9 +1,14 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ResponsiveModal } from '@/components/ui/responsive-modal';
+import { toast } from '@/hooks/use-toast';
+import { useErrorMessage } from '@/lib/api-error';
+import { useRouter } from '@/i18n/navigation';
+import { syncStatuses } from './actions';
 import { isManual, type Carrier } from '@/lib/carriers';
 import { orderStatusRank, ORDER_STATUS_SEQUENCE } from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
@@ -13,6 +18,7 @@ import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
 import { ShipModal } from './_components/ship-modal';
 import { StatusModal } from './_components/status-modal';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusFilterTabs, type StatusFilter } from './_components/status-filter-tabs';
 import { useFulfillment } from './_components/use-fulfillment';
 import type { Order, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
@@ -28,10 +34,13 @@ export function OrdersClient({
   orders,
   variants,
   carriers,
+  stores,
 }: {
   orders: Order[];
   variants: PickerVariant[];
   carriers: Carrier[];
+  /** Non-empty only on an office's "All stores": shows the Store column and filter. */
+  stores: { id: string; name: string }[];
 }) {
   const t = useTranslations('orders');
 
@@ -39,14 +48,52 @@ export function OrdersClient({
   const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
   const [dialog, setDialog] = useState<OrderDialog | null>(null);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [storeFilter, setStoreFilter] = useState<string>('ALL');
+  const showStore = stores.length > 0;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortState>({ key: 'createdAt', direction: 'desc' });
 
   // A completed action changes statuses, so a stale selection would leave the
   // bulk bar offering actions the rows no longer qualify for.
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
-  const { run, perform, pending, labelFor } = useFulfillment(clearSelection);
+  const { run, perform, pending, labelFor, labelLinks, clearLabelLinks } =
+    useFulfillment(clearSelection);
   const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
+  // Colissimo sends no webhooks; this pulls its states now instead of at the next poll.
+  const hasColissimo = carriers.some((c) => c.courier === 'COLISSIMO');
+  const [syncing, startSyncing] = useTransition();
+  const getError = useErrorMessage();
+  const router = useRouter();
+
+  // Carrier updates land in the database without the merchant doing anything
+  // (Colissimo polling, Aramex webhooks), so the list re-reads itself. Only the
+  // server data is re-fetched: selection, filters and open dialogs are kept.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') router.refresh();
+    };
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [router]);
+
+  function sync() {
+    startSyncing(async () => {
+      try {
+        const result = await syncStatuses();
+        toast({
+          variant: result.failed > 0 ? 'warning' : 'success',
+          title: t('syncDone', { checked: result.checked, updated: result.updated }),
+          description: result.failed > 0 ? t('syncFailed', { count: result.failed }) : undefined,
+        });
+      } catch (err) {
+        toast({ variant: 'destructive', title: getError(err) });
+      }
+    });
+  }
 
   const counts = useMemo(() => {
     const base = { ALL: orders.length } as Record<StatusFilter, number>;
@@ -56,8 +103,11 @@ export function OrdersClient({
   }, [orders]);
 
   const visible = useMemo(() => {
-    const filtered =
-      filter === 'ALL' ? orders : orders.filter((order) => order.status === filter);
+    const filtered = orders.filter(
+      (order) =>
+        (filter === 'ALL' || order.status === filter) &&
+        (storeFilter === 'ALL' || order.tenant.id === storeFilter),
+    );
 
     const direction = sort.direction === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
@@ -74,7 +124,7 @@ export function OrdersClient({
           return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * direction;
       }
     });
-  }, [orders, filter, sort]);
+  }, [orders, filter, storeFilter, sort]);
 
   const selected = useMemo(
     () => orders.filter((order) => selectedIds.has(order.id)),
@@ -130,14 +180,28 @@ export function OrdersClient({
               {t('count', { count: orders.length })}
             </p>
           </div>
-          <Button
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors"
-          >
-            <Plus size={13} />
-            {t('newOrder')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {hasColissimo && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={sync}
+                disabled={syncing}
+                className="flex items-center gap-1.5 rounded-md text-xs"
+              >
+                <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+                {syncing ? t('syncing') : t('syncStatuses')}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors"
+            >
+              <Plus size={13} />
+              {t('newOrder')}
+            </Button>
+          </div>
         </div>
 
         {orders.length === 0 ? (
@@ -155,8 +219,29 @@ export function OrdersClient({
           </div>
         ) : (
           <>
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <StatusFilterTabs value={filter} counts={counts} onChange={changeFilter} />
+              {showStore && (
+                <Select
+                  value={storeFilter}
+                  onValueChange={(v) => {
+                    setStoreFilter(v);
+                    clearSelection();
+                  }}
+                >
+                  <SelectTrigger size="sm" className="w-48" aria-label={t('storeFilter')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">{t('allStores')}</SelectItem>
+                    {stores.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
             {visible.length === 0 ? (
@@ -177,6 +262,7 @@ export function OrdersClient({
                   onOpen={setDialog}
                   hasAutomatic={hasAutomatic}
                   pending={pending}
+                  showStore={showStore}
                 />
                 <OrdersCardList
                   orders={visible}
@@ -187,6 +273,7 @@ export function OrdersClient({
                   onOpen={setDialog}
                   hasAutomatic={hasAutomatic}
                   pending={pending}
+                  showStore={showStore}
                 />
               </>
             )}
@@ -226,6 +313,26 @@ export function OrdersClient({
           pending={pending}
           onClose={() => setDialog(null)}
         />
+      )}
+      {labelLinks.length > 0 && (
+        <ResponsiveModal title={t('labelLinksTitle')} onClose={clearLabelLinks}>
+          <p className="mb-3 text-xs text-muted-foreground">{t('labelLinksHint')}</p>
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {labelLinks.map((link) => (
+              <li key={link.orderId}>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center justify-between gap-3 px-3 text-sm text-foreground hover:bg-muted"
+                >
+                  <span className="font-mono">{link.reference}</span>
+                  <ExternalLink size={14} className="shrink-0 text-muted-foreground" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </ResponsiveModal>
       )}
       {createOpen && (
         <CreateOrderSheet variants={variants} onClose={() => setCreateOpen(false)} />

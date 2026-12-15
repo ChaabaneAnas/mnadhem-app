@@ -41,7 +41,7 @@ export default async function SignInPage({
               <p className="mt-4 text-center text-xs text-muted-foreground">
                   {t('noAccount')}{' '}
                   <Link
-                      href="/sign-up"
+                      href={callbackUrl ? { pathname: '/sign-up', query: { callbackUrl } } : '/sign-up'}
                       className="text-muted-foreground hover:underline"
                   >
                       {t('createOne')}

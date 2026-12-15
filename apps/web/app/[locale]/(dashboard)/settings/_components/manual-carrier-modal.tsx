@@ -28,19 +28,19 @@ const TRACKING_URL = /^(https:\/\/[^\s{}/?#]+[/?#]\S*\{number\}\S*)?$/;
 
 /**
  * Adds a carrier (pick a company, then confirm its details) or edits a manual one.
- * Aramex has its own form, so choosing it only hands over to the caller.
+ * Aramex and Colissimo have their own forms, so choosing one only hands over to the caller.
  */
 export function ManualCarrierModal({
   carrier,
   carriers,
-  onAramex,
+  onAutomatic,
   onClose,
   onSaved,
 }: {
   /** Null when adding. */
   carrier: Carrier | null;
   carriers: Carrier[];
-  onAramex: () => void;
+  onAutomatic: (courier: 'ARAMEX' | 'COLISSIMO') => void;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -124,10 +124,20 @@ export function ManualCarrierModal({
               variant="outline"
               size="sm"
               disabled={carriers.some((c) => c.courier === 'ARAMEX')}
-              onClick={onAramex}
+              onClick={() => onAutomatic('ARAMEX')}
               className="rounded-md text-xs"
             >
               Aramex
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={carriers.some((c) => c.courier === 'COLISSIMO')}
+              onClick={() => onAutomatic('COLISSIMO')}
+              className="rounded-md text-xs"
+            >
+              Colissimo
             </Button>
             <Button
               type="button"

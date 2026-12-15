@@ -18,6 +18,8 @@ export interface Order {
   status: OrderStatus;
   createdAt: string;
   shipment: ShipmentInfo | null;
+  /** The store the order belongs to; shown when the list spans several. */
+  tenant: { id: string; name: string };
 }
 
 /** A dialog acting on one or more orders. */
@@ -32,6 +34,8 @@ export interface PickerVariant {
   price: number;
   stockAvailable: number;
   productName: string;
+  /** An order's items all come from one store; the order goes to that store. */
+  storeId: string;
 }
 
 export interface LineItem {

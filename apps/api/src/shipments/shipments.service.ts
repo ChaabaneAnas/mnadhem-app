@@ -10,9 +10,9 @@ import { PrismaService } from '../prisma/prisma.service';
 export class ShipmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, storeIds: string[]) {
     const shipment = await this.prisma.shipment.findFirst({
-      where: { id, order: { tenantId } },
+      where: { id, order: { tenantId: { in: storeIds } } },
       include: {
         order: true,
         webhookEvents: { orderBy: { processedAt: 'asc' } },
@@ -27,28 +27,34 @@ export class ShipmentsService {
    * merchant's receivables queue, and what a weekly payout is reconciled
    * against.
    */
-  listAwaitingRemittance(tenantId: string) {
+  listAwaitingRemittance(storeIds: string[]) {
     return this.prisma.shipment.findMany({
       where: {
         status: ShipmentStatus.DELIVERED,
         remittedAt: null,
-        order: { tenantId, deletedAt: null },
+        order: { tenantId: { in: storeIds }, deletedAt: null },
       },
       orderBy: { updatedAt: 'desc' },
       omit: { labelPdf: true },
       include: {
         courierAccount: { select: { name: true } },
         order: {
-          select: { reference: true, customerName: true, wilaya: true, codAmount: true },
+          select: {
+            reference: true,
+            customerName: true,
+            wilaya: true,
+            codAmount: true,
+            tenant: { select: { id: true, name: true } },
+          },
         },
       },
     });
   }
 
   /** Per-shipment toggle; `remitted: false` undoes a mistaken payout entry. */
-  async setRemitted(id: string, remitted: boolean, tenantId: string) {
+  async setRemitted(id: string, remitted: boolean, storeIds: string[]) {
     const shipment = await this.prisma.shipment.findFirst({
-      where: { id, order: { tenantId } },
+      where: { id, order: { tenantId: { in: storeIds } } },
     });
     if (!shipment)
       throw new NotFoundException({
@@ -73,7 +79,7 @@ export class ShipmentsService {
    * rejected, so re-submitting the same settlement file is a no-op instead of
    * an error — couriers routinely resend them.
    */
-  async remitBulk(shipmentIds: string[], tenantId: string) {
+  async remitBulk(shipmentIds: string[], storeIds: string[]) {
     const requested = [...new Set(shipmentIds)];
 
     return this.prisma.$transaction(async (tx) => {
@@ -82,7 +88,7 @@ export class ShipmentsService {
           id: { in: requested },
           status: ShipmentStatus.DELIVERED,
           remittedAt: null,
-          order: { tenantId, deletedAt: null },
+          order: { tenantId: { in: storeIds }, deletedAt: null },
         },
         select: { id: true },
       });

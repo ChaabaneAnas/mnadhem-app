@@ -35,7 +35,9 @@
     "settings": "Paramètres",
     "signOut": "Déconnexion",
     "remittance": "Versements",
-    "mainNavigation": "Navigation principale"
+    "mainNavigation": "Navigation principale",
+    "allStores": "Toutes les boutiques",
+    "switchScope": "Changer d'espace ou de boutique"
   },
   "auth": {
     "signIn": {
@@ -90,7 +92,16 @@
     "errors": {
       "missing_fields": "Veuillez remplir tous les champs.",
       "slug_taken": "Cet identifiant de boutique est déjà utilisé."
-    }
+    },
+    "officeTitle": "Je gère un centre de fulfillment",
+    "officeDesc": "Je stocke la marchandise de plusieurs marchands et j'expédie leurs commandes avec mes propres contrats transporteurs.",
+    "officeName": "Nom du centre",
+    "officeNamePlaceholder": "Mon centre de fulfillment",
+    "officeSlug": "Identifiant du centre",
+    "officeSlugPlaceholder": "mon-centre",
+    "createOfficeTitle": "Créez votre centre",
+    "createOfficeDesc": "Ensuite, vous ajouterez la boutique de votre premier client.",
+    "createOffice": "Créer le centre"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -213,7 +224,16 @@
     "printNone": "Aucune des commandes sélectionnées n’a d’étiquette à imprimer.",
     "noTrackingUrl": "Ce transporteur ne propose pas de page de suivi.",
     "labelFileName": "etiquettes",
-    "removeItem": "Retirer {name}"
+    "removeItem": "Retirer {name}",
+    "syncStatuses": "Synchroniser Colissimo",
+    "syncing": "Synchronisation…",
+    "syncDone": "{checked, plural, one {# colis vérifié} other {# colis vérifiés}}, {updated} mis à jour.",
+    "syncFailed": "{count, plural, one {# colis n'a pas pu être lu} other {# colis n'ont pas pu être lus}}. Réessayez plus tard.",
+    "labelLinksTitle": "Ouvrir les bons de livraison",
+    "labelLinksHint": "Colissimo fournit chaque bon de livraison sous forme de page. Ouvrez-les un par un et imprimez-les depuis le navigateur.",
+    "colStore": "Boutique",
+    "storeFilter": "Filtrer par boutique",
+    "allStores": "Toutes les boutiques"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "En attente",
@@ -290,7 +310,9 @@
     "importing": "Import…",
     "importBtn": "Importer {count, plural, one {# produit} other {# produits}}",
     "csvErrProductName": "Nom de produit requis",
-    "csvErrPrice": "Prix valide requis"
+    "csvErrPrice": "Prix valide requis",
+    "store": "Boutique",
+    "chooseStore": "Choisir une boutique"
   },
   "settings": {
     "addCarrier": "Ajouter un transporteur",
@@ -357,7 +379,57 @@
     "aramexProductGroup": "Groupe de produit",
     "aramexProductType": "Type de produit",
     "aramexCodCurrency": "Devise du paiement à la livraison",
-    "aramexVersion": "Version de l’API"
+    "aramexVersion": "Version de l’API",
+    "colissimoHint": "Collez les deux tokens de votre compte Colissimo, dans Paramètres → APIs.",
+    "colissimoAddToken": "Token d'ajout (création des colis)",
+    "colissimoTrackingToken": "Token de tracking",
+    "officeDetails": "Informations du centre",
+    "officeName": "Nom du centre",
+    "tabs": {
+      "label": "Sections des paramètres",
+      "store": "Boutique",
+      "office": "Centre",
+      "stores": "Boutiques",
+      "team": "Équipe"
+    },
+    "stores": {
+      "title": "Boutiques",
+      "subtitle": "Les marchands dont vous gérez le stock et les commandes.",
+      "addTitle": "Ajouter une boutique",
+      "name": "Nom de la boutique",
+      "slug": "Identifiant",
+      "add": "Ajouter",
+      "added": "Boutique ajoutée",
+      "activeTitle": "{count, plural, one {# boutique} other {# boutiques}}",
+      "empty": "Aucune boutique pour l'instant. Ajoutez celle de votre premier client ci-dessus.",
+      "archive": "Archiver",
+      "archived": "Boutique archivée",
+      "restore": "Restaurer",
+      "restored": "Boutique restaurée",
+      "archivedTitle": "Archivées",
+      "archivedHint": "Conservées pour leur historique. Elles n'apparaissent plus dans le sélecteur."
+    },
+    "team": {
+      "title": "Équipe",
+      "subtitle": "Les personnes qui travaillent dans cet espace.",
+      "inviteTitle": "Inviter quelqu'un",
+      "inviteHint": "Créez un lien et envoyez-le par WhatsApp ou SMS. Il fonctionne une seule fois, pendant 7 jours.",
+      "role": "Rôle",
+      "createLink": "Créer un lien d'invitation",
+      "linkLabel": "Lien d'invitation",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "linkOnce": "Ce lien n'est affiché qu'une fois. Copiez-le maintenant.",
+      "membersTitle": "Membres",
+      "you": "(vous)",
+      "roleChanged": "Rôle modifié",
+      "remove": "Retirer",
+      "removed": "Membre retiré",
+      "pendingTitle": "Invitations en attente",
+      "expires": "expire le {date}",
+      "revoke": "Révoquer",
+      "revoked": "Invitation révoquée"
+    }
   },
   "errors": {
     "CARRIER_NAME_TAKEN": "Vous avez déjà un transporteur avec ce nom.",
@@ -416,7 +488,21 @@
     "ARAMEX_VERSION_INVALID": "La version de l’API ne peut dépasser 4 caractères.",
     "ARAMEX_PRODUCT_GROUP_INVALID": "Le groupe de produit est un code d’au plus 3 caractères, par ex. EXP.",
     "ARAMEX_PRODUCT_TYPE_INVALID": "Le type de produit est un code d’au plus 3 caractères, par ex. PPX.",
-    "ARAMEX_CURRENCY_INVALID": "Utilisez un code devise à 3 lettres."
+    "ARAMEX_CURRENCY_INVALID": "Utilisez un code devise à 3 lettres.",
+    "NO_AUTOMATIC_CARRIER": "Aucun transporteur avec API n'est configuré. Ajoutez-en un dans les Paramètres.",
+    "CARRIER_NOT_AUTOMATIC": "Ce transporteur n'a pas d'API. Marquez ses commandes comme expédiées à la main.",
+    "CARRIER_NOT_CONFIGURED": "Ce transporteur n'est pas encore configuré. Ajoutez ses informations dans les Paramètres.",
+    "PHONE_NOT_8_DIGITS": "Le téléphone du client doit comporter exactement 8 chiffres.",
+    "STORE_REQUIRED": "Choisissez la boutique concernée.",
+    "STORE_NOT_IN_SCOPE": "Cette boutique ne fait pas partie de cet espace.",
+    "STORE_NOT_FOUND": "Boutique introuvable.",
+    "STORE_HAS_OPEN_ORDERS": "Cette boutique a encore des commandes en cours. Terminez-les ou annulez-les d'abord.",
+    "NOT_AN_OFFICE": "Seul un centre de fulfillment peut avoir plusieurs boutiques.",
+    "CANNOT_CHANGE_OWNER": "Le propriétaire ne peut être ni modifié ni retiré.",
+    "MEMBER_NOT_FOUND": "Membre introuvable.",
+    "INVITE_NOT_FOUND": "Invitation introuvable.",
+    "SCOPE_NOT_FOUND": "Vous n'avez plus accès à cet espace ou à cette boutique.",
+    "UNAUTHORIZED": "Votre session a expiré. Reconnectez-vous."
   },
   "remittance": {
     "colCarrier": "Transporteur",
@@ -442,5 +528,24 @@
     "skippedReason": "Les colis ignorés ont déjà été versés ou ne sont plus livrés.",
     "undo": "Annuler",
     "undone": "{reference} est de nouveau en attente de versement"
+  },
+  "invite": {
+    "title": "Invitation",
+    "join": "Rejoindre {workspace}",
+    "unusableTitle": "Cette invitation ne peut pas être utilisée",
+    "signedInAs": "Connecté en tant que {email}",
+    "accept": "Rejoindre",
+    "createAccount": "Créer un compte",
+    "signIn": "J'ai déjà un compte",
+    "role": {
+      "OWNER": "Propriétaire",
+      "ADMIN": "Admin : tout sauf gérer les autres admins",
+      "STAFF": "Équipe : commandes, stock, étiquettes et encaissements"
+    },
+    "errors": {
+      "INVITE_INVALID": "Ce lien n'est pas valide. Demandez-en un nouveau.",
+      "INVITE_USED": "Ce lien a déjà été utilisé. Demandez-en un nouveau.",
+      "INVITE_EXPIRED": "Ce lien a expiré. Demandez-en un nouveau."
+    }
   }
 }

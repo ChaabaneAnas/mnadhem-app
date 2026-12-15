@@ -1,11 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../common/guards/jwt.guard';
-import { CurrentUser, TenantId } from '../common/decorators/user.decorator';
+import { Scope } from '../common/decorators/user.decorator';
+import { targetStore, type RequestScope } from '../common/scope';
 import { OrdersService } from './orders.service';
 import { OrderFulfillmentService } from './order-fulfillment.service';
 import { ManualFulfillmentService } from './manual-fulfillment.service';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { BulkOrderIdsDto } from './dto/fulfillment.dto';
+import { BulkOrderIdsDto, GenerateAwbsDto } from './dto/fulfillment.dto';
 import { SetOrderStatusDto, ShipOrdersDto } from './dto/manual-fulfillment.dto';
 
 @Controller('orders')
@@ -19,19 +20,19 @@ export class OrdersController {
 
   /** Manual order creation with immediate stock reservation — primary path for User B merchants. */
   @Post('manual')
-  createManual(@Body() dto: CreateOrderDto, @TenantId() tenantId: string) {
-    return this.service.createManual(dto, tenantId);
+  createManual(@Body() dto: CreateOrderDto, @Scope() scope: RequestScope) {
+    return this.service.createManual(dto, targetStore(scope, dto.storeId));
   }
 
   /** Generic order creation without stock reservation — reserved for future storefront webhook ingestion. */
   @Post()
-  create(@Body() dto: CreateOrderDto, @TenantId() tenantId: string) {
-    return this.service.create(dto, tenantId);
+  create(@Body() dto: CreateOrderDto, @Scope() scope: RequestScope) {
+    return this.service.create(dto, targetStore(scope, dto.storeId));
   }
 
   @Get()
-  findAll(@TenantId() tenantId: string, @Query('wilaya') wilaya?: string) {
-    return this.service.findAll(tenantId, wilaya);
+  findAll(@Scope() scope: RequestScope, @Query('wilaya') wilaya?: string) {
+    return this.service.findAll(scope.storeIds, wilaya);
   }
 
   // ── Fulfillment actions ──────────────────────────────────────────────────
@@ -41,16 +42,28 @@ export class OrdersController {
   // filtered page. Declared before `GET :id` and `POST :id/...` would collide —
   // Nest matches in declaration order, so literal paths come first.
 
-  /** Books labels for the selected PENDING orders with the default carrier. */
+  /** Books labels for the selected PENDING orders with the chosen, or only, automatic carrier. */
   @Post('awb')
-  generateAwbs(@Body() dto: BulkOrderIdsDto, @TenantId() tenantId: string) {
-    return this.fulfillment.generateAwbs(dto.orderIds, tenantId);
+  generateAwbs(
+    @Body() dto: GenerateAwbsDto,
+    @Scope() scope: RequestScope,
+  ) {
+    return this.fulfillment.generateAwbs(dto.orderIds, scope.storeIds, scope.workspaceId, dto.courierAccountId);
+  }
+
+  /** Reads the carrier's state for this store's open parcels now, instead of waiting for the next poll. */
+  @Post('sync-status')
+  syncStatuses(@Scope() scope: RequestScope) {
+    return this.fulfillment.syncStatuses(scope.storeIds);
   }
 
   /** Requests courier collection for the selected READY_FOR_SHIPMENT orders. */
   @Post('pickup')
-  requestPickups(@Body() dto: BulkOrderIdsDto, @TenantId() tenantId: string) {
-    return this.fulfillment.requestPickups(dto.orderIds, tenantId);
+  requestPickups(
+    @Body() dto: BulkOrderIdsDto,
+    @Scope() scope: RequestScope,
+  ) {
+    return this.fulfillment.requestPickups(dto.orderIds, scope.storeIds, scope.workspaceId);
   }
 
   /**
@@ -60,56 +73,57 @@ export class OrdersController {
    * identical to the other two bulk actions.
    */
   @Post('labels/print')
-  printLabels(@Body() dto: BulkOrderIdsDto, @TenantId() tenantId: string) {
-    return this.fulfillment.printLabels(dto.orderIds, tenantId);
+  printLabels(@Body() dto: BulkOrderIdsDto, @Scope() scope: RequestScope) {
+    return this.fulfillment.printLabels(dto.orderIds, scope.storeIds);
   }
 
   /** The merchant handed these parcels to a carrier, with or without a label. */
   @Post('ship')
   ship(
     @Body() dto: ShipOrdersDto,
-    @TenantId() tenantId: string,
-    @CurrentUser() user: { userId: string },
+    @Scope() scope: RequestScope,
   ) {
-    return this.manual.ship(dto, tenantId, user.userId);
+    return this.manual.ship(dto, scope.storeIds, scope.workspaceId, scope.userId);
   }
 
   /** Records the outcome of parcels in transit: delivered or returned. */
   @Post('status')
   setStatus(
     @Body() dto: SetOrderStatusDto,
-    @TenantId() tenantId: string,
-    @CurrentUser() user: { userId: string },
+    @Scope() scope: RequestScope,
   ) {
-    return this.manual.setStatus(dto, tenantId, user.userId);
+    return this.manual.setStatus(dto, scope.storeIds, scope.userId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.findOne(id, tenantId);
+  findOne(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.findOne(id, scope.storeIds);
   }
 
   /** Single-order AWB. The bulk endpoint above handles a selection. */
   @Post(':id/awb')
-  generateAwb(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.fulfillment.generateAwbs([id], tenantId);
+  generateAwb(
+    @Param('id') id: string,
+    @Scope() scope: RequestScope,
+  ) {
+    return this.fulfillment.generateAwbs([id], scope.storeIds, scope.workspaceId);
   }
 
   /** Public tracking page for this order's parcel, or null. */
   @Get(':id/tracking')
-  tracking(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.fulfillment.trackingUrl(id, tenantId);
+  tracking(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.fulfillment.trackingUrl(id, scope.storeIds);
   }
 
   /** Cancels a PENDING_FULFILLMENT order and releases its stock reservation. */
   @Patch(':id/cancel')
-  cancel(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.cancel(id, tenantId);
+  cancel(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.cancel(id, scope.storeIds);
   }
 
   /** Soft-deletes an order. Releases stock reservation if still PENDING_FULFILLMENT. */
   @Delete(':id')
-  remove(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.remove(id, tenantId);
+  remove(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.remove(id, scope.storeIds);
   }
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../common/guards/jwt.guard';
-import { TenantId } from '../common/decorators/user.decorator';
+import { Scope } from '../common/decorators/user.decorator';
+import { targetStore, type RequestScope } from '../common/scope';
 import { ProductsService } from './products.service';
 import { BulkCreateDto } from './dto/bulk-create.dto';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -13,36 +14,36 @@ export class ProductsController {
 
   /** Bulk-create products from CSV-parsed rows. Skips rows with existing SKUs (idempotent). */
   @Post('bulk-create')
-  bulkCreate(@Body() dto: BulkCreateDto, @TenantId() tenantId: string) {
-    return this.service.bulkCreate(dto, tenantId);
+  bulkCreate(@Body() dto: BulkCreateDto, @Scope() scope: RequestScope) {
+    return this.service.bulkCreate(dto, targetStore(scope, dto.storeId));
   }
 
   @Post()
-  create(@Body() dto: CreateProductDto, @TenantId() tenantId: string) {
-    return this.service.create(dto, tenantId);
+  create(@Body() dto: CreateProductDto, @Scope() scope: RequestScope) {
+    return this.service.create(dto, targetStore(scope, dto.storeId));
   }
 
   @Get()
-  findAll(@TenantId() tenantId: string) {
-    return this.service.findAll(tenantId);
+  findAll(@Scope() scope: RequestScope) {
+    return this.service.findAll(scope.storeIds);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.findOne(id, tenantId);
+  findOne(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.findOne(id, scope.storeIds);
   }
 
   @Patch(':id')
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProductDto,
-    @TenantId() tenantId: string,
+    @Scope() scope: RequestScope,
   ) {
-    return this.service.update(id, dto, tenantId);
+    return this.service.update(id, dto, scope.storeIds);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.service.remove(id, tenantId);
+  remove(@Param('id') id: string, @Scope() scope: RequestScope) {
+    return this.service.remove(id, scope.storeIds);
   }
 }

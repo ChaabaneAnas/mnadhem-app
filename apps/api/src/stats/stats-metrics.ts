@@ -33,15 +33,15 @@ export interface TenantMetrics {
  */
 export async function computeTenantMetrics(
   prisma: PrismaService,
-  tenantId: string,
+  storeIds: string[],
 ): Promise<TenantMetrics> {
   const [orders, products, unremitted] = await Promise.all([
     prisma.order.findMany({
-      where: { tenantId, deletedAt: null },
+      where: { tenantId: { in: storeIds }, deletedAt: null },
       select: { codAmount: true, status: true, createdAt: true },
     }),
     prisma.product.findMany({
-      where: { tenantId, deletedAt: null },
+      where: { tenantId: { in: storeIds }, deletedAt: null },
       select: {
         variants: { where: { deletedAt: null }, select: { stockAvailable: true } },
       },
@@ -54,7 +54,7 @@ export async function computeTenantMetrics(
       where: {
         status: ShipmentStatus.DELIVERED,
         remittedAt: null,
-        order: { tenantId, deletedAt: null },
+        order: { tenantId: { in: storeIds }, deletedAt: null },
       },
     }),
   ]);

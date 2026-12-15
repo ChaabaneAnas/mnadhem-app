@@ -19,6 +19,7 @@ interface Product {
   sku: string | null;
   description: string | null;
   variants: Variant[];
+  tenant: { id: string; name: string };
 }
 
 interface Tenant {
@@ -33,7 +34,8 @@ export async function generateMetadata() {
 
 export default async function InventoryPage() {
   const session = await auth();
-  const activeTenantId = session?.user?.activeTenantId;
+  // Under "All stores" there is no single store type; sync warnings are per store.
+  const activeStoreId = session?.user?.activeStoreId;
 
   const [products, tenants] = await Promise.all([
     apiRequest<Product[]>('/products'),
@@ -41,7 +43,15 @@ export default async function InventoryPage() {
   ]);
 
   const storeType =
-    tenants.find((t) => t.id === activeTenantId)?.storeType ?? 'MANUAL';
+    tenants.find((t) => t.id === activeStoreId)?.storeType ?? 'MANUAL';
 
-  return <InventoryClient products={products} storeType={storeType} />;
+  // An office on "All stores" picks the store for new products, and rows name theirs.
+  const allStores = session?.user?.activeWorkspaceKind === 'FULFILLMENT' && !activeStoreId;
+  const stores = allStores
+    ? (await apiRequest<{ id: string; name: string; archivedAt: string | null }[]>('/stores'))
+        .filter((s) => !s.archivedAt)
+        .map(({ id, name }) => ({ id, name }))
+    : [];
+
+  return <InventoryClient products={products} storeType={storeType} stores={stores} />;
 }

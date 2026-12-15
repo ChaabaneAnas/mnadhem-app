@@ -125,3 +125,24 @@ export class UpdateAramexAccountDto {
   @MinLength(1, { message: 'CARRIER_CREDENTIAL_EMPTY' })
   webhookSecret?: string;
 }
+
+/** Colissimo's two tokens, from its merchant dashboard (Paramètres → APIs). */
+export class UpdateColissimoAccountDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  /** "Token d'ajout" — creates parcels. */
+  @IsOptional()
+  @BlankAsUnset()
+  @IsString()
+  @MinLength(1, { message: 'CARRIER_CREDENTIAL_EMPTY' })
+  addToken?: string;
+
+  /** "Token de tracking" — reads parcel states. */
+  @IsOptional()
+  @BlankAsUnset()
+  @IsString()
+  @MinLength(1, { message: 'CARRIER_CREDENTIAL_EMPTY' })
+  trackingToken?: string;
+}

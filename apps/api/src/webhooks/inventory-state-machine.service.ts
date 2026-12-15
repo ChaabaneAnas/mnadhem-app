@@ -137,42 +137,55 @@ export class InventoryStateMachineService {
    * order's status goes through here first, so a button, a webhook and a cancel
    * arriving together run one after another, each seeing the previous result.
    *
-   * Null when the order is deleted or belongs to another store.
+   * Null when the order is deleted or in none of `storeIds` (the caller's scope).
    */
-  async lockOrder(orderId: string, tenantId: string, tx: Tx): Promise<LockedOrder | null> {
+  async lockOrder(orderId: string, storeIds: string[], tx: Tx): Promise<LockedOrder | null> {
     const rows = await tx.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Order"
-      WHERE "id" = ${orderId} AND "tenantId" = ${tenantId} AND "deletedAt" IS NULL
+      WHERE "id" = ${orderId} AND "tenantId" = ANY(${storeIds}) AND "deletedAt" IS NULL
       FOR UPDATE`;
     if (rows.length === 0) return null;
 
     return tx.order.findUnique({ where: { id: orderId }, include: LOCKED_ORDER_INCLUDE });
   }
 
-  /** Entry point for carrier webhooks, which identify a parcel by its number. */
+  /**
+   * Entry point for carrier webhooks, which identify a parcel by its number.
+   * The account is the workspace's, shared by all its stores; the store is the
+   * parcel's order's.
+   */
   async handle(
     payload: ICourierWebhookPayload,
-    tenantId: string,
+    workspaceId: string,
     courierAccountId: string,
   ): Promise<void> {
     const { trackingNumber, event, courier, rawPayload } = payload;
 
-    // Scoped to the account whose key authenticated the webhook: two carriers may
-    // issue the same number, and one store can never move another's stock.
+    // Scoped to the account whose key authenticated the webhook, and to its
+    // workspace's stores: two carriers may issue the same number, and one
+    // workspace can never move another's stock.
     const shipment = trackingNumber
       ? await this.prisma.shipment.findFirst({
-          where: { trackingNumber, courierAccountId, order: { tenantId } },
-          select: { id: true, orderId: true },
+          where: { trackingNumber, courierAccountId, order: { tenant: { workspaceId } } },
+          select: { id: true, orderId: true, order: { select: { tenantId: true } } },
         })
       : null;
 
     if (!shipment) {
       this.logger.warn(`Unmatched webhook — tracking: ${trackingNumber}, event: ${event}`);
-      await this.prisma.webhookEvent.create({
-        data: { courier, eventType: event, payload: rawPayload as never, tenantId },
+      // An audit row needs a store; an unmatched parcel has none, so it goes to the workspace's first.
+      const store = await this.prisma.tenant.findFirst({
+        where: { workspaceId },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
       });
+      if (store)
+        await this.prisma.webhookEvent.create({
+          data: { courier, eventType: event, payload: rawPayload as never, tenantId: store.id },
+        });
       return;
     }
+    const tenantId = shipment.order.tenantId;
 
     const changed = await this.prisma.$transaction((tx) =>
       this.applyEvent(
@@ -215,7 +228,7 @@ export class InventoryStateMachineService {
     const newOrderStatus = ORDER_STATUS_MAP[event];
     const stockDeltas: unknown[] = [];
 
-    const order = await this.lockOrder(orderId, tenantId, tx);
+    const order = await this.lockOrder(orderId, [tenantId], tx);
 
     // Cancelling or deleting already gave the stock back, so a late event must not
     // move it again.

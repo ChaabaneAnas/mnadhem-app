@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/form';
 import { signUpWithCredentials } from './actions';
 
-export function SignUpForm({ locale }: { locale: string }) {
+export function SignUpForm({ locale, callbackUrl }: { locale: string; callbackUrl?: string }) {
   const t = useTranslations('auth.signUp');
   const tv = useTranslations('validation');
 
@@ -44,7 +44,7 @@ export function SignUpForm({ locale }: { locale: string }) {
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setSubmitError(null);
-    const result = await signUpWithCredentials({ ...values, locale });
+    const result = await signUpWithCredentials({ ...values, locale, callbackUrl });
     if (!result?.error) return;
 
     // The server's verdict on the submission, reported as such rather than

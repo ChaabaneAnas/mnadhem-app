@@ -9,7 +9,9 @@ export async function createProduct(formData: FormData) {
   const name = (formData.get('name') as string).trim();
   const sku = (formData.get('sku') as string)?.trim() || undefined;
   const description = (formData.get('description') as string)?.trim() || undefined;
-  await apiRequest('/products', { method: 'POST', body: JSON.stringify({ name, sku, description }) });
+  // Only sent under an office's "All stores", where the form asks for it.
+  const storeId = (formData.get('storeId') as string | null) || undefined;
+  await apiRequest('/products', { method: 'POST', body: JSON.stringify({ name, sku, description, storeId }) });
   revalidatePath('/inventory');
 }
 
@@ -82,13 +84,14 @@ export async function bulkCreateProducts(
     price: number;
     stockPhysical: number;
   }[],
+  storeId?: string,
 ) {
   const result = await apiRequest<{
     createdProducts: number;
     createdVariants: number;
     skipped: number;
     total: number;
-  }>('/products/bulk-create', { method: 'POST', body: JSON.stringify({ rows }) });
+  }>('/products/bulk-create', { method: 'POST', body: JSON.stringify({ rows, storeId }) });
   revalidatePath('/inventory');
   return result;
 }

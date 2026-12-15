@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtGuard } from './guards/jwt.guard';
+import { StaffRolesGuard } from './guards/staff-roles.guard';
 import { SecretCipherService } from './crypto/secret-cipher.service';
 
 @Global()
@@ -11,7 +12,7 @@ import { SecretCipherService } from './crypto/secret-cipher.service';
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  providers: [JwtGuard, SecretCipherService],
-  exports: [JwtModule, JwtGuard, SecretCipherService],
+  providers: [JwtGuard, StaffRolesGuard, SecretCipherService],
+  exports: [JwtModule, JwtGuard, StaffRolesGuard, SecretCipherService],
 })
 export class CommonModule {}

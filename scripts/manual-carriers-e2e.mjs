@@ -9,9 +9,9 @@
  * of 100 units, so the expected stock is absolute and sections are independent.
  */
 import pkg from '@mnadhem/database';
-import { API, AUTH_SECRET, api, check, eq, expectStock, finish, section, wipeTenant } from './e2e-lib.mjs';
+import { API, AUTH_SECRET, api, check, createFixtureStore, eq, expectStock, finish, section } from './e2e-lib.mjs';
 
-const { prisma, Courier, OrderStatus, StoreType } = pkg;
+const { prisma, Courier, OrderStatus } = pkg;
 
 const SLUG = 'manual-e2e';
 const WEBHOOK_SECRET = 'manual-e2e-secret';
@@ -23,14 +23,7 @@ let n = 0;
 
 const call = (method, path, body, tenantId = tenant.id) => api(method, path, body, tenantId);
 
-async function createStore(slug) {
-  await wipeTenant(slug);
-  return prisma.tenant.upsert({
-    where: { slug },
-    update: {},
-    create: { name: slug, slug, storeType: StoreType.MANUAL },
-  });
-}
+const createStore = createFixtureStore;
 
 const newVariant = () =>
   prisma.variant.create({
@@ -86,7 +79,7 @@ async function main() {
   product = await prisma.product.create({ data: { name: 'Produit', tenantId: tenant.id } });
   // Only the webhook secret: these tests never call Aramex.
   await call('PUT', '/couriers/aramex', { webhookSecret: WEBHOOK_SECRET });
-  aramex = await prisma.courierAccount.findFirst({ where: { tenantId: tenant.id, courier: Courier.ARAMEX } });
+  aramex = await prisma.courierAccount.findFirst({ where: { workspaceId: tenant.workspaceId, courier: Courier.ARAMEX } });
 
   section('Cancelling an order several times at once releases its stock once');
   {

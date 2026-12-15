@@ -1,6 +1,7 @@
 'use client';
 
-import { useTransition, useState, useRef } from 'react';
+import { createContext, useContext, useTransition, useState, useRef } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTranslations } from 'next-intl';
 import { Plus, Pencil, Trash2, SlidersHorizontal, Upload, X, AlertTriangle } from 'lucide-react';
 import {
@@ -35,6 +36,44 @@ interface Product {
   sku: string | null;
   description: string | null;
   variants: Variant[];
+  tenant: { id: string; name: string };
+}
+
+type StoreOption = { id: string; name: string };
+
+/**
+ * The office's stores when the page spans several ("All stores"); empty
+ * otherwise. New products then need a store, and rows show whose they are.
+ */
+const StoresContext = createContext<StoreOption[]>([]);
+
+/** Which store new products go to; rendered only when the page spans several. */
+function StoreField({ value, onChange }: { value?: string; onChange?: (id: string) => void }) {
+  const stores = useContext(StoresContext);
+  const t = useTranslations('inventory');
+  if (stores.length === 0) return null;
+  return (
+    <div>
+      <Label htmlFor="product-store" className="mb-1">{t('store')}</Label>
+      <Select name="storeId" required value={value} onValueChange={onChange}>
+        <SelectTrigger id="product-store" className="w-full">
+          <SelectValue placeholder={t('chooseStore')} />
+        </SelectTrigger>
+        <SelectContent>
+          {stores.map((s) => (
+            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/** "Store ·" before a product name when the page spans several stores. */
+function StorePrefix({ product }: { product: Product }) {
+  const stores = useContext(StoresContext);
+  if (stores.length === 0) return null;
+  return <span className="text-muted-foreground font-normal">{product.tenant.name} · </span>;
 }
 
 interface CsvRow {
@@ -143,6 +182,7 @@ function ProductModal({
     <Modal title={isEdit ? t('productModalEdit') : t('productModalAdd')} onClose={onClose}>
       <FormError message={error} />
       <form action={handleSubmit} className="space-y-3">
+        {!isEdit && <StoreField />}
         <div>
           <Label htmlFor="product-name" className="mb-1">{t('productName')}</Label>
           <Input id="product-name" name="name" required defaultValue={product?.name} placeholder="Blue Tshirt" />
@@ -475,7 +515,8 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
   const [result, setResult] = useState<{ createdProducts: number; createdVariants: number; skipped: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
+  const stores = useContext(StoresContext);
+  const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -505,6 +546,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
             price: r.price,
             stockPhysical: r.stockPhysical,
           })),
+          storeId,
         );
         setResult(res);
         setRows([]);
@@ -538,6 +580,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              <StoreField value={storeId} onChange={setStoreId} />
               {/* Template info */}
               <div className="rounded-lg bg-muted border border-border p-4">
                   <p className="text-xs font-medium text-foreground mb-2">
@@ -688,7 +731,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                   type="button"
                   size="sm"
                   onClick={handleImport}
-                  disabled={validRows.length === 0 || pending}
+                  disabled={validRows.length === 0 || pending || (stores.length > 0 && !storeId)}
                   className="rounded-md text-xs font-medium disabled:opacity-40 transition-colors"
               >
                   {pending
@@ -705,9 +748,11 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
 export function InventoryClient({
   products,
   storeType,
+  stores = [],
 }: {
   products: Product[];
   storeType: string;
+  stores?: StoreOption[];
 }) {
   const t = useTranslations('inventory');
   // Modal state
@@ -731,7 +776,7 @@ export function InventoryClient({
   const lowStock = products.reduce((s, p) => s + p.variants.filter((v) => v.stockAvailable === 0).length, 0);
 
   return (
-      <>
+      <StoresContext.Provider value={stores}>
           {/* ── Toolbar ─────────────────────────────────────────────────────────── */}
           <div className="p-4 sm:p-6 lg:p-8">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -829,6 +874,7 @@ export function InventoryClient({
                                                   className="px-4 py-2.5"
                                               >
                                                   <span className="text-sm font-medium text-foreground">
+                                                      <StorePrefix product={product} />
                                                       {product.name}
                                                   </span>
                                                   {product.sku && (
@@ -1037,6 +1083,7 @@ export function InventoryClient({
                                   <div className="flex items-start justify-between gap-2 bg-muted/60 border-b border-border px-4 py-3">
                                       <div className="min-w-0">
                                           <p className="text-sm font-medium text-foreground wrap-break-words">
+                                              <StorePrefix product={product} />
                                               {product.name}
                                           </p>
                                           {product.sku && (
@@ -1306,6 +1353,6 @@ export function InventoryClient({
           {bulkImportOpen && (
               <BulkImportPanel onClose={() => setBulkImportOpen(false)} />
           )}
-      </>
+      </StoresContext.Provider>
   );
 }

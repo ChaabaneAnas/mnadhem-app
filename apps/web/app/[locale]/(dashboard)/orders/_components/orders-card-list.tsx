@@ -24,6 +24,7 @@ export function OrdersCardList({
   onOpen,
   hasAutomatic,
   pending,
+  showStore = false,
 }: {
   orders: Order[];
   selectedIds: Set<string>;
@@ -33,6 +34,7 @@ export function OrdersCardList({
   onOpen: (dialog: OrderDialog) => void;
   hasAutomatic: boolean;
   pending: boolean;
+  showStore?: boolean;
 }) {
   const t = useTranslations('orders');
   const ts = useTranslations('orderStatus');
@@ -69,6 +71,7 @@ export function OrdersCardList({
                 </div>
 
                 <dl className="mt-3 space-y-1.5">
+                  {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
                   <Row label={t('colCustomer')} value={order.customerName} />
                   <Row label={t('colWilaya')} value={order.wilaya} muted />
                   <Row

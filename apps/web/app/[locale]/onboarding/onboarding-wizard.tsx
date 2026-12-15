@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ChevronLeft, MessageCircle, Globe } from 'lucide-react';
-import { createManualStore, createStorefrontStore } from './actions';
+import { ChevronLeft, MessageCircle, Globe, Warehouse } from 'lucide-react';
+import { createManualStore, createOffice, createStorefrontStore } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-type Track = 'MANUAL' | 'SHOPIFY' | null;
+type Track = 'MANUAL' | 'SHOPIFY' | 'OFFICE' | null;
 
 /**
  * The server action normalises the slug (lowercases it and rewrites anything
@@ -67,8 +67,11 @@ function SetupError({ initialError }: { initialError?: string }) {
   );
 }
 
-function StoreFields({ form }: { form: UseFormReturn<StoreFormValues> }) {
+/** Name and slug of the store, or of the office when `office` is set. */
+function StoreFields({ form, office = false }: { form: UseFormReturn<StoreFormValues>; office?: boolean }) {
   const t = useTranslations('onboarding');
+  const k = (key: 'storeName' | 'storeNamePlaceholder' | 'storeSlug' | 'storeSlugPlaceholder') =>
+    office ? t(key.replace('store', 'office') as never) : t(key);
 
   return (
     <>
@@ -77,9 +80,9 @@ function StoreFields({ form }: { form: UseFormReturn<StoreFormValues> }) {
         name="storeName"
         render={({ field }) => (
           <FormItem className="gap-1.5">
-            <FormLabel>{t('storeName')}</FormLabel>
+            <FormLabel>{k('storeName')}</FormLabel>
             <FormControl>
-              <Input autoFocus placeholder={t('storeNamePlaceholder')} {...field} />
+              <Input autoFocus placeholder={k('storeNamePlaceholder')} {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -91,9 +94,9 @@ function StoreFields({ form }: { form: UseFormReturn<StoreFormValues> }) {
         name="storeSlug"
         render={({ field }) => (
           <FormItem className="gap-1.5">
-            <FormLabel>{t('storeSlug')}</FormLabel>
+            <FormLabel>{k('storeSlug')}</FormLabel>
             <FormControl>
-              <Input placeholder={t('storeSlugPlaceholder')} {...field} />
+              <Input placeholder={k('storeSlugPlaceholder')} {...field} />
             </FormControl>
             <FormDescription className="text-xs">{t('slugHint')}</FormDescription>
             <FormMessage />
@@ -154,6 +157,22 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
           </span>
         </Button>
       </div>
+
+      {/* Offices hold several merchants' stock: a different account, not a third way to take orders. */}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onSelect('OFFICE')}
+        className="mt-4 h-auto w-full flex items-center justify-start gap-4 rounded-xl border-border bg-card p-5 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
+      >
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
+          <Warehouse size={20} className="text-muted-foreground" strokeWidth={1.75} />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-foreground">{t('officeTitle')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('officeDesc')}</p>
+        </div>
+      </Button>
     </div>
   );
 }
@@ -229,6 +248,55 @@ function ManualSetupForm({
               className="w-full rounded-md text-sm font-medium transition-colors"
             >
               {t('createStore')}
+            </Button>
+          </form>
+        </Form>
+      </div>
+    </div>
+  );
+}
+
+function OfficeSetupForm({
+  onBack,
+  initialError,
+  defaultName,
+  defaultSlug,
+}: {
+  onBack: () => void;
+  initialError?: string;
+  defaultName?: string;
+  defaultSlug?: string;
+}) {
+  const t = useTranslations('onboarding');
+  const schema = useStoreSchema();
+  const form = useForm<StoreFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { storeName: defaultName ?? '', storeSlug: defaultSlug ?? '', platform: 'SHOPIFY' },
+  });
+
+  return (
+    <div className="w-full max-w-sm">
+      <BackButton onBack={onBack} />
+
+      <div className="mb-8">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t('createOfficeTitle')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('createOfficeDesc')}</p>
+      </div>
+
+      <div className="rounded-lg border border-border bg-card p-6">
+        <SetupError initialError={initialError} />
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit((values) => createOffice(toFormData(values, false)))}
+            className="space-y-4"
+          >
+            <StoreFields form={form} office />
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="w-full rounded-md text-sm font-medium transition-colors"
+            >
+              {t('createOffice')}
             </Button>
           </form>
         </Form>
@@ -342,14 +410,31 @@ export function OnboardingWizard({
   defaultStoreSlug,
 }: {
   initialError?: string;
-  initialTrack?: 'MANUAL' | 'STOREFRONT';
+  initialTrack?: 'MANUAL' | 'STOREFRONT' | 'OFFICE';
   defaultStoreName?: string;
   defaultStoreSlug?: string;
 }) {
   // After an error redirect, resume on the setup form the user was on.
   const [track, setTrack] = useState<Track>(
-    initialTrack === 'MANUAL' ? 'MANUAL' : initialTrack === 'STOREFRONT' ? 'SHOPIFY' : null,
+    initialTrack === 'MANUAL'
+      ? 'MANUAL'
+      : initialTrack === 'STOREFRONT'
+        ? 'SHOPIFY'
+        : initialTrack === 'OFFICE'
+          ? 'OFFICE'
+          : null,
   );
+
+  if (track === 'OFFICE') {
+    return (
+      <OfficeSetupForm
+        onBack={() => setTrack(null)}
+        initialError={initialError}
+        defaultName={defaultStoreName}
+        defaultSlug={defaultStoreSlug}
+      />
+    );
+  }
 
   if (track === null) {
     return <TrackSelector onSelect={setTrack} />;

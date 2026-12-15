@@ -29,13 +29,14 @@ export class WebhooksController {
 
   /**
    * Entry point for Aramex status webhooks.
-   * URL:  POST /api/v1/webhooks/:tenantSlug/aramex
-   * Auth: x-api-key must match the tenant's stored webhook secret.
+   * URL:  POST /api/v1/webhooks/:workspaceSlug/aramex
+   * Auth: x-api-key must match the workspace's stored webhook secret.
+   * A solo merchant's workspace slug is its store's slug, so their URL is unchanged.
    */
-  @Post(':tenantSlug/:courier')
+  @Post(':workspaceSlug/:courier')
   @HttpCode(200)
   async handleWebhook(
-    @Param('tenantSlug') tenantSlug: string,
+    @Param('workspaceSlug') workspaceSlug: string,
     @Param('courier') courier: string,
     @Body() body: Record<string, unknown>,
     @Headers('x-api-key') apiKey: string,
@@ -47,12 +48,12 @@ export class WebhooksController {
       });
     }
 
-    const tenant = await this.prisma.tenant.findUnique({ where: { slug: tenantSlug } });
-    if (!tenant)
+    const workspace = await this.prisma.workspace.findUnique({ where: { slug: workspaceSlug } });
+    if (!workspace)
       throw new NotFoundException({ code: 'TENANT_NOT_FOUND', message: 'Tenant not found' });
 
     const account = await this.prisma.courierAccount.findFirst({
-      where: { tenantId: tenant.id, courier: Courier.ARAMEX },
+      where: { workspaceId: workspace.id, courier: Courier.ARAMEX },
     });
     if (!account)
       throw new UnauthorizedException({
@@ -63,7 +64,7 @@ export class WebhooksController {
     this.validateApiKey(account, apiKey);
 
     const payload = this.aramex.normalize(body);
-    await this.stateMachine.handle(payload, tenant.id, account.id);
+    await this.stateMachine.handle(payload, workspace.id, account.id);
 
     return { received: true };
   }

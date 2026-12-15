@@ -35,7 +35,9 @@
     "settings": "Settings",
     "signOut": "Sign out",
     "remittance": "Remittance",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "allStores": "All stores",
+    "switchScope": "Switch workspace or store"
   },
   "auth": {
     "signIn": {
@@ -90,7 +92,16 @@
     "errors": {
       "missing_fields": "Please fill in all fields.",
       "slug_taken": "That store slug is already in use."
-    }
+    },
+    "officeTitle": "I run a fulfillment office",
+    "officeDesc": "I hold several merchants' stock and ship their orders on my own carrier contracts.",
+    "officeName": "Office name",
+    "officeNamePlaceholder": "My Fulfillment Office",
+    "officeSlug": "Office slug",
+    "officeSlugPlaceholder": "my-office",
+    "createOfficeTitle": "Create your office",
+    "createOfficeDesc": "Next, you will add your first client store.",
+    "createOffice": "Create office"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -213,7 +224,16 @@
     "printNone": "None of the selected orders has a label to print.",
     "noTrackingUrl": "This carrier does not offer a tracking page.",
     "labelFileName": "labels",
-    "removeItem": "Remove {name}"
+    "removeItem": "Remove {name}",
+    "syncStatuses": "Sync Colissimo",
+    "syncing": "Syncing…",
+    "syncDone": "Checked {checked, plural, one {# parcel} other {# parcels}}, {updated} updated.",
+    "syncFailed": "{count, plural, one {# parcel} other {# parcels}} could not be read. Try again later.",
+    "labelLinksTitle": "Open delivery notes",
+    "labelLinksHint": "Colissimo serves each delivery note as a page. Open each one and print it from the browser.",
+    "colStore": "Store",
+    "storeFilter": "Filter by store",
+    "allStores": "All stores"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "Pending",
@@ -290,7 +310,9 @@
     "importing": "Importing…",
     "importBtn": "Import {count, plural, one {# product} other {# products}}",
     "csvErrProductName": "Product name required",
-    "csvErrPrice": "Valid price required"
+    "csvErrPrice": "Valid price required",
+    "store": "Store",
+    "chooseStore": "Choose a store"
   },
   "settings": {
     "addCarrier": "Add carrier",
@@ -357,7 +379,57 @@
     "aramexProductGroup": "Product group",
     "aramexProductType": "Product type",
     "aramexCodCurrency": "COD currency",
-    "aramexVersion": "API version"
+    "aramexVersion": "API version",
+    "colissimoHint": "Paste both tokens from your Colissimo account, under Paramètres → APIs.",
+    "colissimoAddToken": "Token for creating parcels (Token d'ajout)",
+    "colissimoTrackingToken": "Tracking token (Token de tracking)",
+    "officeDetails": "Office details",
+    "officeName": "Office name",
+    "tabs": {
+      "label": "Settings sections",
+      "store": "Store",
+      "office": "Office",
+      "stores": "Stores",
+      "team": "Team"
+    },
+    "stores": {
+      "title": "Stores",
+      "subtitle": "The merchants whose stock and orders you handle.",
+      "addTitle": "Add a store",
+      "name": "Store name",
+      "slug": "Slug",
+      "add": "Add store",
+      "added": "Store added",
+      "activeTitle": "{count, plural, one {# store} other {# stores}}",
+      "empty": "No stores yet. Add your first client's store above.",
+      "archive": "Archive",
+      "archived": "Store archived",
+      "restore": "Restore",
+      "restored": "Store restored",
+      "archivedTitle": "Archived",
+      "archivedHint": "Kept for their history. They no longer appear in the store switcher."
+    },
+    "team": {
+      "title": "Team",
+      "subtitle": "People who work in this workspace.",
+      "inviteTitle": "Invite someone",
+      "inviteHint": "Create a link and send it on WhatsApp or SMS. It works once, for 7 days.",
+      "role": "Role",
+      "createLink": "Create invite link",
+      "linkLabel": "Invite link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "linkOnce": "This link is shown only once. Copy it now.",
+      "membersTitle": "Members",
+      "you": "(you)",
+      "roleChanged": "Role changed",
+      "remove": "Remove",
+      "removed": "Member removed",
+      "pendingTitle": "Pending invites",
+      "expires": "expires {date}",
+      "revoke": "Revoke",
+      "revoked": "Invite revoked"
+    }
   },
   "errors": {
     "CARRIER_NAME_TAKEN": "You already have a carrier with this name.",
@@ -416,7 +488,21 @@
     "ARAMEX_VERSION_INVALID": "The API version can be at most 4 characters.",
     "ARAMEX_PRODUCT_GROUP_INVALID": "Product group is a code of up to 3 characters, e.g. EXP.",
     "ARAMEX_PRODUCT_TYPE_INVALID": "Product type is a code of up to 3 characters, e.g. PPX.",
-    "ARAMEX_CURRENCY_INVALID": "Use a 3-letter currency code."
+    "ARAMEX_CURRENCY_INVALID": "Use a 3-letter currency code.",
+    "NO_AUTOMATIC_CARRIER": "No carrier with an API is set up yet. Add one in Settings.",
+    "CARRIER_NOT_AUTOMATIC": "This carrier has no API. Mark its orders as shipped by hand.",
+    "CARRIER_NOT_CONFIGURED": "This carrier is not set up yet. Add its details in Settings.",
+    "PHONE_NOT_8_DIGITS": "The customer's phone must have exactly 8 digits.",
+    "STORE_REQUIRED": "Choose which store this belongs to.",
+    "STORE_NOT_IN_SCOPE": "That store is not part of this workspace.",
+    "STORE_NOT_FOUND": "Store not found.",
+    "STORE_HAS_OPEN_ORDERS": "This store still has orders in progress. Finish or cancel them first.",
+    "NOT_AN_OFFICE": "Only a fulfillment office can have several stores.",
+    "CANNOT_CHANGE_OWNER": "The owner cannot be changed or removed.",
+    "MEMBER_NOT_FOUND": "Member not found.",
+    "INVITE_NOT_FOUND": "Invite not found.",
+    "SCOPE_NOT_FOUND": "You no longer have access to that workspace or store.",
+    "UNAUTHORIZED": "Your session has ended. Sign in again."
   },
   "remittance": {
     "colCarrier": "Carrier",
@@ -442,5 +528,24 @@
     "skippedReason": "Skipped parcels were already paid out or are no longer delivered.",
     "undo": "Undo",
     "undone": "{reference} is awaiting payout again"
+  },
+  "invite": {
+    "title": "Invitation",
+    "join": "Join {workspace}",
+    "unusableTitle": "This invite cannot be used",
+    "signedInAs": "Signed in as {email}",
+    "accept": "Join",
+    "createAccount": "Create an account",
+    "signIn": "I already have an account",
+    "role": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin: everything except managing other admins",
+      "STAFF": "Staff: orders, stock, labels and cash"
+    },
+    "errors": {
+      "INVITE_INVALID": "This link is not valid. Ask for a new one.",
+      "INVITE_USED": "This link has already been used. Ask for a new one.",
+      "INVITE_EXPIRED": "This link has expired. Ask for a new one."
+    }
   }
 }

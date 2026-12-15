@@ -43,6 +43,7 @@ export function OrdersTable({
   onOpen,
   hasAutomatic,
   pending,
+  showStore = false,
 }: {
   orders: Order[];
   selectedIds: Set<string>;
@@ -55,6 +56,8 @@ export function OrdersTable({
   onOpen: (dialog: OrderDialog) => void;
   hasAutomatic: boolean;
   pending: boolean;
+  /** An office's "All stores": the store comes first after the reference. */
+  showStore?: boolean;
 }) {
   const t = useTranslations('orders');
   const ts = useTranslations('orderStatus');
@@ -81,6 +84,7 @@ export function OrdersTable({
             <TableHead className="h-auto px-4 py-3">
               {t('colReference')}
             </TableHead>
+            {showStore && <TableHead className="h-auto px-4 py-3">{t('colStore')}</TableHead>}
 
             {SORTABLE.slice(0, 2).map((column) => (
               <SortableHead
@@ -137,6 +141,9 @@ export function OrdersTable({
                 <TableCell className="px-4 py-3 font-mono text-xs text-foreground">
                   {order.reference}
                 </TableCell>
+                {showStore && (
+                  <TableCell className="px-4 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
+                )}
                 <TableCell className="px-4 py-3 text-sm text-foreground">
                   {order.customerName}
                 </TableCell>

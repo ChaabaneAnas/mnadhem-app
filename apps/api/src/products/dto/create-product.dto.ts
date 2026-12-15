@@ -7,4 +7,6 @@ export class CreateProductDto {
 
   @IsOptional() @IsString() sku?: string;
   @IsOptional() @IsString() description?: string;
+  /** Required under "All stores". */
+  @IsOptional() @IsString() storeId?: string;
 }

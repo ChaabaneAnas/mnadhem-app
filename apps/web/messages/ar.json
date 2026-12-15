@@ -35,7 +35,9 @@
     "settings": "الإعدادات",
     "signOut": "تسجيل الخروج",
     "remittance": "التحويلات",
-    "mainNavigation": "التنقل الرئيسي"
+    "mainNavigation": "التنقل الرئيسي",
+    "allStores": "كل المتاجر",
+    "switchScope": "تغيير مساحة العمل أو المتجر"
   },
   "auth": {
     "signIn": {
@@ -90,7 +92,16 @@
     "errors": {
       "missing_fields": "يرجى ملء جميع الحقول.",
       "slug_taken": "معرّف المتجر هذا مستخدم بالفعل."
-    }
+    },
+    "officeTitle": "أدير مركز تخزين وتوصيل",
+    "officeDesc": "أحتفظ بسلع عدة تجار وأشحن طلباتهم بعقود الشحن الخاصة بي.",
+    "officeName": "اسم المركز",
+    "officeNamePlaceholder": "مركزي",
+    "officeSlug": "معرّف المركز",
+    "officeSlugPlaceholder": "my-office",
+    "createOfficeTitle": "أنشئ مركزك",
+    "createOfficeDesc": "بعد ذلك ستضيف متجر أول عميل لك.",
+    "createOffice": "إنشاء المركز"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -213,7 +224,16 @@
     "printNone": "لا يوجد ملصق للطباعة في الطلبات المحددة.",
     "noTrackingUrl": "هذا الناقل لا يوفر صفحة تتبع.",
     "labelFileName": "الملصقات",
-    "removeItem": "إزالة {name}"
+    "removeItem": "إزالة {name}",
+    "syncStatuses": "مزامنة Colissimo",
+    "syncing": "جارٍ المزامنة…",
+    "syncDone": "تم فحص {checked} طرد، وتحديث {updated}.",
+    "syncFailed": "تعذّرت قراءة {count} طرد. حاول لاحقًا.",
+    "labelLinksTitle": "فتح وصولات التسليم",
+    "labelLinksHint": "يقدّم Colissimo كل وصل تسليم كصفحة. افتح كل واحد واطبعه من المتصفح.",
+    "colStore": "المتجر",
+    "storeFilter": "تصفية حسب المتجر",
+    "allStores": "كل المتاجر"
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "في الانتظار",
@@ -290,7 +310,9 @@
     "importing": "جارٍ الاستيراد…",
     "importBtn": "استيراد {count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
     "csvErrProductName": "اسم المنتج مطلوب",
-    "csvErrPrice": "سعر صالح مطلوب"
+    "csvErrPrice": "سعر صالح مطلوب",
+    "store": "المتجر",
+    "chooseStore": "اختر متجرًا"
   },
   "settings": {
     "addCarrier": "إضافة شركة شحن",
@@ -357,7 +379,57 @@
     "aramexProductGroup": "مجموعة المنتج",
     "aramexProductType": "نوع المنتج",
     "aramexCodCurrency": "عملة الدفع عند الاستلام",
-    "aramexVersion": "إصدار الواجهة البرمجية"
+    "aramexVersion": "إصدار الواجهة البرمجية",
+    "colissimoHint": "الصق الرمزين من حسابك في Colissimo، ضمن Paramètres ← APIs.",
+    "colissimoAddToken": "رمز إنشاء الطرود (Token d'ajout)",
+    "colissimoTrackingToken": "رمز التتبع (Token de tracking)",
+    "officeDetails": "بيانات المركز",
+    "officeName": "اسم المركز",
+    "tabs": {
+      "label": "أقسام الإعدادات",
+      "store": "المتجر",
+      "office": "المركز",
+      "stores": "المتاجر",
+      "team": "الفريق"
+    },
+    "stores": {
+      "title": "المتاجر",
+      "subtitle": "التجار الذين تدير مخزونهم وطلباتهم.",
+      "addTitle": "إضافة متجر",
+      "name": "اسم المتجر",
+      "slug": "المعرّف",
+      "add": "إضافة",
+      "added": "تمت إضافة المتجر",
+      "activeTitle": "{count, plural, one {متجر واحد} other {# متاجر}}",
+      "empty": "لا توجد متاجر بعد. أضف متجر أول عميل لك أعلاه.",
+      "archive": "أرشفة",
+      "archived": "تمت أرشفة المتجر",
+      "restore": "استرجاع",
+      "restored": "تم استرجاع المتجر",
+      "archivedTitle": "المؤرشفة",
+      "archivedHint": "محفوظة لسجلها، ولم تعد تظهر في قائمة التبديل."
+    },
+    "team": {
+      "title": "الفريق",
+      "subtitle": "الأشخاص الذين يعملون في مساحة العمل هذه.",
+      "inviteTitle": "دعوة شخص",
+      "inviteHint": "أنشئ رابطًا وأرسله عبر واتساب أو رسالة قصيرة. يعمل مرة واحدة لمدة 7 أيام.",
+      "role": "الدور",
+      "createLink": "إنشاء رابط دعوة",
+      "linkLabel": "رابط الدعوة",
+      "copy": "نسخ الرابط",
+      "copied": "تم نسخ الرابط",
+      "linkOnce": "يظهر هذا الرابط مرة واحدة فقط. انسخه الآن.",
+      "membersTitle": "الأعضاء",
+      "you": "(أنت)",
+      "roleChanged": "تم تغيير الدور",
+      "remove": "إزالة",
+      "removed": "تمت إزالة العضو",
+      "pendingTitle": "دعوات معلّقة",
+      "expires": "تنتهي في {date}",
+      "revoke": "إلغاء",
+      "revoked": "تم إلغاء الدعوة"
+    }
   },
   "errors": {
     "CARRIER_NAME_TAKEN": "لديك شركة شحن بهذا الاسم بالفعل.",
@@ -416,7 +488,21 @@
     "ARAMEX_VERSION_INVALID": "إصدار الواجهة البرمجية 4 أحرف كحد أقصى.",
     "ARAMEX_PRODUCT_GROUP_INVALID": "مجموعة المنتج رمز لا يتجاوز 3 أحرف، مثل EXP.",
     "ARAMEX_PRODUCT_TYPE_INVALID": "نوع المنتج رمز لا يتجاوز 3 أحرف، مثل PPX.",
-    "ARAMEX_CURRENCY_INVALID": "استخدم رمز عملة من 3 أحرف."
+    "ARAMEX_CURRENCY_INVALID": "استخدم رمز عملة من 3 أحرف.",
+    "NO_AUTOMATIC_CARRIER": "لم يتم إعداد أي ناقل بواجهة برمجية بعد. أضف واحدًا من الإعدادات.",
+    "CARRIER_NOT_AUTOMATIC": "هذا الناقل بلا واجهة برمجية. علّم طلباته كمشحونة يدويًا.",
+    "CARRIER_NOT_CONFIGURED": "هذا الناقل غير مُعدّ بعد. أضف بياناته من الإعدادات.",
+    "PHONE_NOT_8_DIGITS": "يجب أن يتكوّن هاتف العميل من 8 أرقام بالضبط.",
+    "STORE_REQUIRED": "اختر المتجر المعني.",
+    "STORE_NOT_IN_SCOPE": "هذا المتجر ليس ضمن مساحة العمل هذه.",
+    "STORE_NOT_FOUND": "المتجر غير موجود.",
+    "STORE_HAS_OPEN_ORDERS": "لا تزال لهذا المتجر طلبات جارية. أنهِها أو ألغِها أولًا.",
+    "NOT_AN_OFFICE": "مركز التخزين والتوصيل وحده يمكن أن تكون له عدة متاجر.",
+    "CANNOT_CHANGE_OWNER": "لا يمكن تغيير المالك أو إزالته.",
+    "MEMBER_NOT_FOUND": "العضو غير موجود.",
+    "INVITE_NOT_FOUND": "الدعوة غير موجودة.",
+    "SCOPE_NOT_FOUND": "لم يعد لديك وصول إلى مساحة العمل أو المتجر هذا.",
+    "UNAUTHORIZED": "انتهت جلستك. سجّل الدخول من جديد."
   },
   "remittance": {
     "colCarrier": "شركة الشحن",
@@ -442,5 +528,24 @@
     "skippedReason": "الطرود المتخطاة حُوِّلت مبالغها سابقًا أو لم تعد في حالة تسليم.",
     "undo": "تراجع",
     "undone": "عاد {reference} إلى انتظار التحويل"
+  },
+  "invite": {
+    "title": "دعوة",
+    "join": "انضم إلى {workspace}",
+    "unusableTitle": "لا يمكن استخدام هذه الدعوة",
+    "signedInAs": "متصل باسم {email}",
+    "accept": "انضمام",
+    "createAccount": "إنشاء حساب",
+    "signIn": "لدي حساب بالفعل",
+    "role": {
+      "OWNER": "المالك",
+      "ADMIN": "مسؤول: كل شيء ما عدا إدارة المسؤولين الآخرين",
+      "STAFF": "فريق: الطلبات والمخزون والملصقات والتحصيل"
+    },
+    "errors": {
+      "INVITE_INVALID": "هذا الرابط غير صالح. اطلب رابطًا جديدًا.",
+      "INVITE_USED": "تم استخدام هذا الرابط من قبل. اطلب رابطًا جديدًا.",
+      "INVITE_EXPIRED": "انتهت صلاحية هذا الرابط. اطلب رابطًا جديدًا."
+    }
   }
 }

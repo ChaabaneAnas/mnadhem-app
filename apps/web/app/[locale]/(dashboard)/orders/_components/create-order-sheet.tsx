@@ -185,10 +185,15 @@ export function CreateOrderSheet({
         setItems(lineItems.filter((i) => i.variantId !== variantId));
     }
 
+    // One order, one store: once an item is in, only that store's products are offered.
+    const storeOf = (variantId: string) => variants.find((v) => v.id === variantId)?.storeId;
+    const orderStore = lineItems[0] ? storeOf(lineItems[0].variantId) : undefined;
+
     const filteredVariants =
         search.trim().length > 0
             ? variants.filter((v) => {
                   const q = search.toLowerCase();
+                  if (orderStore && v.storeId !== orderStore) return false;
                   return (
                       v.productName.toLowerCase().includes(q) ||
                       v.name.toLowerCase().includes(q) ||
@@ -211,7 +216,8 @@ export function CreateOrderSheet({
                 items: values.items.map((i) => ({
                     variantId: i.variantId,
                     quantity: i.quantity
-                }))
+                })),
+                storeId: orderStore
             });
             onClose();
         } catch (err) {

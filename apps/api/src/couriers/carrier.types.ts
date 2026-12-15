@@ -1,15 +1,15 @@
 import type { CourierAccount } from '@mnadhem/database';
 
 /**
- * The vocabulary the fulfillment actions speak, kept separate from Aramex's own
- * wire format so `OrderFulfillmentService` never sees an Aramex field name.
+ * The vocabulary the fulfillment actions speak, kept separate from each carrier's
+ * wire format so `OrderFulfillmentService` never sees a carrier's field name.
  *
- * There is deliberately no `ICourierProvider` interface: there is one carrier
- * and one implementation, and an interface with a single implementor is
- * indirection without a payer.
+ * Carriers are told apart by the `kind` of their credentials, and
+ * `CourierRegistryService` dispatches on it — a switch over two providers is
+ * clearer than an interface both must bend to (Colissimo has no pickup call).
  */
 
-/** The parcel details Aramex needs to produce a label. */
+/** The parcel details a carrier needs to produce a label. */
 export interface AwbRequest {
   reference: string;
   customerName: string;
@@ -21,19 +21,25 @@ export interface AwbRequest {
   /** Cash to collect on delivery. Zero means a prepaid parcel. */
   codAmount: number;
   items: { name: string; quantity: number }[];
+  /**
+   * The merchant's store name, set only for a fulfillment office's parcels:
+   * the office's contract prints the office as sender, so this is how the
+   * customer recognises who they bought from.
+   */
+  brand: string | null;
 }
 
 export interface AwbResult {
-  /** Aramex's waybill number. Stored as `Shipment.trackingNumber`. */
+  /** The carrier's waybill / barcode. Stored as `Shipment.trackingNumber`. */
   awbNumber: string;
-  /** Label bytes, when Aramex returns them inline rather than as a URL. */
+  /** Label bytes, when the carrier serves a PDF rather than only a page to open. */
   labelPdf: Buffer | null;
   labelPdfUrl: string | null;
 }
 
 export interface PickupResult {
-  /** Aramex's pickup GUID — also what a later shipment sends as PickupGUID. */
-  pickupReference: string;
+  /** Aramex's pickup GUID. Null for a carrier that collects without a booking. */
+  pickupReference: string | null;
   scheduledAt: Date | null;
 }
 
@@ -42,7 +48,18 @@ export interface PickupResult {
  * ciphertext never leaves `CourierRegistryService`.
  */
 export interface AramexCredentials {
+  kind: 'ARAMEX';
   account: CourierAccount;
   password: string;
   accountPin: string;
 }
+
+/** Colissimo issues one token to create parcels and another to read their state. */
+export interface ColissimoCredentials {
+  kind: 'COLISSIMO';
+  account: CourierAccount;
+  addToken: string;
+  trackingToken: string;
+}
+
+export type CarrierCredentials = AramexCredentials | ColissimoCredentials;

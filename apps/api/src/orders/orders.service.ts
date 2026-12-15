@@ -57,7 +57,7 @@ export class OrdersService {
     }
 
     const variantMap = new Map(variants.map((v) => [v.id, v]));
-    const { items, ...orderData } = dto;
+    const { items, storeId: _store, ...orderData } = dto;
 
     return this.prisma.order.create({
       data: {
@@ -102,7 +102,7 @@ export class OrdersService {
     }
 
     const variantMap = new Map(variants.map((v) => [v.id, v]));
-    const { items, ...orderData } = dto;
+    const { items, storeId: _store, ...orderData } = dto;
 
     return this.prisma.$transaction(async (tx) => {
       await this.stateMachine.reserveForManualOrder(
@@ -129,10 +129,11 @@ export class OrdersService {
     });
   }
 
-  findAll(tenantId: string, wilaya?: string) {
+  findAll(storeIds: string[], wilaya?: string) {
     return this.prisma.order.findMany({
-      where: { tenantId, deletedAt: null, ...(wilaya && { wilaya }) },
+      where: { tenantId: { in: storeIds }, deletedAt: null, ...(wilaya && { wilaya }) },
       include: {
+        tenant: { select: { id: true, name: true } },
         items: { include: { variant: { select: { name: true, sku: true } } } },
         shipment: {
           select: {
@@ -149,9 +150,9 @@ export class OrdersService {
     });
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, storeIds: string[]) {
     const order = await this.prisma.order.findFirst({
-      where: { id, tenantId, deletedAt: null },
+      where: { id, tenantId: { in: storeIds }, deletedAt: null },
       include: {
         items: { include: { variant: true } },
         shipment: { include: { webhookEvents: { orderBy: { processedAt: 'asc' } } } },
@@ -171,9 +172,9 @@ export class OrdersService {
    * turning up for a parcel the merchant believes is voided. That has to be
    * settled with the courier, not in this app.
    */
-  async cancel(id: string, tenantId: string) {
+  async cancel(id: string, storeIds: string[]) {
     return this.prisma.$transaction(async (tx) => {
-      const order = await this.stateMachine.lockOrder(id, tenantId, tx);
+      const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
       if (!CANCELLABLE_STATUSES.has(order.status)) {
@@ -185,7 +186,7 @@ export class OrdersService {
         });
       }
 
-      await this.stateMachine.releaseOrderReservation(id, tenantId, tx);
+      await this.stateMachine.releaseOrderReservation(id, order.tenantId, tx);
       return tx.order.update({
         where: { id },
         data: { status: OrderStatus.CANCELLED },
@@ -202,9 +203,9 @@ export class OrdersService {
    * Refused while the parcel is with the courier: a deleted order ignores later
    * events, so its units would stay reserved for good.
    */
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, storeIds: string[]) {
     return this.prisma.$transaction(async (tx) => {
-      const order = await this.stateMachine.lockOrder(id, tenantId, tx);
+      const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
       if (order.status === OrderStatus.PROCESSING) {
@@ -215,7 +216,7 @@ export class OrdersService {
       }
 
       if (STOCK_RESERVED_STATUSES.has(order.status)) {
-        await this.stateMachine.releaseOrderReservation(id, tenantId, tx);
+        await this.stateMachine.releaseOrderReservation(id, order.tenantId, tx);
       }
       return tx.order.update({
         where: { id },

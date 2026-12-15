@@ -17,6 +17,8 @@ export interface CourierRequest {
   method: string;
   headers?: Record<string, string>;
   body?: unknown;
+  /** Sent as multipart form-data instead of JSON, for carriers that only read forms. */
+  form?: Record<string, string>;
   timeoutMs?: number;
 }
 
@@ -35,6 +37,12 @@ export class CourierApiError extends BadGatewayException {
   }
 }
 
+function toFormData(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.append(key, value);
+  return data;
+}
+
 /** Truncated so a carrier returning an HTML error page cannot flood the logs. */
 function summarize(body: string): string {
   const collapsed = body.replace(/\s+/g, ' ').trim();
@@ -42,7 +50,7 @@ function summarize(body: string): string {
 }
 
 export async function courierFetch(request: CourierRequest): Promise<unknown> {
-  const { url, method, headers = {}, body, timeoutMs = DEFAULT_TIMEOUT_MS } = request;
+  const { url, method, headers = {}, body, form, timeoutMs = DEFAULT_TIMEOUT_MS } = request;
 
   // A carrier that accepts the connection then stalls would otherwise hold the
   // request open indefinitely — and bulk AWB generation calls this in a loop.
@@ -59,6 +67,8 @@ export async function courierFetch(request: CourierRequest): Promise<unknown> {
         ...headers,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      // fetch sets the multipart Content-Type, boundary included, from FormData.
+      ...(form === undefined ? {} : { body: toFormData(form) }),
       signal: controller.signal,
     });
   } catch (err) {

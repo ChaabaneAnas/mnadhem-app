@@ -12,6 +12,8 @@ export interface CreateOrderPayload {
   address?: string;
   codAmount: number;
   items: { variantId: string; quantity: number }[];
+  /** Required under "All stores": the store of the items. */
+  storeId?: string;
 }
 
 export async function createManualOrder(data: CreateOrderPayload) {
@@ -48,6 +50,14 @@ export interface FulfillmentResult {
 
 export interface PrintLabelsResult extends FulfillmentResult {
   pdfBase64: string | null;
+  /** Labels the carrier only serves as a page to open and print (Colissimo). */
+  labelLinks: LabelLink[];
+}
+
+export interface LabelLink {
+  orderId: string;
+  reference: string;
+  url: string;
 }
 
 export async function generateAwbs(orderIds: string[]): Promise<FulfillmentResult> {
@@ -105,6 +115,16 @@ export async function printLabels(orderIds: string[]): Promise<PrintLabelsResult
     method: 'POST',
     body: JSON.stringify({ orderIds }),
   });
+}
+
+/** Reads Colissimo's state for this store's open parcels now, rather than at the next half-hourly poll. */
+export async function syncStatuses(): Promise<{ checked: number; updated: number; failed: number }> {
+  const result = await apiRequest<{ checked: number; updated: number; failed: number }>(
+    '/orders/sync-status',
+    { method: 'POST' },
+  );
+  revalidatePath('/orders');
+  return result;
 }
 
 /** Carrier tracking page for one order, or null when the carrier offers none. */

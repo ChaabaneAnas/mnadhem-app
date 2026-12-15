@@ -27,7 +27,7 @@ export class StatsSnapshotService {
   /** Computes and upserts today's snapshot for a single tenant. */
   async captureForTenant(tenantId: string) {
     const { cashInTransit, awaitingRemittance, lowStockCount, ordersToPack } =
-      await computeTenantMetrics(this.prisma, tenantId);
+      await computeTenantMetrics(this.prisma, [tenantId]);
 
     const date = startOfDay(new Date());
     const values = { cashInTransit, awaitingRemittance, lowStockCount, ordersToPack };

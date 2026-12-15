@@ -29,6 +29,9 @@ export class CreateOrderDto {
   @IsOptional() @IsString() commune?: string;
   @IsOptional() @IsString() address?: string;
 
+  /** Required under "All stores"; ignored otherwise when it names the session's store. */
+  @IsOptional() @IsString() storeId?: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)

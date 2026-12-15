@@ -3,42 +3,81 @@ import { Courier, type CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
-import type { AramexCredentials } from './carrier.types';
+import { ColissimoProvider } from './providers/colissimo.provider';
+import type { AwbRequest, AwbResult, CarrierCredentials, PickupResult } from './carrier.types';
+
+/** Carriers with an API behind them; the rest are moved by hand. */
+export const AUTOMATIC_COURIERS: Courier[] = [Courier.ARAMEX, Courier.COLISSIMO];
+
+const CARRIER_NAMES: Partial<Record<Courier, string>> = {
+  [Courier.ARAMEX]: 'Aramex',
+  [Courier.COLISSIMO]: 'Colissimo',
+};
 
 /**
- * Resolves a tenant's Aramex account and hands back its decrypted credentials.
- *
- * Aramex is the only automatic carrier, with one account per tenant, so this is
- * a lookup rather than a provider-selection registry. Ciphertext never leaves
- * this class.
+ * Resolves a workspace's automatic carrier account, decrypts its credentials, and
+ * routes each fulfillment call to that carrier's provider. Ciphertext never
+ * leaves this class.
  */
 @Injectable()
 export class CourierRegistryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cipher: SecretCipherService,
-    readonly provider: AramexProvider,
+    readonly aramex: AramexProvider,
+    readonly colissimo: ColissimoProvider,
   ) {}
 
-  /** The tenant's automatic carrier, ready to call. Throws if it cannot be used. */
-  async resolveForTenant(tenantId: string): Promise<AramexCredentials> {
-    const account = await this.prisma.courierAccount.findFirst({
-      where: { tenantId, courier: Courier.ARAMEX },
-    });
+  /**
+   * The carrier a label is generated with: the one asked for, or else the only
+   * automatic carrier turned on. Throws if that cannot be decided or used.
+   */
+  async resolveForWorkspace(workspaceId: string, courierAccountId?: string): Promise<CarrierCredentials> {
+    if (courierAccountId) return this.resolveAccount(courierAccountId, workspaceId);
 
-    if (!account) {
+    const accounts = await this.prisma.courierAccount.findMany({
+      where: { workspaceId, courier: { in: AUTOMATIC_COURIERS } },
+    });
+    const enabled = accounts.filter((account) => account.enabled);
+
+    if (accounts.length === 0) {
       throw new BadRequestException({
-        code: 'ARAMEX_NOT_CONFIGURED',
-        message: 'Aramex is not set up yet. Add your account details in Settings.',
+        code: 'NO_AUTOMATIC_CARRIER',
+        message: 'No carrier with an API is set up yet. Add one in Settings.',
+      });
+    }
+    if (enabled.length === 0) {
+      throw new BadRequestException({
+        code: 'COURIER_DISABLED',
+        message: 'Your carrier is turned off. Enable it in Settings first.',
+      });
+    }
+    if (enabled.length > 1) {
+      throw new BadRequestException({
+        code: 'CARRIER_REQUIRED',
+        message: 'Several carriers are turned on. Choose which one ships these orders.',
+      });
+    }
+    return this.credentialsFor(enabled[0]!);
+  }
+
+  /** A specific account of the workspace's, which must be automatic and turned on. */
+  async resolveAccount(id: string, workspaceId: string): Promise<CarrierCredentials> {
+    const account = await this.prisma.courierAccount.findFirst({ where: { id, workspaceId } });
+    if (!account)
+      throw new BadRequestException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
+    if (!AUTOMATIC_COURIERS.includes(account.courier)) {
+      throw new BadRequestException({
+        code: 'CARRIER_NOT_AUTOMATIC',
+        message: 'This carrier has no API. Mark its orders as shipped by hand.',
       });
     }
     if (!account.enabled) {
       throw new BadRequestException({
         code: 'COURIER_DISABLED',
-        message: 'Aramex is turned off. Enable it in Settings first.',
+        message: 'This carrier is turned off. Enable it in Settings first.',
       });
     }
-
     return this.credentialsFor(account);
   }
 
@@ -46,26 +85,43 @@ export class CourierRegistryService {
    * Used by the Test-connection button, which must work on an account that is
    * saved but not yet enabled — that is the whole point of testing it.
    */
-  async resolveForTest(tenantId: string): Promise<AramexCredentials> {
-    const account = await this.prisma.courierAccount.findFirst({
-      where: { tenantId, courier: Courier.ARAMEX },
-    });
+  async resolveForTest(workspaceId: string, courier: Courier): Promise<CarrierCredentials> {
+    const account = await this.prisma.courierAccount.findFirst({ where: { workspaceId, courier } });
     if (!account) {
       throw new BadRequestException({
-        code: 'ARAMEX_NOT_CONFIGURED',
-        message: 'Aramex is not set up yet. Add your account details in Settings.',
+        code: 'CARRIER_NOT_CONFIGURED',
+        message: `${CARRIER_NAMES[courier] ?? courier} is not set up yet. Add your details in Settings.`,
       });
     }
     return this.credentialsFor(account);
   }
 
   /**
-   * Aramex authenticates with a password *and* an account PIN, so both secrets
-   * must be present. An account backfilled from the old `Tenant.aramexApiKey`
-   * column carries only a webhook secret and lands here until the merchant
-   * enters the rest.
+   * Aramex authenticates with a password *and* an account PIN; Colissimo with
+   * two tokens. All must be present before any call is made.
    */
-  private credentialsFor(account: CourierAccount): AramexCredentials {
+  credentialsFor(account: CourierAccount): CarrierCredentials {
+    if (account.courier === Courier.COLISSIMO) {
+      if (!account.apiTokenCipher || !account.trackingTokenCipher) {
+        throw new BadRequestException({
+          code: 'COURIER_CREDENTIAL_MISSING',
+          message: 'Your Colissimo tokens are incomplete. Add both tokens in Settings.',
+        });
+      }
+      return {
+        kind: 'COLISSIMO',
+        account,
+        addToken: this.cipher.decrypt(account.apiTokenCipher),
+        trackingToken: this.cipher.decrypt(account.trackingTokenCipher),
+      };
+    }
+
+    if (account.courier !== Courier.ARAMEX) {
+      throw new BadRequestException({
+        code: 'CARRIER_NOT_AUTOMATIC',
+        message: 'This carrier has no API. Mark its orders as shipped by hand.',
+      });
+    }
     if (!account.username || !account.passwordCipher || !account.accountNumber || !account.accountPinCipher) {
       throw new BadRequestException({
         code: 'COURIER_CREDENTIAL_MISSING',
@@ -77,10 +133,30 @@ export class CourierRegistryService {
     this.cipher.warnIfLegacy(account.passwordCipher, `CourierAccount ${account.id}`);
 
     return {
+      kind: 'ARAMEX',
       account,
       password: this.cipher.decrypt(account.passwordCipher),
       accountPin: this.cipher.decrypt(account.accountPinCipher),
     };
+  }
+
+  testConnection(creds: CarrierCredentials): Promise<void> {
+    return creds.kind === 'COLISSIMO'
+      ? this.colissimo.testConnection(creds)
+      : this.aramex.testConnection(creds);
+  }
+
+  generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult> {
+    return creds.kind === 'COLISSIMO'
+      ? this.colissimo.generateAwb(request, creds)
+      : this.aramex.generateAwb(request, creds);
+  }
+
+  /** Colissimo collects parcels waiting in its system, so there is nothing to book. */
+  async requestPickup(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult> {
+    return creds.kind === 'COLISSIMO'
+      ? { pickupReference: null, scheduledAt: null }
+      : this.aramex.requestPickup(awbNumbers, creds);
   }
 
   /**
@@ -108,6 +184,8 @@ export class CourierRegistryService {
         ) ?? null
       );
     }
-    return this.provider.trackingUrl(trackingNumber);
+    // Colissimo publishes no tracking page to link to.
+    if (courierAccount?.courier === Courier.COLISSIMO) return null;
+    return this.aramex.trackingUrl(trackingNumber);
   }
 }

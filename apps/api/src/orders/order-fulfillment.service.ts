@@ -1,9 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { OrderStatus, ShipmentStatus, type Courier, type Prisma } from '@mnadhem/database';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { Courier, OrderStatus, ShipmentStatus, type Prisma, WorkspaceKind } from '@mnadhem/database';
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourierRegistryService } from '../couriers/courier-registry.service';
-import type { AramexCredentials, AwbRequest } from '../couriers/carrier.types';
+import type { AwbRequest, AwbResult, CarrierCredentials } from '../couriers/carrier.types';
+import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 
 /**
  * The on-demand steps between a confirmed order and a collected parcel:
@@ -32,14 +34,26 @@ export interface FulfillmentResult {
 }
 
 export interface PrintLabelsResult extends FulfillmentResult {
-  /** Merged PDF, base64. Null when nothing printable was selected. */
+  /** Merged PDF, base64. Null when no selected label is a stored PDF. */
   pdfBase64: string | null;
+  /** Labels that exist only as a carrier page to open and print (Colissimo). */
+  labelLinks: { orderId: string; reference: string; url: string }[];
+}
+
+export interface SyncStatusesResult {
+  /** Open parcels whose state was read. */
+  checked: number;
+  /** Of those, how many moved on our side. */
+  updated: number;
+  /** Parcels whose state could not be read; logged. */
+  failed: number;
 }
 
 /** Order shape the fulfillment actions need, including what a carrier asks for. */
 const ORDER_INCLUDE = {
   items: { include: { variant: { select: { name: true } } } },
   shipment: true,
+  tenant: { select: { name: true, workspace: { select: { kind: true } } } },
 } satisfies Prisma.OrderInclude;
 
 type FulfillableOrder = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
@@ -48,14 +62,19 @@ type FulfillableOrder = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }
 export class OrderFulfillmentService {
   private readonly logger = new Logger(OrderFulfillmentService.name);
 
+  /** Set while a poll runs, so a slow one is not overlapped by the next. */
+  private polling = false;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly registry: CourierRegistryService,
+    private readonly stateMachine: InventoryStateMachineService,
   ) {}
 
-  private load(orderIds: string[], tenantId: string): Promise<FulfillableOrder[]> {
+  /** The selected orders that are in the caller's stores; the rest are reported missing. */
+  private load(orderIds: string[], storeIds: string[]): Promise<FulfillableOrder[]> {
     return this.prisma.order.findMany({
-      where: { id: { in: [...new Set(orderIds)] }, tenantId, deletedAt: null },
+      where: { id: { in: [...new Set(orderIds)] }, tenantId: { in: storeIds }, deletedAt: null },
       include: ORDER_INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
@@ -86,6 +105,7 @@ export class OrderFulfillmentService {
         name: item.variant.name,
         quantity: item.quantity,
       })),
+      brand: order.tenant.workspace.kind === WorkspaceKind.FULFILLMENT ? order.tenant.name : null,
     };
   }
 
@@ -101,8 +121,13 @@ export class OrderFulfillmentService {
    * short transaction after its carrier call returns, so a failure on the
    * seventh parcel leaves the first six correctly recorded.
    */
-  async generateAwbs(orderIds: string[], tenantId: string): Promise<FulfillmentResult> {
-    const orders = await this.load(orderIds, tenantId);
+  async generateAwbs(
+    orderIds: string[],
+    storeIds: string[],
+    workspaceId: string,
+    courierAccountId?: string,
+  ): Promise<FulfillmentResult> {
+    const orders = await this.load(orderIds, storeIds);
     const skipped = this.missing(orderIds, orders);
 
     const eligible = orders.filter((order) => {
@@ -115,7 +140,7 @@ export class OrderFulfillmentService {
 
     // Resolved once: a missing or disabled carrier should fail the whole action
     // loudly rather than reporting every order as individually skipped.
-    const courier = await this.registry.resolveForTenant(tenantId);
+    const courier = await this.registry.resolveForWorkspace(workspaceId, courierAccountId);
 
     let succeeded = 0;
     for (const order of eligible) {
@@ -139,11 +164,11 @@ export class OrderFulfillmentService {
 
   private async generateOne(
     order: FulfillableOrder,
-    courier: AramexCredentials,
+    courier: CarrierCredentials,
   ): Promise<string | null> {
-    let awb: Awaited<ReturnType<typeof this.registry.provider.generateAwb>>;
+    let awb: AwbResult;
     try {
-      awb = await this.registry.provider.generateAwb(this.toAwbRequest(order), courier);
+      awb = await this.registry.generateAwb(this.toAwbRequest(order), courier);
     } catch (err) {
       this.logger.warn(
         `AWB generation failed for ${order.reference}: ${err instanceof Error ? err.message : 'unknown'}`,
@@ -190,46 +215,63 @@ export class OrderFulfillmentService {
   // ── Pickup requests ───────────────────────────────────────────────────────
 
   /**
-   * Asks Aramex to collect the selected parcels in a single visit — the carrier
-   * schedules and prices a pickup per visit, not per parcel, so all the eligible
-   * waybills go in one call.
+   * Asks each carrier to collect the selected parcels. A carrier schedules and
+   * prices a pickup per visit, not per parcel, so each carrier account gets one
+   * call with all of its waybills.
    */
-  async requestPickups(orderIds: string[], tenantId: string): Promise<FulfillmentResult> {
-    const orders = await this.load(orderIds, tenantId);
+  async requestPickups(orderIds: string[], storeIds: string[], workspaceId: string): Promise<FulfillmentResult> {
+    const orders = await this.load(orderIds, storeIds);
     const skipped = this.missing(orderIds, orders);
 
-    const eligible = orders.filter((order) => {
+    const byAccount = new Map<string, FulfillableOrder[]>();
+    for (const order of orders) {
       const reason = this.pickupIneligibility(order);
-      if (reason) skipped.push({ orderId: order.id, reference: order.reference, reason });
-      return reason === null;
-    });
+      if (reason) {
+        skipped.push({ orderId: order.id, reference: order.reference, reason });
+        continue;
+      }
+      const accountId = order.shipment!.courierAccountId!;
+      byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), order]);
+    }
 
-    if (eligible.length === 0) return { succeeded: 0, skipped };
+    let succeeded = 0;
+    for (const [accountId, group] of byAccount) {
+      const reason = await this.requestPickup(accountId, group, workspaceId);
+      if (reason === null) succeeded += group.length;
+      else
+        for (const order of group)
+          skipped.push({ orderId: order.id, reference: order.reference, reason });
+    }
 
-    const courier = await this.registry.resolveForTenant(tenantId);
-    const awbNumbers = eligible.map((order) => order.shipment!.trackingNumber!);
+    return { succeeded, skipped };
+  }
 
-    let pickup: Awaited<ReturnType<typeof this.registry.provider.requestPickup>>;
+  /** One carrier's visit. Returns a skip reason for the whole group, or null. */
+  private async requestPickup(
+    accountId: string,
+    group: FulfillableOrder[],
+    workspaceId: string,
+  ): Promise<string | null> {
+    const awbNumbers = group.map((order) => order.shipment!.trackingNumber!);
+
+    let pickup: Awaited<ReturnType<typeof this.registry.requestPickup>>;
     try {
-      pickup = await this.registry.provider.requestPickup(awbNumbers, courier);
+      const courier = await this.registry.resolveAccount(accountId, workspaceId);
+      pickup = await this.registry.requestPickup(awbNumbers, courier);
     } catch (err) {
       this.logger.warn(
         `Pickup request failed for ${awbNumbers.length} parcel(s): ` +
           `${err instanceof Error ? err.message : 'unknown'}`,
       );
-      const reason = this.codeOf(err, 'COURIER_API_ERROR');
-      for (const order of eligible) {
-        skipped.push({ orderId: order.id, reference: order.reference, reason });
-      }
-      return { succeeded: 0, skipped };
+      return this.codeOf(err, 'COURIER_API_ERROR');
     }
 
     // One transaction for the batch: the carrier committed to a single visit,
     // so the orders either all reflect it or none do.
-    const eligibleIds = eligible.map((order) => order.id);
+    const ids = group.map((order) => order.id);
     await this.prisma.$transaction([
       this.prisma.shipment.updateMany({
-        where: { orderId: { in: eligibleIds } },
+        where: { orderId: { in: ids } },
         data: {
           pickupReference: pickup.pickupReference,
           pickupScheduledAt: pickup.scheduledAt,
@@ -237,17 +279,18 @@ export class OrderFulfillmentService {
       }),
       this.prisma.order.updateMany({
         // An order shipped by hand while the carrier was answering must not go back.
-        where: { id: { in: eligibleIds }, status: OrderStatus.READY_FOR_SHIPMENT },
+        where: { id: { in: ids }, status: OrderStatus.READY_FOR_SHIPMENT },
         data: { status: OrderStatus.PICKUP_REQUESTED },
       }),
     ]);
-
-    return { succeeded: eligible.length, skipped };
+    return null;
   }
 
   private pickupIneligibility(order: FulfillableOrder): string | null {
     if (order.status !== OrderStatus.READY_FOR_SHIPMENT) return 'ORDER_NOT_READY';
     if (!order.shipment?.trackingNumber) return 'ORDER_HAS_NO_AWB';
+    // Only a label made through a carrier's API has an account to ask.
+    if (!order.shipment.courierAccountId) return 'CARRIER_NOT_AUTOMATIC';
     return null;
   }
 
@@ -261,13 +304,19 @@ export class OrderFulfillmentService {
    * carrier: printing stays fast, works offline, and survives the carrier
    * expiring its label links.
    */
-  async printLabels(orderIds: string[], tenantId: string): Promise<PrintLabelsResult> {
-    const orders = await this.load(orderIds, tenantId);
+  async printLabels(orderIds: string[], storeIds: string[]): Promise<PrintLabelsResult> {
+    const orders = await this.load(orderIds, storeIds);
     const skipped = this.missing(orderIds, orders);
+
+    const labelLinks: PrintLabelsResult['labelLinks'] = [];
 
     const printable = orders.filter((order) => {
       if (!order.shipment) {
         skipped.push({ orderId: order.id, reference: order.reference, reason: 'ORDER_HAS_NO_AWB' });
+        return false;
+      }
+      if (!order.shipment.labelPdf && order.shipment.labelPdfUrl) {
+        labelLinks.push({ orderId: order.id, reference: order.reference, url: order.shipment.labelPdfUrl });
         return false;
       }
       if (!order.shipment.labelPdf) {
@@ -277,10 +326,11 @@ export class OrderFulfillmentService {
       return true;
     });
 
-    if (printable.length === 0) return { succeeded: 0, skipped, pdfBase64: null };
+    if (printable.length === 0)
+      return { succeeded: labelLinks.length, skipped, pdfBase64: null, labelLinks };
 
     const merged = await PDFDocument.create();
-    let succeeded = 0;
+    let succeeded = labelLinks.length;
 
     for (const order of printable) {
       try {
@@ -301,21 +351,156 @@ export class OrderFulfillmentService {
       }
     }
 
-    if (succeeded === 0) return { succeeded: 0, skipped, pdfBase64: null };
+    if (merged.getPageCount() === 0) return { succeeded, skipped, pdfBase64: null, labelLinks };
 
     return {
       succeeded,
       skipped,
       pdfBase64: Buffer.from(await merged.save()).toString('base64'),
+      labelLinks,
     };
+  }
+
+  // ── Status sync (carriers without webhooks) ───────────────────────────────
+
+  /** Colissimo sends no webhooks, so its parcels are polled. */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async pollStatuses(): Promise<void> {
+    if (this.polling) return;
+    this.polling = true;
+    try {
+      const result = await this.syncStatuses();
+      if (result.checked > 0) this.logger.log(`Colissimo poll: ${JSON.stringify(result)}`);
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  /**
+   * Reads the state of every open Colissimo parcel — of the given stores, or all — and
+   * applies the ones that mean something to us through the same `applyEvent` a
+   * webhook uses. One parcel failing does not stop the rest.
+   */
+  async syncStatuses(storeIds?: string[]): Promise<SyncStatusesResult> {
+    const shipments = await this.prisma.shipment.findMany({
+      where: {
+        status: { in: [ShipmentStatus.PENDING, ShipmentStatus.IN_TRANSIT] },
+        trackingNumber: { not: null },
+        courierAccount: { courier: Courier.COLISSIMO },
+        order: { deletedAt: null, status: { not: OrderStatus.CANCELLED }, ...(storeIds && { tenantId: { in: storeIds } }) },
+      },
+      include: { courierAccount: true, order: { select: { tenantId: true } } },
+      orderBy: { awbGeneratedAt: 'asc' },
+    });
+
+    const result: SyncStatusesResult = { checked: 0, updated: 0, failed: 0 };
+    const credentials = new Map<string, CarrierCredentials>();
+
+    for (const shipment of shipments) {
+      const account = shipment.courierAccount!;
+      try {
+        let creds = credentials.get(account.id);
+        if (!creds) {
+          creds = this.registry.credentialsFor(account);
+          credentials.set(account.id, creds);
+        }
+        if (creds.kind !== 'COLISSIMO') continue;
+
+        const state = await this.registry.colissimo.fetchState(shipment.trackingNumber!, creds);
+        result.checked += 1;
+
+        if (state.deleted) {
+          if (await this.detachDeletedParcel(shipment, state.etat)) result.updated += 1;
+          continue;
+        }
+
+        // A parcel already in transit keeps reporting "En cours": not a change,
+        // and recording it every half hour would bury the real history.
+        if (!state.event || (state.event === 'IN_TRANSIT' && shipment.status !== ShipmentStatus.PENDING))
+          continue;
+
+        const changed = await this.prisma.$transaction((tx) =>
+          this.stateMachine.applyEvent(
+            {
+              shipmentId: shipment.id,
+              orderId: shipment.orderId,
+              tenantId: shipment.order.tenantId,
+              event: state.event!,
+              courier: Courier.COLISSIMO,
+              payload: { source: 'colissimo-poll', etat: state.etat, motif: state.motif },
+            },
+            tx,
+          ),
+        );
+        if (changed) result.updated += 1;
+      } catch (err) {
+        result.failed += 1;
+        this.logger.warn(
+          `Could not sync Colissimo parcel ${shipment.trackingNumber}: ${err instanceof Error ? err.message : 'unknown'}`,
+        );
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * A parcel deleted in Colissimo's dashboard before pickup leaves the order
+   * with a dead barcode. The label is dropped and the order goes back to
+   * pending, so the merchant can generate a new one or cancel. Stock is not
+   * touched: it stays reserved by the order, as it was before the label.
+   *
+   * Only before pickup — a parcel Colissimo already holds being "deleted" is
+   * not something to resolve automatically, so it is left as it is and logged.
+   */
+  private async detachDeletedParcel(
+    shipment: { id: string; orderId: string; status: ShipmentStatus; trackingNumber: string | null; order: { tenantId: string } },
+    etat: string,
+  ): Promise<boolean> {
+    if (shipment.status !== ShipmentStatus.PENDING) {
+      this.logger.warn(`Colissimo reports parcel ${shipment.trackingNumber} deleted after pickup; left unchanged`);
+      return false;
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Re-checked inside the transaction: a webhook or a button may have moved it meanwhile.
+      const removed = await tx.shipment.deleteMany({
+        where: { id: shipment.id, status: ShipmentStatus.PENDING },
+      });
+      if (removed.count === 0) return false;
+
+      await tx.order.updateMany({
+        where: {
+          id: shipment.orderId,
+          status: { in: [OrderStatus.READY_FOR_SHIPMENT, OrderStatus.PICKUP_REQUESTED] },
+        },
+        data: { status: OrderStatus.PENDING_FULFILLMENT },
+      });
+      // The shipment row is gone, so the barcode lives on in the audit trail.
+      await tx.webhookEvent.create({
+        data: {
+          courier: Courier.COLISSIMO,
+          eventType: 'PARCEL_DELETED',
+          tenantId: shipment.order.tenantId,
+          payload: {
+            source: 'colissimo-poll',
+            etat,
+            trackingNumber: shipment.trackingNumber,
+            orderId: shipment.orderId,
+            action: 'label removed, order back to pending',
+          },
+        },
+      });
+      return true;
+    });
   }
 
   // ── Tracking ──────────────────────────────────────────────────────────────
 
   /** Public tracking page for one order's parcel, or null if unavailable. */
-  async trackingUrl(orderId: string, tenantId: string): Promise<{ url: string | null }> {
+  async trackingUrl(orderId: string, storeIds: string[]): Promise<{ url: string | null }> {
     const order = await this.prisma.order.findFirst({
-      where: { id: orderId, tenantId, deletedAt: null },
+      where: { id: orderId, tenantId: { in: storeIds }, deletedAt: null },
       include: {
         shipment: {
           select: {

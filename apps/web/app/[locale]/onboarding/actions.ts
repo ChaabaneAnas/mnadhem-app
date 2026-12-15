@@ -1,7 +1,7 @@
 'use server';
 
 import { getLocale } from 'next-intl/server';
-import { Role, StoreType, prisma } from '@mnadhem/database';
+import { StoreType, createFulfillmentWorkspace, createMerchantWorkspace, prisma, slugTaken } from '@mnadhem/database';
 import { auth } from '@/auth';
 import { redirect } from '@/i18n/navigation';
 
@@ -23,7 +23,7 @@ function parseStoreFields(formData: FormData) {
   return { name, slug };
 }
 
-export type OnboardingTrack = 'MANUAL' | 'STOREFRONT';
+export type OnboardingTrack = 'MANUAL' | 'STOREFRONT' | 'OFFICE';
 
 /** Error redirect that keeps the user on the setup form (track) with their input intact. */
 function errorUrl(error: string, track: OnboardingTrack, name?: string, slug?: string) {
@@ -40,15 +40,12 @@ async function createStore(
   storeType: StoreType,
   track: OnboardingTrack,
 ) {
-  const taken = await prisma.tenant.findUnique({ where: { slug } });
-  if (taken) {
+  if (await slugTaken(prisma, slug)) {
     const locale = await getLocale();
     redirect({ href: errorUrl('slug_taken', track, name, slug), locale });
   }
 
-  await prisma.tenant.create({
-    data: { name, slug, storeType, members: { create: { userId, role: Role.OWNER } } },
-  });
+  await createMerchantWorkspace(prisma, { userId, name, slug, storeType });
 }
 
 export async function createManualStore(formData: FormData) {
@@ -69,4 +66,15 @@ export async function createStorefrontStore(formData: FormData) {
     formData.get('platform') === 'WOOCOMMERCE' ? StoreType.WOOCOMMERCE : StoreType.SHOPIFY;
   await createStore(userId, name, slug, storeType, 'STOREFRONT');
   redirect({ href: '/inventory', locale });
+}
+
+/** A fulfillment office: no store yet; its clients' stores are added in Settings. */
+export async function createOffice(formData: FormData) {
+  const userId = await resolveSession();
+  const locale = await getLocale();
+  const { name, slug } = parseStoreFields(formData);
+  if (!name || !slug) redirect({ href: errorUrl('missing_fields', 'OFFICE', name, slug), locale });
+  if (await slugTaken(prisma, slug)) redirect({ href: errorUrl('slug_taken', 'OFFICE', name, slug), locale });
+  await createFulfillmentWorkspace(prisma, { userId, name, slug });
+  redirect({ href: '/settings/stores', locale });
 }

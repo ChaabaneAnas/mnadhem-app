@@ -168,7 +168,8 @@ export class AramexProvider {
    * rather than letting Aramex answer with REQ10/REQ21, which a merchant cannot
    * act on.
    */
-  private shipper(account: CourierAccount): Record<string, unknown> {
+  /** `brand`: an office's client store, shown as the shipper company (spec 8, to verify with Aramex). */
+  private shipper(account: CourierAccount, brand: string | null = null): Record<string, unknown> {
     const missing = (
       [
         ['shipperCompany', account.shipperCompany],
@@ -194,7 +195,7 @@ export class AramexProvider {
       Reference2: '',
       AccountNumber: account.accountNumber,
       PartyAddress: this.shipperAddress(account),
-      Contact: this.shipperContact(account),
+      Contact: { ...this.shipperContact(account), ...(brand && { CompanyName: brand }) },
     };
   }
 
@@ -327,7 +328,7 @@ export class AramexProvider {
       Reference1: request.reference,
       Reference2: '',
       Reference3: '',
-      Shipper: this.shipper(account),
+      Shipper: this.shipper(account, request.brand),
       Consignee: this.consignee(request, account),
       ThirdParty: null,
       ShippingDateTime: this.date(new Date()),

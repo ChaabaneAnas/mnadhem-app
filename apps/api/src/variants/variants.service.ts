@@ -14,9 +14,9 @@ import type { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 export class VariantsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(productId: string, dto: CreateVariantDto, tenantId: string) {
+  async create(productId: string, dto: CreateVariantDto, storeIds: string[]) {
     const product = await this.prisma.product.findFirst({
-      where: { id: productId, tenantId, deletedAt: null },
+      where: { id: productId, tenantId: { in: storeIds }, deletedAt: null },
     });
     if (!product)
       throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: 'Product not found' });
@@ -48,24 +48,24 @@ export class VariantsService {
     });
   }
 
-  findAll(productId: string, tenantId: string) {
+  findAll(productId: string, storeIds: string[]) {
     return this.prisma.variant.findMany({
-      where: { productId, product: { tenantId }, deletedAt: null },
+      where: { productId, product: { tenantId: { in: storeIds } }, deletedAt: null },
       orderBy: { createdAt: 'asc' },
     });
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, storeIds: string[]) {
     const variant = await this.prisma.variant.findFirst({
-      where: { id, product: { tenantId }, deletedAt: null },
+      where: { id, product: { tenantId: { in: storeIds } }, deletedAt: null },
     });
     if (!variant)
       throw new NotFoundException({ code: 'VARIANT_NOT_FOUND', message: 'Variant not found' });
     return variant;
   }
 
-  async update(id: string, dto: UpdateVariantDto, tenantId: string) {
-    const variant = await this.findOne(id, tenantId);
+  async update(id: string, dto: UpdateVariantDto, storeIds: string[]) {
+    const variant = await this.findOne(id, storeIds);
     if (dto.sku && dto.sku !== variant.sku) {
       const conflict = await this.prisma.variant.findFirst({
         where: { productId: variant.productId, sku: dto.sku, deletedAt: null, id: { not: id } },
@@ -79,8 +79,8 @@ export class VariantsService {
     return this.prisma.variant.update({ where: { id }, data: dto });
   }
 
-  async adjustStock(id: string, dto: StockAdjustmentDto, tenantId: string) {
-    const variant = await this.findOne(id, tenantId);
+  async adjustStock(id: string, dto: StockAdjustmentDto, storeIds: string[]) {
+    const variant = await this.findOne(id, storeIds);
     const newPhysical = variant.stockPhysical + dto.physicalDelta;
 
     if (newPhysical < 0) {
@@ -111,8 +111,8 @@ export class VariantsService {
    * Soft-deletes a variant. Blocked if any units are currently reserved with a courier
    * to prevent orphaning in-flight shipment records.
    */
-  async remove(id: string, tenantId: string) {
-    const variant = await this.findOne(id, tenantId);
+  async remove(id: string, storeIds: string[]) {
+    const variant = await this.findOne(id, storeIds);
 
     if (variant.stockReserved > 0) {
       throw new ConflictException({

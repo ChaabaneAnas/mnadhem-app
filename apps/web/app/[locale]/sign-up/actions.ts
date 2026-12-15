@@ -18,6 +18,8 @@ export async function signUpWithCredentials(values: {
   email: string;
   password: string;
   locale: string;
+  /** Where to land after sign-up, e.g. back on an invite link. Same-site paths only. */
+  callbackUrl?: string;
 }): Promise<SignUpResult> {
   const name = values.name.trim();
   const email = values.email.toLowerCase().trim();
@@ -32,7 +34,8 @@ export async function signUpWithCredentials(values: {
   await prisma.user.create({ data: { name, email, passwordHash, locale } });
 
   // Throws Next's redirect on success, which propagates to the caller.
-  await signIn('credentials', { email, password, redirectTo: `/${locale}/onboarding` });
+  const back = values.callbackUrl?.startsWith('/') && !values.callbackUrl.startsWith('//') ? values.callbackUrl : null;
+  await signIn('credentials', { email, password, redirectTo: back ?? `/${locale}/onboarding` });
 
   return null;
 }
