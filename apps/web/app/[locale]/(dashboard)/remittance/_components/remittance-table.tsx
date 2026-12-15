@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
 import { shipmentCarrier } from '@/lib/carriers';
@@ -31,27 +32,6 @@ export interface AwaitingShipment {
   };
 }
 
-/** A native checkbox — the project has no checkbox primitive in components/ui. */
-function RowCheckbox({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  label: string;
-}) {
-  return (
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={onChange}
-      aria-label={label}
-      className="size-4 cursor-pointer accent-green-900 dark:accent-green-500"
-    />
-  );
-}
-
 export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }) {
   const t = useTranslations('remittance');
   const getError = useErrorMessage();
@@ -59,6 +39,7 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
   const [pending, startTransition] = useTransition();
 
   const allSelected = shipments.length > 0 && selected.size === shipments.length;
+  const headerState = allSelected ? true : selected.size > 0 ? 'indeterminate' : false;
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -137,9 +118,22 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
     );
   }
 
+  const amountOf = (s: AwaitingShipment) => Number(s.collectedCash ?? s.order.codAmount);
   const selectedTotal = shipments
     .filter((s) => selected.has(s.id))
-    .reduce((sum, s) => sum + Number(s.collectedCash ?? s.order.codAmount), 0);
+    .reduce((sum, s) => sum + amountOf(s), 0);
+
+  const markRowButton = (s: AwaitingShipment, variant: 'ghost' | 'outline') => (
+    <Button
+      variant={variant}
+      size="sm"
+      disabled={pending}
+      onClick={() => markOnePaid(s)}
+      aria-label={`${t('markPaidRow')} ${s.order.reference}`}
+    >
+      {t('markPaidRow')}
+    </Button>
+  );
 
   return (
     <div className="rounded-lg border border-border bg-card">
@@ -158,54 +152,90 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
         </Button>
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10">
-              <RowCheckbox checked={allSelected} onChange={toggleAll} label={t('selectAll')} />
-            </TableHead>
-            <TableHead className="text-start">{t('colReference')}</TableHead>
-            <TableHead className="text-start">{t('colCarrier')}</TableHead>
-            <TableHead className="text-start">{t('colTracking')}</TableHead>
-            <TableHead className="text-start">{t('colCustomer')}</TableHead>
-            <TableHead className="text-start">{t('colWilaya')}</TableHead>
-            <TableHead className="text-start">{t('colAmount')}</TableHead>
-            <TableHead className="w-24" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      {/* Phones: one card per parcel, so the amount and the button stay in view. */}
+      <div className="sm:hidden">
+        <label className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm text-muted-foreground">
+          <Checkbox checked={headerState} onCheckedChange={toggleAll} />
+          {t('selectAll')}
+        </label>
+        <ul className="divide-y divide-border">
           {shipments.map((s) => (
-            <TableRow key={s.id} data-state={selected.has(s.id) ? 'selected' : undefined}>
-              <TableCell>
-                <RowCheckbox
-                  checked={selected.has(s.id)}
-                  onChange={() => toggle(s.id)}
-                  label={s.order.reference}
-                />
-              </TableCell>
-              <TableCell className="font-medium">{s.order.reference}</TableCell>
-              <TableCell>{shipmentCarrier(s)}</TableCell>
-              <TableCell className="font-mono text-xs">{s.trackingNumber ?? '—'}</TableCell>
-              <TableCell>{s.order.customerName}</TableCell>
-              <TableCell>{s.order.wilaya}</TableCell>
-              <TableCell className="tabular-nums">
-                {formatTND(Number(s.collectedCash ?? s.order.codAmount))}
-              </TableCell>
-              <TableCell>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() => markOnePaid(s)}
-                  aria-label={`${t('markPaidRow')} ${s.order.reference}`}
-                >
-                  {t('markPaidRow')}
-                </Button>
-              </TableCell>
-            </TableRow>
+            <li
+              key={s.id}
+              className={`flex items-start gap-3 p-4 ${selected.has(s.id) ? 'bg-muted/40' : ''}`}
+            >
+              <Checkbox
+                checked={selected.has(s.id)}
+                onCheckedChange={() => toggle(s.id)}
+                aria-label={s.order.reference}
+                className="mt-0.5"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="break-all text-sm font-medium text-foreground">
+                    {s.order.reference}
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                    {formatTND(amountOf(s))}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-foreground">{s.order.customerName}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {s.order.wilaya} · {shipmentCarrier(s)}
+                  {s.trackingNumber && (
+                    <>
+                      {' · '}
+                      <span className="font-mono">{s.trackingNumber}</span>
+                    </>
+                  )}
+                </p>
+                <div className="mt-3">{markRowButton(s, 'outline')}</div>
+              </div>
+            </li>
           ))}
-        </TableBody>
-      </Table>
+        </ul>
+      </div>
+
+      <div className="hidden sm:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
+                <Checkbox checked={headerState} onCheckedChange={toggleAll} aria-label={t('selectAll')} />
+              </TableHead>
+              <TableHead className="text-start">{t('colReference')}</TableHead>
+              <TableHead className="text-start">{t('colCarrier')}</TableHead>
+              <TableHead className="text-start">{t('colTracking')}</TableHead>
+              <TableHead className="text-start">{t('colCustomer')}</TableHead>
+              <TableHead className="text-start">{t('colWilaya')}</TableHead>
+              <TableHead className="text-start">{t('colAmount')}</TableHead>
+              <TableHead className="w-24" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {shipments.map((s) => (
+              <TableRow key={s.id} data-state={selected.has(s.id) ? 'selected' : undefined}>
+                <TableCell>
+                  <Checkbox
+                    checked={selected.has(s.id)}
+                    onCheckedChange={() => toggle(s.id)}
+                    aria-label={s.order.reference}
+                  />
+                </TableCell>
+                <TableCell className="font-medium">{s.order.reference}</TableCell>
+                <TableCell>{shipmentCarrier(s)}</TableCell>
+                <TableCell className="font-mono text-xs">{s.trackingNumber ?? '—'}</TableCell>
+                <TableCell>{s.order.customerName}</TableCell>
+                <TableCell>{s.order.wilaya}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatTND(amountOf(s))}
+                </TableCell>
+                <TableCell>{markRowButton(s, 'ghost')}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

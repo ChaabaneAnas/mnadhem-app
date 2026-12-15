@@ -201,7 +201,7 @@ function SortableHead({
         onClick={() => onSort(column.key)}
         title={hint}
         aria-label={hint}
-        className="inline-flex items-center gap-1 uppercase tracking-wide transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 pointer-coarse:min-h-11 uppercase tracking-wide transition-colors hover:text-foreground"
       >
         {label}
         <SortIcon active={active} direction={sort.direction} />

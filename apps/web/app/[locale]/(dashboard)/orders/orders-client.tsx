@@ -192,6 +192,8 @@ export function OrdersClient({
             )}
           </>
         )}
+        {/* Room for the floating bulk bar, so it never hides the last rows. */}
+        {selected.length > 0 && <div aria-hidden className="h-40" />}
       </div>
 
       <BulkActionsBar
