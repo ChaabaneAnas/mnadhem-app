@@ -91,7 +91,7 @@ The surface is calm and flat: a near-white page, white bordered panels and a dar
 Cool slate neutrals with one near-black green.
 
 ### Primary
-- **Forest Ink** (`--accent`, renders as #032E15): main buttons, their focus ring and chart bars. Also the hover fill of outline and ghost buttons.
+- **Forest Ink** (`--accent`, renders as #032E15): main buttons, their focus ring and chart bars. Never a hover or highlight colour, so it always means "main action".
 
 ### Neutral
 - **Deep Slate** (`--foreground`, `--sidebar`): text and the navigation rail.
@@ -157,7 +157,7 @@ Corners are tight: 4px on controls, 6px on panels and dialogs. Full rounding is 
 ## Components
 
 ### Buttons
-Compact and plain, with 12px medium text. 36px high by default, 32px in toolbars and page headers. Primary is Forest Ink and fades to 90% on hover. Outline has a border and fills with Forest Ink on hover. Disabled drops to 50% opacity.
+Compact and plain, with 12px medium text. 36px high by default, 32px in toolbars and page headers. Primary is Forest Ink and fades to 90% on hover. Outline and ghost buttons, menu items and dropdown options fill with Slate Wash on hover or highlight. Disabled drops to 50% opacity.
 
 ### Status pills
 12px medium text, fully rounded, with a 1px border. Always use `orderStatusClasses()`.

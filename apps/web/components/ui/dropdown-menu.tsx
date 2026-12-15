@@ -66,7 +66,7 @@ function DropdownMenuItem({
       data-variant={variant}
       className={cn(
         "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 px-2 py-1.5 text-xs outline-hidden transition-colors",
-        "focus:bg-accent focus:text-accent-foreground",
+        "focus:bg-muted focus:text-foreground",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         "data-[variant=destructive]:text-red-700 dark:data-[variant=destructive]:text-red-400",
         "data-[variant=destructive]:focus:bg-red-50 dark:data-[variant=destructive]:focus:bg-red-950/40",
@@ -90,7 +90,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
         "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
-        "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       checked={checked}
@@ -127,7 +127,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       className={cn(
         "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 py-1.5 pe-2 ps-8 text-xs outline-hidden transition-colors",
-        "focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}
@@ -193,7 +193,7 @@ function DropdownMenuSubTrigger({
       data-inset={inset}
       className={cn(
         "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-xs outline-hidden",
-        "focus:bg-accent data-[state=open]:bg-accent data-[inset]:ps-8",
+        "focus:bg-muted data-[state=open]:bg-muted data-[inset]:ps-8",
         className
       )}
       {...props}
