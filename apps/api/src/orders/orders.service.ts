@@ -26,6 +26,13 @@ const ACTIVE_STATUSES: OrderStatus[] = [
 const FINISHED_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.RETURNED, OrderStatus.CANCELLED];
 const DEFAULT_PAGE = 50;
 
+/** One customer's orders in one store, and how they ended. */
+export interface CustomerHistory {
+  orders: number;
+  delivered: number;
+  returned: number;
+}
+
 const STOCK_RESERVED_STATUSES: ReadonlySet<OrderStatus> = new Set([
   OrderStatus.PENDING_FULFILLMENT,
   OrderStatus.READY_FOR_SHIPMENT,
@@ -144,12 +151,26 @@ export class OrdersService {
    * The active queue whole, or a page of newest-first orders after `cursor`.
    * A status outside the view, or a store outside the session, matches nothing.
    */
-  findAll(storeIds: string[], query: ListOrdersQueryDto = {}) {
+  async findAll(storeIds: string[], query: ListOrdersQueryDto = {}) {
     const view = query.view ?? 'all';
     const statuses =
       view === 'active' ? ACTIVE_STATUSES : view === 'finished' ? FINISHED_STATUSES : undefined;
     const stores = query.storeId ? storeIds.filter((id) => id === query.storeId) : storeIds;
     const terms = (query.q ?? '').split(/[\s-]+/).filter(Boolean);
+    // Each word on its own, so "ORD-0006" finds ORD-20261214-0006.
+    const termFilters: Prisma.OrderWhereInput[] = terms.map((term) => ({
+      OR: [
+        { reference: { contains: term, mode: 'insensitive' as const } },
+        { customerName: { contains: term, mode: 'insensitive' as const } },
+        { customerPhone: { contains: term } },
+        { shipment: { trackingNumber: { contains: term, mode: 'insensitive' as const } } },
+        // Part of a phone ("20000"), whatever spacing it was saved with. From 5
+        // digits: a reference ends in 4 ("ORD-0006"), which should not match phones.
+        ...(/^\d{5,}$/.test(term) ? [{ customerPhoneKey: { contains: term } }] : []),
+      ],
+    }));
+    const phoneDigits = (query.q ?? '').replace(/[\s\-+().]/g, '');
+    const isPhone = /^\d{8,}$/.test(phoneDigits);
     const where: Prisma.OrderWhereInput = {
       tenantId: { in: stores },
       deletedAt: null,
@@ -159,20 +180,24 @@ export class OrdersService {
           ? { in: [] }
           : query.status
         : statuses && { in: statuses },
-      // Each word on its own, so "ORD-0006" finds ORD-20261214-0006.
-      AND: terms.map((term) => ({
-        OR: [
-          { reference: { contains: term, mode: 'insensitive' as const } },
-          { customerName: { contains: term, mode: 'insensitive' as const } },
-          { customerPhone: { contains: term } },
-          { shipment: { trackingNumber: { contains: term, mode: 'insensitive' as const } } },
-        ],
-      })),
+      // A whole phone number in any spacing ("20000006", "+216 20 000 006") is
+      // matched as one, on the digits-only key every order keeps: split into
+      // words, "006" would also match every reference ending in 006x. Long
+      // digit runs can also be a tracking number or a reference.
+      ...(isPhone
+        ? {
+            OR: [
+              { customerPhoneKey: { contains: phoneDigits.slice(-8) } },
+              { reference: { contains: phoneDigits } },
+              { shipment: { trackingNumber: { contains: phoneDigits, mode: 'insensitive' as const } } },
+            ],
+          }
+        : terms.length > 0 && { AND: termFilters }),
     };
     // The active queue is bounded by the work in hand; search and history are not.
     const paged = view !== 'active' || terms.length > 0;
 
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where,
       include: {
         tenant: { select: { id: true, name: true } },
@@ -201,6 +226,47 @@ export class OrdersService {
         ...(query.cursor && { cursor: { id: query.cursor }, skip: 1 }),
       }),
     });
+    return this.withCustomerHistory(orders);
+  }
+
+  /**
+   * Adds each order's customer history: every order with the same phone in the
+   * same store, this one included. One grouped query for the whole page.
+   * A store office's clients are separate businesses, so stores never mix.
+   */
+  private async withCustomerHistory<T extends { tenantId: string; customerPhoneKey: string }>(
+    orders: T[],
+  ): Promise<(T & { customer: CustomerHistory })[]> {
+    const keys = [...new Set(orders.map((o) => o.customerPhoneKey).filter(Boolean))];
+    const rows = keys.length
+      ? await this.prisma.order.groupBy({
+          by: ['tenantId', 'customerPhoneKey', 'status'],
+          where: {
+            tenantId: { in: [...new Set(orders.map((o) => o.tenantId))] },
+            customerPhoneKey: { in: keys },
+            deletedAt: null,
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const history = new Map<string, CustomerHistory>();
+    for (const row of rows) {
+      const key = `${row.tenantId}|${row.customerPhoneKey}`;
+      const h = history.get(key) ?? { orders: 0, delivered: 0, returned: 0 };
+      h.orders += row._count._all;
+      if (row.status === OrderStatus.DELIVERED) h.delivered += row._count._all;
+      if (row.status === OrderStatus.RETURNED) h.returned += row._count._all;
+      history.set(key, h);
+    }
+    return orders.map((order) => ({
+      ...order,
+      // A phone with no digits matches nobody: the order stands alone.
+      customer: history.get(`${order.tenantId}|${order.customerPhoneKey}`) ?? {
+        orders: 1,
+        delivered: 0,
+        returned: 0,
+      },
+    }));
   }
 
   /** Orders per store and status: the tab counts, without loading the orders. */
@@ -217,13 +283,38 @@ export class OrdersService {
     const order = await this.prisma.order.findFirst({
       where: { id, tenantId: { in: storeIds }, deletedAt: null },
       include: {
-        items: { include: { variant: true } },
-        shipment: { omit: { labelPdf: true }, include: { webhookEvents: { orderBy: { processedAt: 'asc' } } } },
+        tenant: { select: { id: true, name: true } },
+        items: { include: { variant: { include: { product: { select: { name: true } } } } } },
+        shipment: {
+          omit: { labelPdf: true },
+          include: {
+            courierAccount: { select: { name: true } },
+            webhookEvents: { orderBy: { processedAt: 'asc' } },
+          },
+        },
+        statusEvents: { select: { from: true, to: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!order)
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
-    return order;
+
+    const [[withHistory], otherOrders] = await Promise.all([
+      this.withCustomerHistory([order]),
+      order.customerPhoneKey
+        ? this.prisma.order.findMany({
+            where: {
+              tenantId: order.tenantId,
+              customerPhoneKey: order.customerPhoneKey,
+              deletedAt: null,
+              id: { not: order.id },
+            },
+            select: { id: true, reference: true, status: true, codAmount: true, createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+          })
+        : [],
+    ]);
+    return { ...withHistory!, otherOrders };
   }
 
   /**

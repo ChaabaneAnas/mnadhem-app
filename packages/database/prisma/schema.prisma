@@ -385,7 +385,14 @@ model Order {
   address String?
 
   /// Merchant-facing business state (see OrderStatus enum for transition rules)
-  status OrderStatus @default(PENDING_FULFILLMENT)
+  status           OrderStatus @default(PENDING_FULFILLMENT)
+  /// When the status last changed. Kept by a database trigger, so every path
+  /// that moves an order (buttons, webhooks, polling, scripts) updates it.
+  statusChangedAt  DateTime    @default(now())
+  /// The phone's last 8 digits, so one customer matches however the number was
+  /// typed ("+216 20 000 006", "20000006"). Kept by the same trigger.
+  /// shortcut: assumes Tunisian 8-digit numbers; revisit for another market.
+  customerPhoneKey String      @default("")
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -395,13 +402,29 @@ model Order {
   /// Soft-delete timestamp — null means active, set means archived
   deletedAt DateTime?
 
-  items    OrderItem[]
-  shipment Shipment?
+  items        OrderItem[]
+  shipment     Shipment?
+  statusEvents OrderStatusEvent[]
 
   @@unique([tenantId, reference])
   @@index([tenantId, createdAt])
   // Status counts: the nav badge on every page and the orders tabs.
   @@index([tenantId, status])
+  // A customer's other orders in the same store.
+  @@index([tenantId, customerPhoneKey])
+}
+
+/// One status change of an order, written by a database trigger. Only changes
+/// after this table was added are recorded; an order's creation is its createdAt.
+model OrderStatusEvent {
+  id        String       @id @default(cuid())
+  orderId   String
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      OrderStatus?
+  to        OrderStatus
+  createdAt DateTime     @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 /// Line item linking an Order to a specific Variant at a locked-in price.

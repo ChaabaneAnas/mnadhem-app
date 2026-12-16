@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
     ExternalLink,
     FileText,
+    PanelRight,
     MoreHorizontal,
     PackageCheck,
     Printer,
@@ -32,6 +33,7 @@ import {
     canShip,
     canTrack
 } from '@/lib/order-status';
+import { Link } from '@/i18n/navigation';
 import { getTrackingUrl } from '../actions';
 import type { Order, OrderDialog } from './types';
 
@@ -72,14 +74,6 @@ export function OrderRowActions({
     const showTrack = canTrack(order.status) && !!order.shipment?.trackingNumber;
     const showCancel = canCancel(order.status);
 
-    // Every terminal status lands here; rendering an empty menu button would
-    // suggest there is something to click.
-    // Anything that can be labelled, printed, tracked or cancelled can also be
-    // shipped or settled, so these two cover every order that is still open.
-    if (!showShip && !showSettle) {
-        return null;
-    }
-
     /**
      * Resolved on demand rather than embedded in every row: the URL comes from
      * the carrier provider, and fetching one per row would mean a query per order
@@ -111,6 +105,13 @@ export function OrderRowActions({
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuItem asChild>
+                    <Link href={`/orders/${order.id}`}>
+                        <PanelRight className="rtl:-scale-x-100" />
+                        {t('viewDetails')}
+                    </Link>
+                </DropdownMenuItem>
+                {(showShip || showSettle) && <DropdownMenuSeparator />}
                 {showAwb && (
                     <DropdownMenuItem
                         disabled={disabled}

@@ -12,10 +12,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
-import { shipmentCarrier } from '@/lib/carriers';
-import { formatTND } from '@/lib/format';
-import { orderStatusClasses } from '@/lib/order-status';
-import { ItemsSummary, PhoneLinks } from './order-cells';
+import { formatDateTime, formatShortDate, formatTND } from '@/lib/format';
+import { Link } from '@/i18n/navigation';
+import { ItemsSummary, OrderSignals, OrderStatusCell, PhoneLinks } from './order-cells';
 import { OrderRowActions } from './order-row-actions';
 import type { Order, OrderDialog, SortKey, SortState } from './types';
 
@@ -46,6 +45,7 @@ export function OrdersTable({
   hasAutomatic,
   pending,
   showStore = false,
+  now,
 }: {
   orders: Order[];
   selectedIds: Set<string>;
@@ -60,6 +60,8 @@ export function OrdersTable({
   pending: boolean;
   /** An office's "All stores": the store comes first after the reference. */
   showStore?: boolean;
+  /** The server's clock at render, for time in status. */
+  now: number;
 }) {
   const t = useTranslations('orders');
 
@@ -107,7 +109,12 @@ export function OrdersTable({
               {t('colWilaya')}
             </TableHead>
 
-            {SORTABLE.slice(2).map((column) => (
+            {SORTABLE.slice(2).map((column, i) => [
+              i === 1 && (
+                <TableHead key="signals" className="h-auto px-3 py-3">
+                  {t('colSignals')}
+                </TableHead>
+              ),
               <SortableHead
                 key={column.key}
                 column={column}
@@ -115,8 +122,8 @@ export function OrdersTable({
                 onSort={onSort}
                 label={t(column.label)}
                 hint={t('sortBy', { column: t(column.label) })}
-              />
-            ))}
+              />,
+            ])}
 
             {/* Pinned to the row end so the menu stays reachable when the table scrolls. */}
             <TableHead className="sticky end-0 h-auto w-12 border-s border-border bg-muted px-2 py-3">
@@ -138,6 +145,7 @@ export function OrdersTable({
               hasAutomatic={hasAutomatic}
               pending={pending}
               showStore={showStore}
+              now={now}
             />
           ))}
         </TableBody>
@@ -157,6 +165,7 @@ const OrderTableRow = memo(function OrderTableRow({
   hasAutomatic,
   pending,
   showStore,
+  now,
 }: {
   order: Order;
   selected: boolean;
@@ -167,9 +176,9 @@ const OrderTableRow = memo(function OrderTableRow({
   hasAutomatic: boolean;
   pending: boolean;
   showStore: boolean;
+  now: number;
 }) {
   const t = useTranslations('orders');
-  const ts = useTranslations('orderStatus');
   return (
     <TableRow
       data-state={selected ? 'selected' : undefined}
@@ -182,48 +191,50 @@ const OrderTableRow = memo(function OrderTableRow({
           aria-label={`${t('selectRow')} ${order.reference}`}
         />
       </TableCell>
-      <TableCell className="px-3 py-3 font-mono text-xs text-foreground">
-        {order.reference}
+      <TableCell className="px-3 py-3">
+        <Link
+          href={`/orders/${order.id}`}
+          className="rounded-sm font-mono text-xs text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {order.reference}
+        </Link>
       </TableCell>
       {showStore && (
         <TableCell className="px-3 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
       )}
       <TableCell className="min-w-32 max-w-44 px-3 py-3 text-sm whitespace-normal text-foreground">
-        <span dir="auto" className="line-clamp-2">{order.customerName}</span>
+        <span dir="auto" title={order.customerName} className="block max-w-36 truncate">
+          {order.customerName}
+        </span>
         <span className="text-xs">
           <PhoneLinks order={order} />
         </span>
       </TableCell>
-      <TableCell className="w-40 max-w-40 px-3 py-3 text-sm whitespace-normal text-foreground 2xl:w-56 2xl:max-w-56">
+      <TableCell className="w-38 max-w-38 px-3 py-3 text-sm whitespace-normal text-foreground 2xl:w-56 2xl:max-w-56">
         <ItemsSummary items={order.items} />
       </TableCell>
       <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
         {formatTND(order.codAmount)}
       </TableCell>
       <TableCell className="max-w-40 px-3 py-3 text-sm whitespace-normal text-muted-foreground">
-        <span className="block text-foreground">{order.wilaya}</span>
-        {order.commune && <span className="text-xs">{order.commune}</span>}
-      </TableCell>
-      <TableCell className="px-3 py-3">
-        <span
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
-        >
-          {ts(order.status)}
-        </span>
-        {/* The shipment under its status: carrier, then the number customers call about. */}
-        {order.shipment && (
-          <span className="mt-1 block text-xs text-muted-foreground">
-            {shipmentCarrier(order.shipment)}
-            {order.shipment.trackingNumber && (
-              <span dir="ltr" className="block font-mono text-[11px]">
-                {order.shipment.trackingNumber}
-              </span>
-            )}
+        <span className="block max-w-28 truncate text-foreground">{order.wilaya}</span>
+        {order.commune && (
+          <span title={order.commune} className="block max-w-28 truncate text-xs">
+            {order.commune}
           </span>
         )}
       </TableCell>
-      <TableCell className="px-3 py-3 text-xs tabular-nums text-muted-foreground">
-        {order.createdAt.slice(0, 10)}
+      <TableCell className="px-3 py-3">
+        <OrderStatusCell order={order} />
+      </TableCell>
+      <TableCell className="px-3 py-3">
+        <OrderSignals order={order} now={now} />
+      </TableCell>
+      <TableCell
+        title={formatDateTime(order.createdAt)}
+        className="px-3 py-3 text-xs tabular-nums text-muted-foreground"
+      >
+        {formatShortDate(order.createdAt)}
       </TableCell>
       <TableCell className="sticky end-0 border-s border-border bg-card px-2 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
         <OrderRowActions

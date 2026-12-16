@@ -8,7 +8,7 @@ import { isManual, type Carrier } from '@/lib/carriers';
 import type { AramexAccountView, ColissimoAccountView, PickupAddress } from '../actions';
 import { AddCarrierDialog, type AutomaticCourier } from './add-carrier-dialog';
 import { AramexForm } from './aramex-form';
-import { CarrierMark } from './carrier-mark';
+import { CarrierMark } from '@/components/carrier-mark';
 import { ColissimoForm } from './colissimo-form';
 import { ManualCarrierModal } from './manual-carrier-modal';
 

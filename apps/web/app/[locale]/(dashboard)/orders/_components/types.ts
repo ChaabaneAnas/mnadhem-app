@@ -20,10 +20,38 @@ export interface Order {
   codAmount: string | number;
   items: OrderLine[];
   status: OrderStatus;
+  /** When the status last changed. */
+  statusChangedAt: string;
   createdAt: string;
   shipment: ShipmentInfo | null;
+  /** Every order with this phone in this store, this one included. */
+  customer: CustomerHistory;
   /** The store the order belongs to; shown when the list spans several. */
   tenant: { id: string; name: string };
+}
+
+export interface CustomerHistory {
+  orders: number;
+  delivered: number;
+  returned: number;
+}
+
+/** Everything about one order, for its details panel. */
+export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
+  address: string | null;
+  items: (OrderLine & { unitPrice: string | number })[];
+  shipment:
+    | (ShipmentInfo & {
+        pickupReference: string | null;
+        pickupScheduledAt: string | null;
+        collectedCash: string | number | null;
+        remittedAt: string | null;
+        createdAt: string;
+      })
+    | null;
+  statusEvents: { from: OrderStatus | null; to: OrderStatus; createdAt: string }[];
+  /** The customer's other orders in this store, newest first, at most 20. */
+  otherOrders: { id: string; reference: string; status: OrderStatus; codAmount: string | number; createdAt: string }[];
 }
 
 /** One line of an order, as the list shows it. */

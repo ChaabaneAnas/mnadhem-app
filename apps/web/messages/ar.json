@@ -275,7 +275,16 @@
     "emptySearch": "لا توجد طلبات تطابق هذا البحث.",
     "pickerStarter": "الأكثر توفرًا",
     "pickerNoMatch": "لا توجد منتجات تطابق «{query}».",
-    "pickerMore": "اكتب للبحث في كل المنتجات ({count})"
+    "pickerMore": "اكتب للبحث في كل المنتجات ({count})",
+    "colSignals": "تنبيهات",
+    "filterAttention": "تحتاج متابعة",
+    "ageHours": "{count} س",
+    "ageDays": "{count} ي",
+    "inStatusFor": "في هذه الحالة منذ {age}",
+    "overdue": "متأخر (أكثر من {days} ي)",
+    "customerHistory": "{orders} طلبات · {delivered} تم تسليمها · {returned} مرتجعة",
+    "viewDetails": "عرض التفاصيل",
+    "attentionEmpty": "لا شيء يحتاج متابعة: لا طلبات عالقة ولا عملاء مخاطِرون."
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "في الانتظار",
@@ -626,5 +635,35 @@
       "INVITE_USED": "تم استخدام هذا الرابط من قبل. اطلب رابطًا جديدًا.",
       "INVITE_EXPIRED": "انتهت صلاحية هذا الرابط. اطلب رابطًا جديدًا."
     }
+  },
+  "orderDetails": {
+    "title": "الطلب {reference}",
+    "back": "العودة إلى الطلبات",
+    "createdOn": "أُنشئ في {date}",
+    "store": "المتجر",
+    "customer": "العميل",
+    "address": "العنوان",
+    "noAddress": "لا يوجد عنوان مفصّل",
+    "history": "سجل العميل",
+    "firstOrder": "أول طلب لهذا العميل في هذا المتجر.",
+    "items": "العناصر",
+    "sku": "SKU",
+    "qty": "الكمية",
+    "unitPrice": "سعر الوحدة",
+    "lineTotal": "المجموع",
+    "codTotal": "مبلغ الدفع عند الاستلام",
+    "shipment": "الشحن",
+    "notShipped": "لم يُشحن بعد.",
+    "carrier": "شركة التوصيل",
+    "tracking": "رقم التتبع",
+    "trackParcel": "تتبع الطرد",
+    "labelAt": "أُنشئت البوليصة",
+    "pickup": "طُلب الاستلام",
+    "collected": "حصّلته شركة التوصيل",
+    "remittedAt": "دُفع في",
+    "notRemitted": "لم يُدفع بعد",
+    "timeline": "المسار",
+    "created": "أُنشئ الطلب",
+    "estimated": "تاريخ تقريبي: لم يكن السجل مفعّلًا بعد"
   }
 }

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ResponsiveSheet } from '@/components/ui/responsive-modal';
-import { CarrierMark } from './carrier-mark';
+import { CarrierMark } from '@/components/carrier-mark';
 
 /**
  * The side panel a carrier is connected in. The form inside owns its fields;

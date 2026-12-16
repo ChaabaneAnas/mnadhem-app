@@ -13,6 +13,7 @@ import { loadFinishedOrders, syncStatuses } from './actions';
 import { isManual, type Carrier } from '@/lib/carriers';
 import {
   FINISHED_ORDER_STATUSES,
+  needsAttention,
   ORDERS_PAGE,
   orderStatusRank,
   ORDER_STATUS_SEQUENCE,
@@ -58,6 +59,7 @@ export function OrdersClient({
   variants,
   carriers,
   stores,
+  now,
 }: {
   /** Every active order, or, when searching, the newest matches in any status. */
   active: Order[];
@@ -69,6 +71,8 @@ export function OrdersClient({
   carriers: Carrier[];
   /** Non-empty only on an office's "All stores": shows the Store column and filter. */
   stores: { id: string; name: string }[];
+  /** The server's clock at render: time in status agrees between server and browser. */
+  now: number;
 }) {
   const t = useTranslations('orders');
 
@@ -191,7 +195,7 @@ export function OrdersClient({
   }, [active, pages]);
 
   const counts = useMemo(() => {
-    const base = { ALL: 0 } as Record<StatusFilter, number>;
+    const base = { ALL: 0, ATTENTION: 0 } as Record<StatusFilter, number>;
     for (const status of ORDER_STATUS_SEQUENCE) base[status] = 0;
     const add = (status: OrderStatus, n: number) => {
       base[status] = (base[status] ?? 0) + n;
@@ -202,8 +206,12 @@ export function OrdersClient({
     else
       for (const c of serverCounts)
         if (storeFilter === 'ALL' || c.storeId === storeFilter) add(c.status, c.count);
+    // Active orders are all on hand, so this one is counted here.
+    for (const order of active)
+      if ((storeFilter === 'ALL' || order.tenant.id === storeFilter) && needsAttention(order, now))
+        base.ATTENTION += 1;
     return base;
-  }, [searching, active, serverCounts, storeFilter]);
+  }, [searching, active, serverCounts, storeFilter, now]);
   const total = searching ? active.length : serverCounts.reduce((sum, c) => sum + c.count, 0);
 
   const visible = useMemo(() => {
@@ -211,7 +219,8 @@ export function OrdersClient({
     const pool = filter === 'ALL' ? [...active, ...finishedRows] : isFinished(filter) && !searching ? finishedRows : active;
     const filtered = pool.filter(
       (order) =>
-        (filter === 'ALL' || order.status === filter) &&
+        (filter === 'ALL' ||
+          (filter === 'ATTENTION' ? needsAttention(order, now) : order.status === filter)) &&
         (storeFilter === 'ALL' || order.tenant.id === storeFilter),
     );
 
@@ -230,7 +239,7 @@ export function OrdersClient({
           return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * direction;
       }
     });
-  }, [active, page, filter, storeFilter, sort, searching]);
+  }, [active, page, filter, storeFilter, sort, searching, now]);
 
   // Table and card list both render every row they get, so cap what reaches the DOM.
   const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
@@ -372,7 +381,13 @@ export function OrdersClient({
             {visible.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border bg-card p-12 text-center">
                 <p className="text-sm text-muted-foreground">
-                  {needsFinished && !page ? t('loadingOlder') : searching ? t('emptySearch') : t('emptyFiltered')}
+                  {needsFinished && !page
+                    ? t('loadingOlder')
+                    : searching
+                      ? t('emptySearch')
+                      : filter === 'ATTENTION'
+                        ? t('attentionEmpty')
+                        : t('emptyFiltered')}
                 </p>
               </div>
             ) : (
@@ -390,6 +405,7 @@ export function OrdersClient({
                   hasAutomatic={hasAutomatic}
                   pending={pending}
                   showStore={showStore}
+                  now={now}
                 />
                 <OrdersCardList
                   orders={shown}
@@ -401,6 +417,7 @@ export function OrdersClient({
                   hasAutomatic={hasAutomatic}
                   pending={pending}
                   showStore={showStore}
+                  now={now}
                 />
                 {visible.length > shown.length && (
                   <div className="mt-4 flex items-center justify-center gap-3">

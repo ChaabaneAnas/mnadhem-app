@@ -6,7 +6,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
-import { ItemsSummary, PhoneLinks } from './order-cells';
+import { Link } from '@/i18n/navigation';
+import { hasSignals, ItemsSummary, OrderSignals, PhoneLinks } from './order-cells';
 import { OrderRowActions } from './order-row-actions';
 import type { Order, OrderDialog } from './types';
 
@@ -27,6 +28,7 @@ export function OrdersCardList({
   hasAutomatic,
   pending,
   showStore = false,
+  now,
 }: {
   orders: Order[];
   selectedIds: Set<string>;
@@ -37,6 +39,7 @@ export function OrdersCardList({
   hasAutomatic: boolean;
   pending: boolean;
   showStore?: boolean;
+  now: number;
 }) {
   return (
     <div className="space-y-3 sm:hidden">
@@ -52,6 +55,7 @@ export function OrdersCardList({
           hasAutomatic={hasAutomatic}
           pending={pending}
           showStore={showStore}
+          now={now}
         />
       ))}
     </div>
@@ -69,6 +73,7 @@ const OrderCard = memo(function OrderCard({
   hasAutomatic,
   pending,
   showStore,
+  now,
 }: {
   order: Order;
   selected: boolean;
@@ -79,6 +84,7 @@ const OrderCard = memo(function OrderCard({
   hasAutomatic: boolean;
   pending: boolean;
   showStore: boolean;
+  now: number;
 }) {
   const t = useTranslations('orders');
   const ts = useTranslations('orderStatus');
@@ -98,9 +104,12 @@ const OrderCard = memo(function OrderCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <span className="break-all font-mono text-xs text-foreground">
+            <Link
+              href={`/orders/${order.id}`}
+              className="break-all rounded-sm font-mono text-xs text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {order.reference}
-            </span>
+            </Link>
             <span
               className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
             >
@@ -111,6 +120,9 @@ const OrderCard = memo(function OrderCard({
           <dl className="mt-3 space-y-1.5">
             {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
             <Row label={t('colCustomer')} value={order.customerName} />
+            {hasSignals(order) && (
+              <Row label={t('colSignals')} value={<OrderSignals order={order} now={now} align="end" />} />
+            )}
             <Row label={t('colPhone')} value={<PhoneLinks order={order} />} />
             <Row label={t('items')} value={<ItemsSummary items={order.items} />} />
             <Row

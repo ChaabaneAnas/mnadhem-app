@@ -9,7 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
 import { KNOWN_CARRIERS, type Carrier } from '@/lib/carriers';
 import { createManualCarrier } from '../actions';
-import { CarrierMark } from './carrier-mark';
+import { CarrierMark } from '@/components/carrier-mark';
 
 export type AutomaticCourier = 'ARAMEX' | 'COLISSIMO';
 

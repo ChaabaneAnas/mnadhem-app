@@ -108,3 +108,39 @@ export function canShip(status: OrderStatus): boolean {
 export function canSettle(status: OrderStatus): boolean {
   return status === 'PROCESSING';
 }
+
+/**
+ * Days an order may sit in an active status before it needs a look. A parcel
+ * gets longer with the carrier than one waiting to be packed.
+ */
+export const STALE_AFTER_DAYS: Partial<Record<OrderStatus, number>> = {
+  PENDING_FULFILLMENT: 2,
+  READY_FOR_SHIPMENT: 2,
+  PICKUP_REQUESTED: 2,
+  PROCESSING: 5,
+};
+
+const HOUR = 3_600_000;
+
+/** Whole hours since the status changed. `now` comes from the server render, so server and browser agree. */
+export function hoursInStatus(statusChangedAt: string, now: number): number {
+  return Math.max(0, Math.floor((now - Date.parse(statusChangedAt)) / HOUR));
+}
+
+export function isStale(order: { status: OrderStatus; statusChangedAt: string }, now: number): boolean {
+  const limit = STALE_AFTER_DAYS[order.status];
+  return limit !== undefined && hoursInStatus(order.statusChangedAt, now) >= limit * 24;
+}
+
+/** A customer who sent a parcel back before: confirm before shipping again. */
+export function hasReturns(order: { customer: { returned: number } }): boolean {
+  return order.customer.returned > 0;
+}
+
+/** Active orders that are stuck, or for a customer who returned before: the "Attention" tab. */
+export function needsAttention(
+  order: { status: OrderStatus; statusChangedAt: string; customer: { returned: number } },
+  now: number,
+): boolean {
+  return ACTIVE_ORDER_STATUSES.includes(order.status) && (isStale(order, now) || hasReturns(order));
+}

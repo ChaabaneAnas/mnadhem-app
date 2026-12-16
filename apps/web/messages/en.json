@@ -275,7 +275,16 @@
     "emptySearch": "No orders match this search.",
     "pickerStarter": "Most in stock",
     "pickerNoMatch": "No products match “{query}”.",
-    "pickerMore": "Type to search all {count} products"
+    "pickerMore": "Type to search all {count} products",
+    "colSignals": "Signals",
+    "filterAttention": "Needs attention",
+    "ageHours": "{count} h",
+    "ageDays": "{count} d",
+    "inStatusFor": "In this status for {age}",
+    "overdue": "overdue (over {days} d)",
+    "customerHistory": "{orders, plural, one {# order} other {# orders}} · {delivered} delivered · {returned} returned",
+    "viewDetails": "View details",
+    "attentionEmpty": "Nothing needs attention: no stuck orders or risky customers."
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "Pending",
@@ -626,5 +635,35 @@
       "INVITE_USED": "This link has already been used. Ask for a new one.",
       "INVITE_EXPIRED": "This link has expired. Ask for a new one."
     }
+  },
+  "orderDetails": {
+    "title": "Order {reference}",
+    "back": "Back to orders",
+    "createdOn": "Created {date}",
+    "store": "Store",
+    "customer": "Customer",
+    "address": "Address",
+    "noAddress": "No street address",
+    "history": "Customer history",
+    "firstOrder": "This customer's first order in this store.",
+    "items": "Items",
+    "sku": "SKU",
+    "qty": "Qty",
+    "unitPrice": "Unit price",
+    "lineTotal": "Total",
+    "codTotal": "COD amount",
+    "shipment": "Shipment",
+    "notShipped": "Not shipped yet.",
+    "carrier": "Carrier",
+    "tracking": "Tracking number",
+    "trackParcel": "Track parcel",
+    "labelAt": "Label created",
+    "pickup": "Pickup requested",
+    "collected": "Collected by the carrier",
+    "remittedAt": "Paid out",
+    "notRemitted": "Not paid out yet",
+    "timeline": "Timeline",
+    "created": "Order created",
+    "estimated": "estimated date: history was not recorded yet"
   }
 }

@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ORDER_STATUS_SEQUENCE, type OrderStatus } from '@/lib/order-status';
 
-export type StatusFilter = OrderStatus | 'ALL';
+/** A status, every order, or the active ones that need a look. */
+export type StatusFilter = OrderStatus | 'ALL' | 'ATTENTION';
 
 /**
  * Quick views over the order list. Selecting "Pending" then select-all is the
@@ -29,6 +30,14 @@ export function StatusFilterTabs({
         <TabsTrigger value="ALL">
           {t('filterAll')}
           <span className="tabular-nums">{counts.ALL}</span>
+        </TabsTrigger>
+        <TabsTrigger value="ATTENTION">
+          {t('filterAttention')}
+          <span
+            className={`tabular-nums ${counts.ATTENTION > 0 ? 'font-medium text-amber-700 dark:text-amber-400' : ''}`}
+          >
+            {counts.ATTENTION}
+          </span>
         </TabsTrigger>
         {ORDER_STATUS_SEQUENCE.map((status) => (
           <TabsTrigger key={status} value={status}>

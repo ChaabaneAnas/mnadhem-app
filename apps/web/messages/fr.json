@@ -275,7 +275,16 @@
     "emptySearch": "Aucune commande ne correspond à cette recherche.",
     "pickerStarter": "Les plus en stock",
     "pickerNoMatch": "Aucun produit ne correspond à « {query} ».",
-    "pickerMore": "Tapez pour chercher parmi les {count} produits"
+    "pickerMore": "Tapez pour chercher parmi les {count} produits",
+    "colSignals": "Signaux",
+    "filterAttention": "À surveiller",
+    "ageHours": "{count} h",
+    "ageDays": "{count} j",
+    "inStatusFor": "Dans ce statut depuis {age}",
+    "overdue": "en retard (plus de {days} j)",
+    "customerHistory": "{orders, plural, one {# commande} other {# commandes}} · {delivered, plural, one {# livrée} other {# livrées}} · {returned, plural, one {# retournée} other {# retournées}}",
+    "viewDetails": "Voir les détails",
+    "attentionEmpty": "Rien à surveiller : aucune commande bloquée ni client à risque."
   },
   "orderStatus": {
     "PENDING_FULFILLMENT": "En attente",
@@ -626,5 +635,35 @@
       "INVITE_USED": "Ce lien a déjà été utilisé. Demandez-en un nouveau.",
       "INVITE_EXPIRED": "Ce lien a expiré. Demandez-en un nouveau."
     }
+  },
+  "orderDetails": {
+    "title": "Commande {reference}",
+    "back": "Retour aux commandes",
+    "createdOn": "Créée le {date}",
+    "store": "Boutique",
+    "customer": "Client",
+    "address": "Adresse",
+    "noAddress": "Aucune adresse détaillée",
+    "history": "Historique du client",
+    "firstOrder": "Première commande de ce client dans cette boutique.",
+    "items": "Articles",
+    "sku": "SKU",
+    "qty": "Qté",
+    "unitPrice": "Prix unitaire",
+    "lineTotal": "Total",
+    "codTotal": "Montant COD",
+    "shipment": "Expédition",
+    "notShipped": "Pas encore expédiée.",
+    "carrier": "Transporteur",
+    "tracking": "N° de suivi",
+    "trackParcel": "Suivre le colis",
+    "labelAt": "Étiquette créée",
+    "pickup": "Enlèvement demandé",
+    "collected": "Encaissé par le transporteur",
+    "remittedAt": "Versé le",
+    "notRemitted": "Pas encore versé",
+    "timeline": "Chronologie",
+    "created": "Commande créée",
+    "estimated": "date estimée : l'historique n'était pas encore enregistré"
   }
 }
