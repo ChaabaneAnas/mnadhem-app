@@ -13,7 +13,10 @@ export default function OrdersLayout({
   return (
     <>
       {children}
-      {panel}
+      {/* The panel itself is a sheet, drawn outside this div. Inline here is only
+          the section's loading skeleton, which Next gives every slot: hidden, or
+          the list would show two. */}
+      <div className="[&_[role=status]]:hidden">{panel}</div>
     </>
   );
 }

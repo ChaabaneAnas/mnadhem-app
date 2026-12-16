@@ -7,6 +7,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar';
 
 /** Work waiting, from GET /stats/nav-counts. Null when it could not be loaded. */
@@ -27,6 +28,8 @@ const navItems = [
 export function SidebarNav({ counts }: { counts: NavCounts | null }) {
   const pathname = usePathname();
   const t = useTranslations('nav');
+  // On phones the menu is a sheet over the page: close it, or it hides the page it opened.
+  const { setOpenMobile } = useSidebar();
 
   return (
     <nav aria-label={t('mainNavigation')}>
@@ -42,7 +45,11 @@ export function SidebarNav({ counts }: { counts: NavCounts | null }) {
                 isActive={active}
                 className="hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground"
               >
-                <Link href={href} aria-current={active ? 'page' : undefined}>
+                <Link
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpenMobile(false)}
+                >
                   <Icon size={16} strokeWidth={1.75} className={active ? 'text-chart-4' : undefined} />
                   <span className="min-w-0 flex-1 truncate">{t(key)}</span>
                   {count > 0 && 'count' in item && (
