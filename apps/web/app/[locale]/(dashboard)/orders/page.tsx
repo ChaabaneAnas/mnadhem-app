@@ -2,8 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
 import { apiRequest } from '@/lib/api';
 import type { Carrier } from '@/lib/carriers';
+import { ORDERS_PAGE } from '@/lib/order-status';
+import { reachableWorkspaces } from '@/lib/scopes';
 import { OrdersClient } from './orders-client';
-import type { Order } from './_components/types';
+import type { Order, OrderCount } from './_components/types';
 
 interface Variant {
   id: string;
@@ -27,14 +29,26 @@ export async function generateMetadata() {
   return { title: t('orders') };
 }
 
-export default async function OrdersPage() {
-  const session = await auth();
+/**
+ * Loads the active queue whole and the newest finished orders; older finished
+ * orders load on demand. With ?q= (the top bar's "Find an order") it loads the
+ * newest matches across every status instead, searched on the server.
+ */
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const [{ q }, session] = await Promise.all([searchParams, auth()]);
+  const query = q?.trim() ?? '';
+  const user = session?.user;
   // An office on "All stores" sees whose order is whose; anyone else sees one store.
-  const showStore = session?.user?.activeWorkspaceKind === 'FULFILLMENT' && !session.user.activeStoreId;
-  const [orders, products, carriers] = await Promise.all([
-    apiRequest<Order[]>('/orders'),
+  const showStore = user?.activeWorkspaceKind === 'FULFILLMENT' && !user.activeStoreId;
+  const [active, finished, counts, products, carriers, workspaces] = await Promise.all([
+    query
+      ? apiRequest<Order[]>(`/orders?${new URLSearchParams({ view: 'all', q: query, limit: String(ORDERS_PAGE) })}`)
+      : apiRequest<Order[]>('/orders?view=active'),
+    query ? Promise.resolve([]) : apiRequest<Order[]>(`/orders?view=finished&limit=${ORDERS_PAGE}`),
+    apiRequest<OrderCount[]>('/orders/counts'),
     apiRequest<Product[]>('/products'),
     apiRequest<Carrier[]>('/couriers'),
+    showStore && user ? reachableWorkspaces(user.id) : Promise.resolve([]),
   ]);
 
   const variants = products.flatMap((p) =>
@@ -50,9 +64,19 @@ export default async function OrdersPage() {
       storeId: p.tenant.id,
     })),
   );
-  const stores = showStore
-    ? [...new Map(orders.map((o) => [o.tenant.id, o.tenant])).values()].sort((a, b) => a.name.localeCompare(b.name))
-    : [];
+  const stores = (workspaces.find((w) => w.id === user?.activeWorkspaceId)?.stores ?? [])
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name));
 
-  return <OrdersClient orders={orders} variants={variants} carriers={carriers} stores={stores} />;
+  return (
+    <OrdersClient
+      active={active}
+      finished={finished}
+      counts={counts}
+      searching={query !== ''}
+      variants={variants}
+      carriers={carriers}
+      stores={stores}
+    />
+  );
 }

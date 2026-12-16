@@ -35,39 +35,43 @@ export async function computeTenantMetrics(
   prisma: PrismaService,
   storeIds: string[],
 ): Promise<TenantMetrics> {
-  const [orders, products, unremitted] = await Promise.all([
-    prisma.order.findMany({
-      where: { tenantId: { in: storeIds }, deletedAt: null },
-      select: { codAmount: true, status: true, createdAt: true },
+  const tenantId = { in: storeIds };
+  const today = startOfDay(new Date());
+  const yesterday = startOfDay(new Date(Date.now() - 86_400_000));
+
+  // Counted and summed in the database: the order history only grows, so
+  // loading it to count in JS got slower every day.
+  const [byStatus, ordersToday, ordersYesterday, lowStockCount, unremitted] = await Promise.all([
+    prisma.order.groupBy({
+      by: ['status'],
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: { in: [OrderStatus.PROCESSING, OrderStatus.PENDING_FULFILLMENT] },
+      },
+      _count: { _all: true },
+      _sum: { codAmount: true },
     }),
-    prisma.product.findMany({
-      where: { tenantId: { in: storeIds }, deletedAt: null },
-      select: {
-        variants: { where: { deletedAt: null }, select: { stockAvailable: true } },
+    prisma.order.count({ where: { tenantId, deletedAt: null, createdAt: { gte: today } } }),
+    prisma.order.count({
+      where: { tenantId, deletedAt: null, createdAt: { gte: yesterday, lt: today } },
+    }),
+    prisma.variant.count({
+      where: {
+        deletedAt: null,
+        stockAvailable: { lte: LOW_STOCK_THRESHOLD },
+        product: { tenantId, deletedAt: null },
       },
     }),
-    // Summed in the database rather than in JS: unlike the order set above, the
-    // delivered-but-unpaid set has no natural ceiling — it only shrinks when a
-    // courier payout is recorded.
     prisma.shipment.aggregate({
       _sum: { collectedCash: true },
       where: {
         status: ShipmentStatus.DELIVERED,
         remittedAt: null,
-        order: { tenantId: { in: storeIds }, deletedAt: null },
+        order: { tenantId, deletedAt: null },
       },
     }),
   ]);
-
-  const today = startOfDay(new Date());
-  const yesterday = startOfDay(new Date(Date.now() - 86_400_000));
-
-  const ordersToday = orders.filter(
-    (o) => startOfDay(o.createdAt).getTime() === today.getTime(),
-  ).length;
-  const ordersYesterday = orders.filter(
-    (o) => startOfDay(o.createdAt).getTime() === yesterday.getTime(),
-  ).length;
 
   const ordersTrendPct =
     ordersYesterday === 0
@@ -76,21 +80,17 @@ export async function computeTenantMetrics(
         : 0
       : Math.round(((ordersToday - ordersYesterday) / ordersYesterday) * 100);
 
-  const inTransit = orders.filter((o) => o.status === OrderStatus.PROCESSING);
+  const inTransit = byStatus.find((g) => g.status === OrderStatus.PROCESSING);
+  const toPack = byStatus.find((g) => g.status === OrderStatus.PENDING_FULFILLMENT);
 
   return {
     ordersToday,
     ordersYesterday,
     ordersTrendPct,
-    cashInTransit: inTransit.reduce((sum, o) => sum + Number(o.codAmount), 0),
+    cashInTransit: Number(inTransit?._sum.codAmount ?? 0),
     awaitingRemittance: Number(unremitted._sum.collectedCash ?? 0),
-    inTransitCount: inTransit.length,
-    ordersToPack: orders.filter((o) => o.status === OrderStatus.PENDING_FULFILLMENT)
-      .length,
-    lowStockCount: products.reduce(
-      (count, p) =>
-        count + p.variants.filter((v) => v.stockAvailable <= LOW_STOCK_THRESHOLD).length,
-      0,
-    ),
+    inTransitCount: inTransit?._count._all ?? 0,
+    ordersToPack: toPack?._count._all ?? 0,
+    lowStockCount,
   };
 }

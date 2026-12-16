@@ -129,6 +129,7 @@
     "creating": "Creating…"
   },
   "dashboard": {
+    "viewAllOrders": "All orders",
     "title": "Dashboard",
     "subtitle": "Operational overview",
     "newOrder": "New Order",
@@ -160,6 +161,9 @@
     "collectedNotPaid": "Collected, not yet paid out"
   },
   "orders": {
+    "loadOlder": "Load older orders",
+    "loadingOlder": "Loading…",
+    "searchCapped": "Showing the {count} most recent matches. Refine the search to find an older order.",
     "markShipped": "Mark as shipped",
     "markDelivered": "Mark as delivered",
     "markReturned": "Mark as returned",

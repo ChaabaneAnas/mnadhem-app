@@ -23,6 +23,15 @@ export const ORDER_STATUS_SEQUENCE: OrderStatus[] = [
   'CANCELLED',
 ];
 
+/**
+ * Still being worked on: loaded whole, so tabs, search and bulk selection over
+ * them are instant. The finished ones only grow, so they load a page at a time.
+ */
+export const ACTIVE_ORDER_STATUSES: OrderStatus[] = ORDER_STATUS_SEQUENCE.slice(0, 4);
+export const FINISHED_ORDER_STATUSES: OrderStatus[] = ORDER_STATUS_SEQUENCE.slice(4);
+/** Finished orders per page, and the most search results shown. */
+export const ORDERS_PAGE = 50;
+
 /** Position in the pipeline, for comparators. */
 export function orderStatusRank(status: OrderStatus): number {
   const index = ORDER_STATUS_SEQUENCE.indexOf(status);

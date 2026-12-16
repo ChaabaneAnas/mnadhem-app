@@ -4,10 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus } from '@mnadhem/database';
+import { OrderStatus, type Prisma } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
+import type { ListOrdersQueryDto } from './dto/list-orders.dto';
 
 /**
  * Statuses in which a manual order's stock is still held as reserved — it was
@@ -15,6 +16,16 @@ import type { CreateOrderDto } from './dto/create-order.dto';
  * Generating an AWB and requesting a pickup move an order between these without
  * touching inventory, so anything that unwinds an order must cover all three.
  */
+/** Still being worked on; the rest are finished and only ever grow. */
+const ACTIVE_STATUSES: OrderStatus[] = [
+  OrderStatus.PENDING_FULFILLMENT,
+  OrderStatus.READY_FOR_SHIPMENT,
+  OrderStatus.PICKUP_REQUESTED,
+  OrderStatus.PROCESSING,
+];
+const FINISHED_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.RETURNED, OrderStatus.CANCELLED];
+const DEFAULT_PAGE = 50;
+
 const STOCK_RESERVED_STATUSES: ReadonlySet<OrderStatus> = new Set([
   OrderStatus.PENDING_FULFILLMENT,
   OrderStatus.READY_FOR_SHIPMENT,
@@ -129,9 +140,40 @@ export class OrdersService {
     });
   }
 
-  findAll(storeIds: string[], wilaya?: string) {
+  /**
+   * The active queue whole, or a page of newest-first orders after `cursor`.
+   * A status outside the view, or a store outside the session, matches nothing.
+   */
+  findAll(storeIds: string[], query: ListOrdersQueryDto = {}) {
+    const view = query.view ?? 'all';
+    const statuses =
+      view === 'active' ? ACTIVE_STATUSES : view === 'finished' ? FINISHED_STATUSES : undefined;
+    const stores = query.storeId ? storeIds.filter((id) => id === query.storeId) : storeIds;
+    const terms = (query.q ?? '').split(/[\s-]+/).filter(Boolean);
+    const where: Prisma.OrderWhereInput = {
+      tenantId: { in: stores },
+      deletedAt: null,
+      ...(query.wilaya && { wilaya: query.wilaya }),
+      status: query.status
+        ? statuses && !statuses.includes(query.status)
+          ? { in: [] }
+          : query.status
+        : statuses && { in: statuses },
+      // Each word on its own, so "ORD-0006" finds ORD-20261214-0006.
+      AND: terms.map((term) => ({
+        OR: [
+          { reference: { contains: term, mode: 'insensitive' as const } },
+          { customerName: { contains: term, mode: 'insensitive' as const } },
+          { customerPhone: { contains: term } },
+          { shipment: { trackingNumber: { contains: term, mode: 'insensitive' as const } } },
+        ],
+      })),
+    };
+    // The active queue is bounded by the work in hand; search and history are not.
+    const paged = view !== 'active' || terms.length > 0;
+
     return this.prisma.order.findMany({
-      where: { tenantId: { in: storeIds }, deletedAt: null, ...(wilaya && { wilaya }) },
+      where,
       include: {
         tenant: { select: { id: true, name: true } },
         items: { include: { variant: { select: { name: true, sku: true } } } },
@@ -146,8 +188,23 @@ export class OrdersService {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      // id breaks ties, so a page boundary never skips or repeats an order.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...(paged && {
+        take: query.limit ?? DEFAULT_PAGE,
+        ...(query.cursor && { cursor: { id: query.cursor }, skip: 1 }),
+      }),
     });
+  }
+
+  /** Orders per store and status: the tab counts, without loading the orders. */
+  async counts(storeIds: string[]) {
+    const rows = await this.prisma.order.groupBy({
+      by: ['tenantId', 'status'],
+      where: { tenantId: { in: storeIds }, deletedAt: null },
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({ storeId: r.tenantId, status: r.status, count: r._count._all }));
   }
 
   async findOne(id: string, storeIds: string[]) {
@@ -155,7 +212,7 @@ export class OrdersService {
       where: { id, tenantId: { in: storeIds }, deletedAt: null },
       include: {
         items: { include: { variant: true } },
-        shipment: { include: { webhookEvents: { orderBy: { processedAt: 'asc' } } } },
+        shipment: { omit: { labelPdf: true }, include: { webhookEvents: { orderBy: { processedAt: 'asc' } } } },
       },
     });
     if (!order)

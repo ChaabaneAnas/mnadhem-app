@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -9,9 +9,15 @@ import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
 import { useRouter } from '@/i18n/navigation';
-import { syncStatuses } from './actions';
+import { loadFinishedOrders, syncStatuses } from './actions';
 import { isManual, type Carrier } from '@/lib/carriers';
-import { orderStatusRank, ORDER_STATUS_SEQUENCE } from '@/lib/order-status';
+import {
+  FINISHED_ORDER_STATUSES,
+  ORDERS_PAGE,
+  orderStatusRank,
+  ORDER_STATUS_SEQUENCE,
+  type OrderStatus,
+} from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
 import { CreateOrderSheet } from './_components/create-order-sheet';
@@ -22,25 +28,43 @@ import { StatusModal } from './_components/status-modal';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusFilterTabs, type StatusFilter } from './_components/status-filter-tabs';
 import { useFulfillment } from './_components/use-fulfillment';
-import type { Order, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
+import type { Order, OrderCount, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
 
 /** Rows rendered per step; "Show more" adds another step. */
 const PAGE_SIZE = 100;
 
+/** Finished orders loaded so far for one tab and store, newest first. */
+interface FinishedPage {
+  rows: Order[];
+  /** The server has no older ones. */
+  done: boolean;
+}
+
+const isFinished = (status: StatusFilter) => FINISHED_ORDER_STATUSES.includes(status as OrderStatus);
+
 /**
  * Orchestrates the orders view: filter, sort, selection, and the modals.
  *
- * Filtering and sorting run client-side because the page already fetches the
- * full list — see orders/page.tsx. Moving either to the server would add a
- * round-trip per tab click for no benefit at this size.
+ * Active orders arrive whole, so their tabs, sorting and bulk selection run
+ * client-side with no round-trip. Finished orders only grow: the newest page
+ * arrives with the page and older ones load per tab on demand. A search
+ * (?q=) arrives already matched by the server, across every status.
  */
 export function OrdersClient({
-  orders,
+  active,
+  finished,
+  counts: serverCounts,
+  searching,
   variants,
   carriers,
   stores,
 }: {
-  orders: Order[];
+  /** Every active order, or, when searching, the newest matches in any status. */
+  active: Order[];
+  /** The newest finished orders, any store; empty when searching. */
+  finished: Order[];
+  counts: OrderCount[];
+  searching: boolean;
   variants: PickerVariant[];
   carriers: Carrier[];
   /** Non-empty only on an office's "All stores": shows the Store column and filter. */
@@ -71,7 +95,6 @@ export function OrdersClient({
   const router = useRouter();
   // From "Find an order" in the top bar, and the phone tab bar's "+".
   const searchParams = useSearchParams();
-  const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase();
   useEffect(() => {
     if (searchParams.get('new') === '1') {
       setCreateOpen(true);
@@ -81,18 +104,19 @@ export function OrdersClient({
   }, [searchParams]);
 
   // Carrier updates land in the database without the merchant doing anything
-  // (Colissimo polling, Aramex webhooks), so the list re-reads itself. Only the
-  // server data is re-fetched: selection, filters and open dialogs are kept.
+  // (Colissimo polling, Aramex webhooks). Re-read when they come back to the tab,
+  // the moment they are about to act; at most every 30s so quick tab switches
+  // stay free. No timer: nobody needs a status within the minute, and rows
+  // shifting under the cursor cost more than slightly old data.
   useEffect(() => {
+    let last = Date.now();
     const refresh = () => {
-      if (document.visibilityState === 'visible') router.refresh();
+      if (document.visibilityState !== 'visible' || Date.now() - last < 30_000) return;
+      last = Date.now();
+      router.refresh();
     };
-    const timer = setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
+    return () => document.removeEventListener('visibilitychange', refresh);
   }, [router]);
 
   function sync() {
@@ -110,28 +134,89 @@ export function OrdersClient({
     });
   }
 
+  // Finished orders per tab and store. Reset when the server sends a new first
+  // page (after an action or a refresh): older pages may have changed too.
+  const firstKey = 'ALL|ALL';
+  const [pages, setPages] = useState<Record<string, FinishedPage>>(() => ({
+    [firstKey]: { rows: finished, done: finished.length < ORDERS_PAGE },
+  }));
+  const [seenFinished, setSeenFinished] = useState(finished);
+  if (seenFinished !== finished) {
+    setSeenFinished(finished);
+    setPages({ [firstKey]: { rows: finished, done: finished.length < ORDERS_PAGE } });
+  }
+  const needsFinished = !searching && (filter === 'ALL' || isFinished(filter));
+  const pageKey = `${isFinished(filter) ? filter : 'ALL'}|${storeFilter}`;
+  const page = needsFinished ? pages[pageKey] : undefined;
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loading = useRef(new Set<string>());
+
+  const loadPage = useCallback(
+    async (key: string, cursor: string | null) => {
+      if (loading.current.has(key)) return;
+      loading.current.add(key);
+      setLoadingOlder(true);
+      const [status, store] = key.split('|');
+      try {
+        const rows = await loadFinishedOrders(
+          status === 'ALL' ? null : (status as OrderStatus),
+          !store || store === 'ALL' ? null : store,
+          cursor,
+        );
+        setPages((prev) => ({
+          ...prev,
+          [key]: { rows: [...(cursor ? (prev[key]?.rows ?? []) : []), ...rows], done: rows.length < ORDERS_PAGE },
+        }));
+      } catch (err) {
+        toast({ variant: 'destructive', title: getError(err) });
+      } finally {
+        loading.current.delete(key);
+        setLoadingOlder(false);
+      }
+    },
+    [getError],
+  );
+
+  // A finished tab or a store not loaded yet: fetch its first page.
+  useEffect(() => {
+    if (needsFinished && !pages[pageKey]) void loadPage(pageKey, null);
+  }, [needsFinished, pageKey, pages, loadPage]);
+
+  /** Every order on hand, for the selection. */
+  const known = useMemo(() => {
+    const byId = new Map<string, Order>();
+    for (const order of active) byId.set(order.id, order);
+    for (const p of Object.values(pages)) for (const order of p.rows) byId.set(order.id, order);
+    return byId;
+  }, [active, pages]);
+
   const counts = useMemo(() => {
-    const base = { ALL: orders.length } as Record<StatusFilter, number>;
+    const base = { ALL: 0 } as Record<StatusFilter, number>;
     for (const status of ORDER_STATUS_SEQUENCE) base[status] = 0;
-    for (const order of orders) base[order.status] = (base[order.status] ?? 0) + 1;
+    const add = (status: OrderStatus, n: number) => {
+      base[status] = (base[status] ?? 0) + n;
+      base.ALL += n;
+    };
+    // Search results are all there is; otherwise the server counted every order.
+    if (searching) for (const order of active) add(order.status, 1);
+    else
+      for (const c of serverCounts)
+        if (storeFilter === 'ALL' || c.storeId === storeFilter) add(c.status, c.count);
     return base;
-  }, [orders]);
+  }, [searching, active, serverCounts, storeFilter]);
+  const total = searching ? active.length : serverCounts.reduce((sum, c) => sum + c.count, 0);
 
   const visible = useMemo(() => {
-    // Each word or reference part on its own, so "ORD-0006" finds ORD-20261214-0006.
-    const terms = query.split(/[\s-]+/).filter(Boolean);
-    const filtered = orders.filter(
+    const finishedRows = page?.rows ?? [];
+    const pool = filter === 'ALL' ? [...active, ...finishedRows] : isFinished(filter) && !searching ? finishedRows : active;
+    const filtered = pool.filter(
       (order) =>
         (filter === 'ALL' || order.status === filter) &&
-        (storeFilter === 'ALL' || order.tenant.id === storeFilter) &&
-        terms.every((term) =>
-          [order.reference, order.customerName, order.shipment?.trackingNumber ?? '']
-            .some((field) => field.toLocaleLowerCase().includes(term)),
-        ),
+        (storeFilter === 'ALL' || order.tenant.id === storeFilter),
     );
 
     const direction = sort.direction === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
+    return filtered.sort((a, b) => {
       switch (sort.key) {
         case 'codAmount':
           return (Number(a.codAmount) - Number(b.codAmount)) * direction;
@@ -145,14 +230,14 @@ export function OrdersClient({
           return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * direction;
       }
     });
-  }, [orders, filter, storeFilter, sort, query]);
+  }, [active, page, filter, storeFilter, sort, searching]);
 
   // Table and card list both render every row they get, so cap what reaches the DOM.
   const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
 
   const selected = useMemo(
-    () => orders.filter((order) => selectedIds.has(order.id)),
-    [orders, selectedIds],
+    () => [...selectedIds].flatMap((id) => known.get(id) ?? []),
+    [known, selectedIds],
   );
 
   // Stable, so the memoised rows re-render only when their own selection changes.
@@ -203,7 +288,7 @@ export function OrdersClient({
           <div>
             <h1 className="text-xl font-semibold text-foreground">{t('title')}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {t('count', { count: orders.length })}
+              {t('count', { count: total })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -230,7 +315,7 @@ export function OrdersClient({
           </div>
         </div>
 
-        {orders.length === 0 ? (
+        {total === 0 && !searching ? (
           <div className="rounded-lg border border-dashed border-border bg-card p-16 text-center">
             <p className="text-sm font-medium text-foreground">{t('emptyTitle')}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t('emptyDesc')}</p>
@@ -247,7 +332,7 @@ export function OrdersClient({
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <StatusFilterTabs value={filter} counts={counts} onChange={changeFilter} />
-              {query && (
+              {searching && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card py-0.5 ps-2.5 pe-1 text-xs text-foreground">
                   {t('searchResults', { query: searchParams.get('q') ?? '' })}
                   <button
@@ -286,7 +371,9 @@ export function OrdersClient({
 
             {visible.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border bg-card p-12 text-center">
-                <p className="text-sm text-muted-foreground">{query ? t('emptySearch') : t('emptyFiltered')}</p>
+                <p className="text-sm text-muted-foreground">
+                  {needsFinished && !page ? t('loadingOlder') : searching ? t('emptySearch') : t('emptyFiltered')}
+                </p>
               </div>
             ) : (
               <>
@@ -328,6 +415,23 @@ export function OrdersClient({
                       {t('showMore', { count: Math.min(PAGE_SIZE, visible.length - shown.length) })}
                     </Button>
                   </div>
+                )}
+                {visible.length === shown.length && page && !page.done && (
+                  <div className="mt-4 flex justify-center">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={loadingOlder}
+                      onClick={() => void loadPage(pageKey, page.rows.at(-1)?.id ?? null)}
+                    >
+                      {loadingOlder ? t('loadingOlder') : t('loadOlder')}
+                    </Button>
+                  </div>
+                )}
+                {searching && active.length >= ORDERS_PAGE && (
+                  <p className="mt-4 text-center text-xs text-muted-foreground">
+                    {t('searchCapped', { count: ORDERS_PAGE })}
+                  </p>
                 )}
               </>
             )}

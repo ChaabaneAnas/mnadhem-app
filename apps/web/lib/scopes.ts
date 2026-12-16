@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { prisma, type WorkspaceKind } from '@mnadhem/database';
 
 /** Where a session points: a workspace, and one of its stores or all of them (null). */
@@ -18,8 +19,11 @@ export interface ReachableWorkspace {
   stores: { id: string; name: string }[];
 }
 
-/** Every workspace the user is staff of, with the stores the switcher offers. */
-export async function reachableWorkspaces(userId: string): Promise<ReachableWorkspace[]> {
+/**
+ * Every workspace the user is staff of, with the stores the switcher offers.
+ * Once per request: the session check and the dashboard layout both need it.
+ */
+export const reachableWorkspaces = cache(async (userId: string): Promise<ReachableWorkspace[]> => {
   const rows = await prisma.workspaceMember.findMany({
     where: { userId },
     orderBy: { joinedAt: 'asc' },
@@ -35,7 +39,7 @@ export async function reachableWorkspaces(userId: string): Promise<ReachableWork
     },
   });
   return rows.map((r) => r.workspace);
-}
+});
 
 /**
  * The scope to open with, or the one asked for if the user may use it. A solo

@@ -71,12 +71,10 @@ export function AramexForm({
   account,
   pickup,
   onClose,
-  onSaved,
 }: {
   account: AramexAccountView;
   pickup: PickupAddress;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const t = useTranslations('settings');
   const getError = useErrorMessage();
@@ -121,7 +119,6 @@ export function AramexForm({
       form.resetField('webhookSecret');
       const tested = await testAramexAccount();
       setResult({ ok: tested.lastTestOk === true, message: tested.lastTestError });
-      onSaved();
     } catch (err) {
       setResult({ ok: false, message: getError(err) });
     }
@@ -131,7 +128,6 @@ export function AramexForm({
     setTurningOff(true);
     try {
       await saveAramexAccount({ enabled: false });
-      onSaved();
       onClose();
     } catch (err) {
       setResult({ ok: false, message: getError(err) });

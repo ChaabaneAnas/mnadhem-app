@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useRouter } from '@/i18n/navigation';
 import { isManual, type Carrier } from '@/lib/carriers';
 import type { AramexAccountView, ColissimoAccountView, PickupAddress } from '../actions';
 import { AddCarrierDialog, type AutomaticCourier } from './add-carrier-dialog';
@@ -31,9 +30,6 @@ export function CarriersSection({
   pickup: PickupAddress;
 }) {
   const t = useTranslations('settings');
-  const router = useRouter();
-  // The page loads on the server; a save re-renders it with fresh data.
-  const onSaved = useCallback(() => router.refresh(), [router]);
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
 
@@ -93,17 +89,17 @@ export function CarriersSection({
           onConnect={(courier) => setOpen({ kind: 'connect', courier })}
           onOther={(name) => setOpen({ kind: 'manual', carrier: null, name })}
           onClose={close}
-          onSaved={onSaved}
+         
         />
       )}
       {open?.kind === 'manual' && (
-        <ManualCarrierModal carrier={open.carrier} initialName={open.name} onClose={close} onSaved={onSaved} />
+        <ManualCarrierModal carrier={open.carrier} initialName={open.name} onClose={close} />
       )}
       {open?.kind === 'connect' &&
         (open.courier === 'ARAMEX' ? (
-          <AramexForm account={aramex} pickup={pickup} onClose={close} onSaved={onSaved} />
+          <AramexForm account={aramex} pickup={pickup} onClose={close} />
         ) : (
-          <ColissimoForm account={colissimo} onClose={close} onSaved={onSaved} />
+          <ColissimoForm account={colissimo} onClose={close} />
         ))}
     </>
   );

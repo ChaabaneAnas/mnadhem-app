@@ -22,6 +22,13 @@ export interface Order {
   tenant: { id: string; name: string };
 }
 
+/** How many orders one store has in one status. */
+export interface OrderCount {
+  storeId: string;
+  status: OrderStatus;
+  count: number;
+}
+
 /** A dialog acting on one or more orders. */
 export type OrderDialog =
   | { type: 'ship'; orders: Order[] }

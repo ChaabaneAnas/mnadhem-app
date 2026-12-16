@@ -8,6 +8,7 @@ import { ManualFulfillmentService } from './manual-fulfillment.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { BulkOrderIdsDto, GenerateAwbsDto } from './dto/fulfillment.dto';
 import { SetOrderStatusDto, ShipOrdersDto } from './dto/manual-fulfillment.dto';
+import { ListOrdersQueryDto } from './dto/list-orders.dto';
 
 @Controller('orders')
 @UseGuards(JwtGuard)
@@ -31,8 +32,14 @@ export class OrdersController {
   }
 
   @Get()
-  findAll(@Scope() scope: RequestScope, @Query('wilaya') wilaya?: string) {
-    return this.service.findAll(scope.storeIds, wilaya);
+  findAll(@Scope() scope: RequestScope, @Query() query: ListOrdersQueryDto) {
+    return this.service.findAll(scope.storeIds, query);
+  }
+
+  /** Orders per store and status, for the tabs: the lists themselves are paged. */
+  @Get('counts')
+  counts(@Scope() scope: RequestScope) {
+    return this.service.counts(scope.storeIds);
   }
 
   // ── Fulfillment actions ──────────────────────────────────────────────────

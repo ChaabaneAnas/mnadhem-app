@@ -28,14 +28,12 @@ export function AddCarrierDialog({
   onConnect,
   onOther,
   onClose,
-  onSaved,
 }: {
   carriers: Carrier[];
   onConnect: (courier: AutomaticCourier) => void;
   /** Opens the name form, prefilled with what was searched for. */
   onOther: (name: string) => void;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const t = useTranslations('settings');
   const getError = useErrorMessage();
@@ -53,7 +51,6 @@ export function AddCarrierDialog({
     try {
       await createManualCarrier({ name, trackingUrlTemplate: '' });
       toast({ variant: 'success', title: t('carrierAdded', { name }) });
-      onSaved();
       onClose();
     } catch (err) {
       toast({ variant: 'destructive', title: getError(err) });

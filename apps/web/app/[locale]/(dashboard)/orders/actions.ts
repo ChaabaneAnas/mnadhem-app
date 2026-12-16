@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { apiRequest } from '@/lib/api';
+import { ORDERS_PAGE, type OrderStatus } from '@/lib/order-status';
+import type { Order } from './_components/types';
 
 export interface CreateOrderPayload {
   reference: string;
@@ -14,6 +16,19 @@ export interface CreateOrderPayload {
   items: { variantId: string; quantity: number }[];
   /** Required under "All stores": the store of the items. */
   storeId?: string;
+}
+
+/** A page of finished orders, newest first, continuing after `cursor`. */
+export async function loadFinishedOrders(
+  status: OrderStatus | null,
+  storeId: string | null,
+  cursor: string | null,
+): Promise<Order[]> {
+  const params = new URLSearchParams({ view: 'finished', limit: String(ORDERS_PAGE) });
+  if (status) params.set('status', status);
+  if (storeId) params.set('storeId', storeId);
+  if (cursor) params.set('cursor', cursor);
+  return apiRequest<Order[]>(`/orders?${params}`);
 }
 
 export async function createManualOrder(data: CreateOrderPayload) {

@@ -5,7 +5,8 @@ import type { ICourierWebhookPayload, WebhookEventType } from './interfaces/cour
 
 type Tx = Prisma.TransactionClient;
 
-const LOCKED_ORDER_INCLUDE = { items: true, shipment: true } satisfies Prisma.OrderInclude;
+// No label PDF: every webhook event locks its order, and none of them reads it.
+const LOCKED_ORDER_INCLUDE = { items: true, shipment: { omit: { labelPdf: true } } } satisfies Prisma.OrderInclude;
 
 export type LockedOrder = Prisma.OrderGetPayload<{ include: typeof LOCKED_ORDER_INCLUDE }>;
 

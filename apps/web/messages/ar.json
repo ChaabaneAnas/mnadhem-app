@@ -129,6 +129,7 @@
     "creating": "جارٍ الإنشاء…"
   },
   "dashboard": {
+    "viewAllOrders": "كل الطلبات",
     "title": "لوحة التحكم",
     "subtitle": "نظرة عامة على العمليات",
     "newOrder": "طلب جديد",
@@ -160,6 +161,9 @@
     "collectedNotPaid": "محصّل، لم يُحوَّل بعد"
   },
   "orders": {
+    "loadOlder": "تحميل الطلبات الأقدم",
+    "loadingOlder": "جارٍ التحميل…",
+    "searchCapped": "تُعرض أحدث {count} نتيجة فقط. دقّق البحث للعثور على طلب أقدم.",
     "markShipped": "تحديد كمشحون",
     "markDelivered": "تحديد كمُسلَّم",
     "markReturned": "تحديد كمُرجَع",

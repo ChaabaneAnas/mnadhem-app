@@ -129,6 +129,7 @@
     "creating": "Création…"
   },
   "dashboard": {
+    "viewAllOrders": "Toutes les commandes",
     "title": "Tableau de bord",
     "subtitle": "Vue d'ensemble opérationnelle",
     "newOrder": "Nouvelle commande",
@@ -160,6 +161,9 @@
     "collectedNotPaid": "Encaissé, pas encore versé"
   },
   "orders": {
+    "loadOlder": "Charger les commandes plus anciennes",
+    "loadingOlder": "Chargement…",
+    "searchCapped": "Seules les {count} correspondances les plus récentes sont affichées. Précisez la recherche pour trouver une commande plus ancienne.",
     "markShipped": "Marquer comme expédiée",
     "markDelivered": "Marquer comme livrée",
     "markReturned": "Marquer comme retournée",

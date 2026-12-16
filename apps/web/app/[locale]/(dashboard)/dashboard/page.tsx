@@ -70,7 +70,7 @@ export default async function DashboardPage({
   const [summary, timeseries, orders, products] = await Promise.all([
     apiRequest<Summary>('/stats/summary'),
     apiRequest<TimeseriesPoint[]>(`/stats/timeseries?days=${days}`),
-    apiRequest<Order[]>('/orders'),
+    apiRequest<Order[]>('/orders?limit=8'),
     apiRequest<Product[]>('/products'),
   ]);
 

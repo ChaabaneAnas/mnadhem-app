@@ -170,6 +170,8 @@ model WorkspaceMember {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, userId])
+  // Every session check lists the user's workspaces by userId alone.
+  @@index([userId])
 }
 
 /// An independent merchant workspace. Stores its own courier API keys,
@@ -394,6 +396,8 @@ model Order {
 
   @@unique([tenantId, reference])
   @@index([tenantId, createdAt])
+  // Status counts: the nav badge on every page and the orders tabs.
+  @@index([tenantId, status])
 }
 
 /// Line item linking an Order to a specific Variant at a locked-in price.

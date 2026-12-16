@@ -31,13 +31,11 @@ export function ManualCarrierModal({
   carrier,
   initialName = '',
   onClose,
-  onSaved,
 }: {
   /** Null when adding. */
   carrier: Carrier | null;
   initialName?: string;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const t = useTranslations('settings');
   const tc = useTranslations('common');
@@ -76,7 +74,6 @@ export function ManualCarrierModal({
       if (carrier) await updateManualCarrier(carrier.id, { ...details, enabled });
       else await createManualCarrier(details);
       toast({ variant: 'success', title: t('carrierSaved') });
-      onSaved();
       onClose();
     } catch (err) {
       if (errorCode(err) === 'CARRIER_NAME_TAKEN') {

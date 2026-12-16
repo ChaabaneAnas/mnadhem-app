@@ -20,11 +20,9 @@ import { ConnectSheet, TestResult } from './connect-sheet';
 export function ColissimoForm({
   account,
   onClose,
-  onSaved,
 }: {
   account: ColissimoAccountView;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const t = useTranslations('settings');
   const tv = useTranslations('validation');
@@ -56,7 +54,6 @@ export function ColissimoForm({
       setTrackingToken('');
       const tested = await testColissimoAccount();
       setResult({ ok: tested.lastTestOk === true, message: tested.lastTestError });
-      onSaved();
     } catch (err) {
       setResult({ ok: false, message: getError(err) });
     }
@@ -67,7 +64,6 @@ export function ColissimoForm({
     setBusy('off');
     try {
       await saveColissimoAccount({ enabled: false });
-      onSaved();
       onClose();
     } catch (err) {
       setResult({ ok: false, message: getError(err) });
