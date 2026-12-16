@@ -1,9 +1,11 @@
 /**
- * Fills a "demo-store" with realistic orders in every status, for UI review.
+ * Builds two demos under one login, with realistic orders in every status:
+ * "Boutique Démo", a solo merchant, and "Bureau Démo", a fulfillment office
+ * with three client stores. The workspace switcher moves between them.
  *
  *   npm run seed:demo      then sign in with the credentials it prints
  *
- * Re-running wipes and rebuilds that store only: it is also the reset.
+ * Re-running wipes and rebuilds those two workspaces only: it is also the reset.
  *
  * A non-local database (production, to show reviewers) needs an explicit opt-in
  * and a password of your own, never the built-in one:
@@ -15,7 +17,8 @@ import bcrypt from 'bcryptjs';
 import { PDFDocument } from 'pdf-lib';
 import pkg from '@mnadhem/database';
 
-const { prisma, Courier, OrderStatus: O, ShipmentStatus: S, StoreType, createMerchantWorkspace } = pkg;
+const { prisma, Courier, OrderStatus: O, ShipmentStatus: S, StoreType, createMerchantWorkspace, createFulfillmentWorkspace } =
+  pkg;
 
 const host = new URL(process.env.DATABASE_URL).hostname;
 const remote = !['localhost', '127.0.0.1'].includes(host);
@@ -25,6 +28,15 @@ if (remote && (process.env.SEED_PASSWORD ?? '').length < 12)
   throw new Error('A non-local database needs SEED_PASSWORD, at least 12 characters: the default is public.');
 
 const SLUG = 'demo-store';
+const OFFICE_SLUG = 'demo-office';
+// [name, slug, products from CATALOG by index, orders per status as a share of MIX]
+const OFFICE_CLIENTS = [
+  ['Mode Lina', 'demo-office-mode', [0, 1, 6], 0.8],
+  ['Beauté Jasmin', 'demo-office-beaute', [4, 5], 0.6],
+  ['Urban Steps', 'demo-office-steps', [2, 3], 0.5],
+];
+/** Orders written at once: enough to hide the network's latency, within the connection pool. */
+const PARALLEL = 8;
 const EMAIL = process.env.SEED_EMAIL || 'demo@mnadhem.local';
 const PASSWORD = process.env.SEED_PASSWORD || 'demo-password';
 
@@ -95,35 +107,33 @@ async function labelPdf(awb, name) {
   return Buffer.from(await doc.save());
 }
 
-async function main() {
-  const old = await prisma.tenant.findUnique({ where: { slug: SLUG } });
-  if (old) {
-    // The wipe removes a whole workspace: make sure it is the demo account's.
-    const owned = await prisma.workspaceMember.findFirst({
-      where: { workspaceId: old.workspaceId, user: { email: EMAIL } },
-    });
-    if (!owned) throw new Error(`"${SLUG}" exists but is not ${EMAIL}'s: refusing to delete it.`);
-    await prisma.webhookEvent.deleteMany({ where: { tenantId: old.id } });
-    await prisma.order.deleteMany({ where: { tenantId: old.id } });
-    await prisma.tenant.delete({ where: { id: old.id } });
-    await prisma.workspace.delete({ where: { id: old.workspaceId } });
-  }
-
-  const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  const user = await prisma.user.upsert({
-    where: { email: EMAIL },
-    update: { passwordHash },
-    create: { email: EMAIL, name: 'Demo', passwordHash, locale: 'fr' },
+/** Deletes a demo workspace and everything in it, after checking it is the demo account's. */
+async function wipe(slug) {
+  const workspace = await prisma.workspace.findUnique({ where: { slug }, include: { stores: true } });
+  if (!workspace) return;
+  const owned = await prisma.workspaceMember.findFirst({
+    where: { workspaceId: workspace.id, user: { email: EMAIL } },
   });
-  const { store: tenant } = await createMerchantWorkspace(prisma, {
-    userId: user.id,
-    name: 'Boutique Démo',
-    slug: SLUG,
-    storeType: StoreType.MANUAL,
-  });
+  if (!owned) throw new Error(`"${slug}" exists but is not ${EMAIL}'s: refusing to delete it.`);
+  const storeIds = workspace.stores.map((s) => s.id);
+  await prisma.webhookEvent.deleteMany({ where: { tenantId: { in: storeIds } } });
+  await prisma.order.deleteMany({ where: { tenantId: { in: storeIds } } });
+  await prisma.tenant.deleteMany({ where: { id: { in: storeIds } } });
+  await prisma.workspace.delete({ where: { id: workspace.id } });
+}
 
+/** Runs `task` over `items`, PARALLEL at a time. */
+async function inBatches(items, task) {
+  for (let i = 0; i < items.length; i += PARALLEL) await Promise.all(items.slice(i, i + PARALLEL).map(task));
+}
+
+/**
+ * A store's catalog and orders. `phonePrefix` keeps each store's customers
+ * apart; `share` scales the order mix down for smaller stores.
+ */
+async function fillStore(tenant, { products, phonePrefix, share = 1 }) {
   const variants = [];
-  for (const [name, sku, rows] of CATALOG) {
+  for (const [name, sku, rows] of products) {
     const product = await prisma.product.create({
       data: {
         name,
@@ -139,15 +149,18 @@ async function main() {
     });
     variants.push(...product.variants);
   }
+  if (variants.length === 0) return { orders: 0, variants: 0 };
 
+  // Every random choice is made first, in order, so a run always gives the same
+  // data however the writes below interleave.
   const reserved = new Map();
+  const specs = [];
   let n = 0;
   for (const [status, count, minAge, maxAge] of MIX) {
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < Math.max(1, Math.round(count * share)); i++) {
       n += 1;
       const [wilaya, commune, address] = pick(PLACES);
       const customer = int(0, CUSTOMERS.length - 1);
-      const customerName = CUSTOMERS[customer];
       const chosen = new Set(Array.from({ length: pick([1, 1, 1, 2, 3]) }, () => pick(variants)));
       const items = [...chosen].map((v) => ({ variantId: v.id, quantity: pick([1, 1, 1, 2, 3]), unitPrice: v.price }));
       const total = items.reduce((sum, item) => sum + Number(item.unitPrice) * item.quantity, 0).toFixed(2);
@@ -156,42 +169,50 @@ async function main() {
       const statusChangedAt = status === O.PENDING_FULFILLMENT
         ? createdAt
         : new Date(createdAt.getTime() + (Date.now() - createdAt.getTime()) * (0.2 + rand() * 0.6));
-      const shipmentStatus = SHIPMENT_STATUS[status];
-      const delivered = status === O.DELIVERED;
-      const awb = String(4_700_000_000 + n);
-
       if (HOLDS_STOCK.has(status))
         for (const item of items) reserved.set(item.variantId, (reserved.get(item.variantId) ?? 0) + item.quantity);
-
-      const order = await prisma.order.create({
-        data: {
-          reference: `ORD-${createdAt.toISOString().slice(0, 10).replaceAll('-', '')}-${String(n).padStart(4, '0')}`,
-          codAmount: total,
-          customerName,
-          customerPhone: `10 000 ${String(customer + 1).padStart(3, '0')}`,
-          wilaya, commune, address, status, createdAt, statusChangedAt,
-          tenantId: tenant.id,
-          items: { create: items },
-          ...(shipmentStatus && {
-            shipment: {
-              create: {
-                trackingNumber: `DEMO${awb}`,
-                courier: Courier.ARAMEX,
-                status: shipmentStatus,
-                awbGeneratedAt: createdAt,
-                labelPdf: await labelPdf(`DEMO${awb}`, `Order ${n}`),
-                pickupReference: status === O.READY_FOR_SHIPMENT ? null : `DEMO-PICKUP-${int(1, 4)}`,
-                collectedCash: delivered ? total : null,
-                // Every other delivered parcel is still unpaid, so Remittance has work in it.
-                remittedAt: delivered && i % 2 ? new Date() : null,
-              },
-            },
-          }),
-        },
+      specs.push({
+        n, i, status, wilaya, commune, address, items, total, createdAt, statusChangedAt,
+        customerName: CUSTOMERS[customer],
+        customerPhone: `10 ${phonePrefix} ${String(customer + 1).padStart(3, '0')}`,
+        pickup: status === O.READY_FOR_SHIPMENT ? null : `DEMO-PICKUP-${int(1, 4)}`,
       });
-      await prisma.orderStatusEvent.createMany({ data: timeline(order.id, status, createdAt, statusChangedAt) });
     }
   }
+
+  await inBatches(specs, async (o) => {
+    const shipmentStatus = SHIPMENT_STATUS[o.status];
+    const delivered = o.status === O.DELIVERED;
+    const awb = `DEMO${4_700_000_000 + o.n}${phonePrefix}`;
+    const order = await prisma.order.create({
+      data: {
+        reference: `ORD-${o.createdAt.toISOString().slice(0, 10).replaceAll('-', '')}-${String(o.n).padStart(4, '0')}`,
+        codAmount: o.total,
+        customerName: o.customerName,
+        customerPhone: o.customerPhone,
+        wilaya: o.wilaya, commune: o.commune, address: o.address,
+        status: o.status, createdAt: o.createdAt, statusChangedAt: o.statusChangedAt,
+        tenantId: tenant.id,
+        items: { create: o.items },
+        ...(shipmentStatus && {
+          shipment: {
+            create: {
+              trackingNumber: awb,
+              courier: Courier.ARAMEX,
+              status: shipmentStatus,
+              awbGeneratedAt: o.createdAt,
+              labelPdf: await labelPdf(awb, `Order ${o.n}`),
+              pickupReference: o.pickup,
+              collectedCash: delivered ? o.total : null,
+              // Every other delivered parcel is still unpaid, so Remittance has work in it.
+              remittedAt: delivered && o.i % 2 ? new Date() : null,
+            },
+          },
+        }),
+      },
+    });
+    await prisma.orderStatusEvent.createMany({ data: timeline(order.id, o.status, o.createdAt, o.statusChangedAt) });
+  });
 
   // Added last so each variant keeps the "ready to sell" figure chosen above.
   for (const [id, quantity] of reserved)
@@ -203,10 +224,45 @@ async function main() {
   const broken = (await prisma.variant.findMany({ where: { product: { tenantId: tenant.id } } })).filter(
     (v) => v.stockAvailable !== v.stockPhysical - v.stockReserved,
   );
-  if (broken.length) throw new Error(`Stock does not add up for ${broken.length} variants`);
+  if (broken.length) throw new Error(`Stock does not add up for ${broken.length} variants in ${tenant.name}`);
+  console.log(`  ${tenant.name}: ${n} orders, ${variants.length} variants`);
+  return { orders: n, variants: variants.length };
+}
+
+async function main() {
+  console.log(`Seeding ${host}…`);
+  await wipe(SLUG);
+  await wipe(OFFICE_SLUG);
+
+  const passwordHash = await bcrypt.hash(PASSWORD, 10);
+  const user = await prisma.user.upsert({
+    where: { email: EMAIL },
+    update: { passwordHash },
+    create: { email: EMAIL, name: 'Demo', passwordHash, locale: 'fr' },
+  });
+
+  const { store } = await createMerchantWorkspace(prisma, {
+    userId: user.id,
+    name: 'Boutique Démo',
+    slug: SLUG,
+    storeType: StoreType.MANUAL,
+  });
+  await fillStore(store, { products: CATALOG, phonePrefix: '000' });
+
+  const office = await createFulfillmentWorkspace(prisma, { userId: user.id, name: 'Bureau Démo', slug: OFFICE_SLUG });
+  for (const [k, [name, slug, productIndexes, share]] of OFFICE_CLIENTS.entries()) {
+    const client = await prisma.tenant.create({
+      data: { name, slug, storeType: StoreType.MANUAL, workspaceId: office.id },
+    });
+    await fillStore(client, {
+      products: productIndexes.map((index) => CATALOG[index]),
+      phonePrefix: `${k + 1}00`,
+      share,
+    });
+  }
 
   console.log(
-    `${n} orders, ${variants.length} variants in "${tenant.name}" on ${host}\n` +
+    `Done: "Boutique Démo" and "Bureau Démo" (${OFFICE_CLIENTS.length} client stores)\n` +
       `Sign in: ${EMAIL} / ${remote ? '(the SEED_PASSWORD you set)' : PASSWORD}`,
   );
 }
