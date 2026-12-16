@@ -36,6 +36,10 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 500
     letterSpacing: "0.025em"
+  caption:
+    fontFamily: "Readex Pro (Arabic letters only), Geist Sans, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 500
 rounded:
   sm: "2px"
   md: "4px"
@@ -135,6 +139,7 @@ Each order status is a pale fill, a matching border and dark text, defined once 
 - **Form heading** (500, 16px): the heading inside the sign-in card.
 - **Body** (400, 14px): table cells and form text.
 - **Label** (500, 12px, uppercase, slightly tracked): table headers and card labels.
+- **Caption** (500, 11px): the smallest text. Rail and tab-bar counts, tab-bar labels, small group headings, status chips in the carrier list, and initials in avatars and carrier marks. Nothing smaller except the Ctrl K key hint.
 
 **The Aligned Figures Rule.** Amounts, counts and dates use tabular figures. Format money with `formatTND()`, which shows millimes when there are any and keeps "120 DT" in order on Arabic pages.
 
@@ -154,6 +159,17 @@ Each order status is a pale fill, a matching border and dark text, defined once 
 
 Corners are tight: 4px on controls, 6px on panels and dialogs. Full rounding is for status pills and small count badges.
 
+## Motion
+
+Motion confirms an action or shows where something came from; it never makes the user wait. Everything uses transform and opacity with one curve, `cubic-bezier(0.16, 1, 0.3, 1)`, and leaves faster than it arrives.
+
+- **Onboarding steps** rise 8px and fade in over 300ms when moving between the track picker and a setup form.
+- **The bulk bar** rises 16px and fades in over 200ms when the first order is selected.
+- **Side panels** slide in over 300ms and out over 200ms.
+- **Submit buttons** show a spinning icon and a present-tense label ("Signing in…", "Creating…") while the request runs.
+- **Reduced motion** keeps the fades and drops every slide, zoom and spin offset (`globals.css`).
+- **Compositor only.** `animate-in`/`animate-out` use blur-free copies of tw-animate's keyframes (`mn-enter`, `mn-exit`): a `filter` in a keyframe keeps Chrome from compositing it, and the animation then freezes whenever the page is busy. Side panels render their body one frame after opening for the same reason.
+
 ## Components
 
 ### Buttons
@@ -163,10 +179,10 @@ Compact and plain, with 12px medium text. 36px high by default, 32px in toolbars
 12px medium text, fully rounded, with a 1px border. Always use `orderStatusClasses()`.
 
 ### Cards
-White, 1px border, 6px corners. Padding is 20px on dashboard cards, 24px on settings panels and 32px on sign-in. Cards that link elsewhere darken their border on hover. The shared `Card` component follows the same flat style.
+White, 1px border, 6px corners. Padding is 20px on dashboard cards, 24px on settings panels and onboarding, and 32px on sign-in and sign-up. Cards that link elsewhere darken their border on hover. The shared `Card` component follows the same flat style.
 
 ### Inputs
-36px high with a 1px border. Focus darkens the border and adds a 3px ring. Errors turn the border red, with the message under the field.
+36px high with a 1px border. Focus darkens the border and adds a 3px ring. Errors turn the border red, with the message under the field. Password and secret fields use `PasswordInput`, which adds an eye button at the inline end to show or hide the value.
 
 ### Tables
 The shared `Table` supplies a Slate Wash header with uppercase labels, 1px row dividers, a light hover tint and a solid tint when selected. In Inventory, each product is a tinted row with its variants indented below, and Ready to Sell figures are green.
@@ -186,6 +202,9 @@ A Slate Wash track holding one tab per order status, each with its count. The ac
 
 ### Messages
 Errors inside a page use a pale red panel with a red border, an icon, the message and a retry button.
+
+### Brand heading
+Sign-in, sign-up and onboarding open with `BrandHeading` (`components/logo.tsx`): the 28px logo beside "Mnadhem" in 20px semibold, and one line under it. Links in their footers are underlined in Field Line and darken on hover, so they never rely on colour alone.
 
 ### Bulk bar (signature)
 Appears at the bottom centre when orders are selected. It shows the count and the batch actions, and disables any action that no selected order qualifies for.

@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
 import { redirect } from '@/i18n/navigation';
+import { signOutAction } from '../(dashboard)/account-actions';
 import { OnboardingWizard } from './onboarding-wizard';
 
 export async function generateMetadata() {
@@ -37,12 +37,16 @@ export default async function OnboardingPage({
         defaultStoreSlug={storeSlug}
       />
 
-      <p className="mt-8 text-center text-xs text-muted-foreground">
+      {/* The app's own sign-out, not Auth.js's unstyled English confirm page. */}
+      <form action={signOutAction} className="mt-8 text-center text-xs text-muted-foreground">
         {t('wrongAccount')}{' '}
-        <Link href="/api/auth/signout" className="text-muted-foreground hover:underline">
+        <button
+          type="submit"
+          className="rounded-sm font-medium text-foreground underline decoration-input underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {tn('signOut')}
-        </Link>
-      </p>
+        </button>
+      </form>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ChevronLeft, MessageCircle, Globe, Warehouse } from 'lucide-react';
+import { ChevronLeft, MessageCircle, Globe, Warehouse, Loader2 } from 'lucide-react';
+import { BrandHeading } from '@/components/logo';
 import { createManualStore, createOffice, createStorefrontStore } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,6 +68,11 @@ function SetupError({ initialError }: { initialError?: string }) {
   );
 }
 
+/** Same rewrite the server applies, plus accents dropped: "Boutique Démo" -> "boutique-demo". */
+function slugify(name: string) {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 /** Name and slug of the store, or of the office when `office` is set. */
 function StoreFields({ form, office = false }: { form: UseFormReturn<StoreFormValues>; office?: boolean }) {
   const t = useTranslations('onboarding');
@@ -82,7 +88,17 @@ function StoreFields({ form, office = false }: { form: UseFormReturn<StoreFormVa
           <FormItem className="gap-1.5">
             <FormLabel>{k('storeName')}</FormLabel>
             <FormControl>
-              <Input autoFocus placeholder={k('storeNamePlaceholder')} {...field} />
+              <Input
+                autoFocus
+                placeholder={k('storeNamePlaceholder')}
+                {...field}
+                onChange={(e) => {
+                  field.onChange(e);
+                  // An Arabic name has no Latin letters to borrow, so the slug is left to the user.
+                  // After a slug_taken redirect the slug comes back filled in; leave it for the user to change.
+                  if (!form.getFieldState('storeSlug').isDirty && !form.formState.defaultValues?.storeSlug) form.setValue('storeSlug', slugify(e.target.value));
+                }}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -96,7 +112,7 @@ function StoreFields({ form, office = false }: { form: UseFormReturn<StoreFormVa
           <FormItem className="gap-1.5">
             <FormLabel>{k('storeSlug')}</FormLabel>
             <FormControl>
-              <Input placeholder={k('storeSlugPlaceholder')} {...field} />
+              <Input dir="ltr" placeholder={k('storeSlugPlaceholder')} className="font-mono text-sm rtl:text-right" {...field} />
             </FormControl>
             <FormDescription className="text-xs">{t('slugHint')}</FormDescription>
             <FormMessage />
@@ -111,10 +127,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
   const t = useTranslations('onboarding');
   return (
     <div className="w-full max-w-lg">
-      <div className="mb-10 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">منظّم</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t('welcome')}</p>
-      </div>
+      <BrandHeading subtitle={t('welcome')} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* User B — Social / DM */}
@@ -122,7 +135,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
           type="button"
           variant="outline"
           onClick={() => onSelect('MANUAL')}
-          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
+          className="h-auto flex flex-col items-start justify-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-colors hover:border-ring hover:bg-card"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
             <MessageCircle size={20} className="text-muted-foreground" strokeWidth={1.75} />
@@ -141,7 +154,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
           type="button"
           variant="outline"
           onClick={() => onSelect('SHOPIFY')}
-          className="h-auto flex flex-col items-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
+          className="h-auto flex flex-col items-start justify-start gap-4 rounded-xl border-border bg-card p-6 text-start whitespace-normal transition-colors hover:border-ring hover:bg-card"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
             <Globe size={20} className="text-muted-foreground" strokeWidth={1.75} />
@@ -163,7 +176,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
         type="button"
         variant="outline"
         onClick={() => onSelect('OFFICE')}
-        className="mt-4 h-auto w-full flex items-center justify-start gap-4 rounded-xl border-border bg-card p-5 text-start whitespace-normal transition-all duration-150 hover:border-ring hover:bg-card focus:ring-2 focus:ring-ring"
+        className="mt-4 h-auto w-full flex items-center justify-start gap-4 rounded-xl border-border bg-card p-5 text-start whitespace-normal transition-colors hover:border-ring hover:bg-card"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
           <Warehouse size={20} className="text-muted-foreground" strokeWidth={1.75} />
@@ -247,7 +260,8 @@ function ManualSetupForm({
               disabled={form.formState.isSubmitting}
               className="w-full rounded-md text-sm font-medium transition-colors"
             >
-              {t('createStore')}
+              {form.formState.isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
+              {form.formState.isSubmitting ? t('creating') : t('createStore')}
             </Button>
           </form>
         </Form>
@@ -296,7 +310,8 @@ function OfficeSetupForm({
               disabled={form.formState.isSubmitting}
               className="w-full rounded-md text-sm font-medium transition-colors"
             >
-              {t('createOffice')}
+              {form.formState.isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
+              {form.formState.isSubmitting ? t('creating') : t('createOffice')}
             </Button>
           </form>
         </Form>
@@ -375,17 +390,13 @@ function StorefrontSetupForm({
 
               {/* Integration coming-soon card */}
               <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">{t('syncTitle')}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {t('syncDesc')}
-                    </p>
-                  </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-xs font-semibold text-foreground">{t('syncTitle')}</p>
                   <span className="shrink-0 inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                     {tc('comingSoon')}
                   </span>
                 </div>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('syncDesc')}</p>
               </div>
 
               <Button
@@ -393,7 +404,8 @@ function StorefrontSetupForm({
                 disabled={form.formState.isSubmitting}
                 className="w-full rounded-md text-sm font-medium transition-colors"
               >
-                {t('continueToDashboard')}
+                {form.formState.isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
+                {form.formState.isSubmitting ? t('creating') : t('continueToDashboard')}
               </Button>
             </form>
           </Form>
@@ -425,6 +437,36 @@ export function OnboardingWizard({
           : null,
   );
 
+  // Animate moves between steps only; arriving on the page (or back from an error) shows the step at once.
+  const moved = useRef(false);
+  const go = (next: Track) => {
+    moved.current = true;
+    setTrack(next);
+  };
+
+  return (
+    <div
+      key={track ?? 'pick'}
+      className={`flex w-full justify-center ${moved.current ? 'animate-in fade-in-0 slide-in-from-bottom-2 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
+    >
+      <Step track={track} setTrack={go} initialError={initialError} defaultStoreName={defaultStoreName} defaultStoreSlug={defaultStoreSlug} />
+    </div>
+  );
+}
+
+function Step({
+  track,
+  setTrack,
+  initialError,
+  defaultStoreName,
+  defaultStoreSlug,
+}: {
+  track: Track;
+  setTrack: (t: Track) => void;
+  initialError?: string;
+  defaultStoreName?: string;
+  defaultStoreSlug?: string;
+}) {
   if (track === 'OFFICE') {
     return (
       <OfficeSetupForm

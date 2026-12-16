@@ -11,7 +11,9 @@
     "add": "إضافة",
     "somethingWrong": "حدث خطأ ما.",
     "comingSoon": "قريبًا",
-    "retry": "إعادة المحاولة"
+    "retry": "إعادة المحاولة",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور"
   },
   "validation": {
     "required": "هذا الحقل مطلوب.",
@@ -69,7 +71,8 @@
       "noAccount": "ليس لديك حساب؟",
       "createOne": "أنشئ حسابًا",
       "errorInvalid": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-      "errorGeneric": "حدث خطأ. يرجى المحاولة مرة أخرى."
+      "errorGeneric": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+      "submitting": "جارٍ تسجيل الدخول…"
     },
     "signUp": {
       "subtitle": "أنشئ حساب منظّم الخاص بك",
@@ -82,7 +85,8 @@
       "haveAccount": "لديك حساب بالفعل؟",
       "signInLink": "تسجيل الدخول",
       "errorMissingFields": "يرجى ملء جميع الحقول.",
-      "errorEmailTaken": "يوجد حساب بهذا البريد الإلكتروني بالفعل."
+      "errorEmailTaken": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+      "submitting": "جارٍ إنشاء الحساب…"
     }
   },
   "onboarding": {
@@ -121,7 +125,8 @@
     "officeSlugPlaceholder": "my-office",
     "createOfficeTitle": "أنشئ مركزك",
     "createOfficeDesc": "بعد ذلك ستضيف متجر أول عميل لك.",
-    "createOffice": "إنشاء المركز"
+    "createOffice": "إنشاء المركز",
+    "creating": "جارٍ الإنشاء…"
   },
   "dashboard": {
     "title": "لوحة التحكم",

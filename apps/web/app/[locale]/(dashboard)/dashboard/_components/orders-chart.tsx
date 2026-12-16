@@ -32,23 +32,33 @@ export function OrdersChart({ data }: { data: TimeseriesPoint[] }) {
     },
   } satisfies ChartConfig;
 
+  // A new store's first week is all zeros: say so rather than show an empty grid.
+  const empty = data.every((d) => d.orders === 0);
+
   return (
-    <ChartContainer config={chartConfig} className="h-[220px] w-full">
-      <BarChart accessibilityLayer data={data} margin={{ top: 8, left: 4, right: 4 }}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis
-          dataKey="date"
-          tickLine={false}
-          axisLine={false}
-          tickMargin={8}
-          tickFormatter={(v) => formatTick(String(v), locale)}
-        />
-        <ChartTooltip
-          cursor={false}
-          content={<ChartTooltipContent labelFormatter={(v) => formatTick(String(v), locale)} />}
-        />
-        <Bar dataKey="orders" fill="var(--color-orders)" radius={[4, 4, 0, 0]} />
-      </BarChart>
-    </ChartContainer>
+    <div className="relative">
+      {empty && (
+        <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-muted-foreground">
+          {t('noOrdersFound')}
+        </p>
+      )}
+      <ChartContainer config={chartConfig} className="h-[220px] w-full">
+        <BarChart accessibilityLayer data={data} margin={{ top: 8, left: 4, right: 4 }}>
+          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            tickFormatter={(v) => formatTick(String(v), locale)}
+          />
+          <ChartTooltip
+            cursor={false}
+            content={<ChartTooltipContent labelFormatter={(v) => formatTick(String(v), locale)} />}
+          />
+          <Bar dataKey="orders" fill="var(--color-orders)" radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ChartContainer>
+    </div>
   );
 }

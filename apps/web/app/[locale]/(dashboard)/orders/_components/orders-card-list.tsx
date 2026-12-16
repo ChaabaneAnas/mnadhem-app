@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
 import { shipmentCarrier } from '@/lib/carriers';
@@ -36,72 +37,105 @@ export function OrdersCardList({
   pending: boolean;
   showStore?: boolean;
 }) {
-  const t = useTranslations('orders');
-  const ts = useTranslations('orderStatus');
-
   return (
     <div className="space-y-3 sm:hidden">
-      {orders.map((order) => {
-        const selected = selectedIds.has(order.id);
-        return (
-          <div
-            key={order.id}
-            className={`rounded-lg border bg-card p-4 transition-colors ${
-              selected ? 'border-primary/50 bg-muted/40' : 'border-border'
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <Checkbox
-                checked={selected}
-                onCheckedChange={() => onToggle(order.id)}
-                aria-label={`${t('selectRow')} ${order.reference}`}
-                className="mt-0.5"
-              />
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="break-all font-mono text-xs text-foreground">
-                    {order.reference}
-                  </span>
-                  <span
-                    className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
-                  >
-                    {ts(order.status)}
-                  </span>
-                </div>
-
-                <dl className="mt-3 space-y-1.5">
-                  {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
-                  <Row label={t('colCustomer')} value={order.customerName} />
-                  <Row label={t('colWilaya')} value={order.wilaya} muted />
-                  <Row
-                    label={t('colCodAmount')}
-                    value={formatTND(order.codAmount)}
-                    numeric
-                  />
-                  <Row
-                    label={t('colCourier')}
-                    value={shipmentCarrier(order.shipment)}
-                    muted
-                  />
-                </dl>
-              </div>
-
-              <OrderRowActions
-                order={order}
-                onRun={onRun}
-                onCancel={onCancel}
-                onOpen={onOpen}
-                hasAutomatic={hasAutomatic}
-                disabled={pending}
-              />
-            </div>
-          </div>
-        );
-      })}
+      {orders.map((order) => (
+        <OrderCard
+          key={order.id}
+          order={order}
+          selected={selectedIds.has(order.id)}
+          onToggle={onToggle}
+          onRun={onRun}
+          onCancel={onCancel}
+          onOpen={onOpen}
+          hasAutomatic={hasAutomatic}
+          pending={pending}
+          showStore={showStore}
+        />
+      ))}
     </div>
   );
 }
+
+/** One row, memoised: ticking a checkbox re-renders only that row, not all of them. */
+const OrderCard = memo(function OrderCard({
+  order,
+  selected,
+  onToggle,
+  onRun,
+  onCancel,
+  onOpen,
+  hasAutomatic,
+  pending,
+  showStore,
+}: {
+  order: Order;
+  selected: boolean;
+  onToggle: (id: string) => void;
+  onRun: (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => void;
+  onCancel: (order: Order) => void;
+  onOpen: (dialog: OrderDialog) => void;
+  hasAutomatic: boolean;
+  pending: boolean;
+  showStore: boolean;
+}) {
+  const t = useTranslations('orders');
+  const ts = useTranslations('orderStatus');
+  return (
+    <div
+      className={`rounded-lg border bg-card p-4 transition-colors ${
+        selected ? 'border-primary/50 bg-muted/40' : 'border-border'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={() => onToggle(order.id)}
+          aria-label={`${t('selectRow')} ${order.reference}`}
+          className="mt-0.5"
+        />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <span className="break-all font-mono text-xs text-foreground">
+              {order.reference}
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
+            >
+              {ts(order.status)}
+            </span>
+          </div>
+
+          <dl className="mt-3 space-y-1.5">
+            {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
+            <Row label={t('colCustomer')} value={order.customerName} />
+            <Row label={t('colWilaya')} value={order.wilaya} muted />
+            <Row
+              label={t('colCodAmount')}
+              value={formatTND(order.codAmount)}
+              numeric
+            />
+            <Row
+              label={t('colCourier')}
+              value={shipmentCarrier(order.shipment)}
+              muted
+            />
+          </dl>
+        </div>
+
+        <OrderRowActions
+          order={order}
+          onRun={onRun}
+          onCancel={onCancel}
+          onOpen={onOpen}
+          hasAutomatic={hasAutomatic}
+          disabled={pending}
+        />
+      </div>
+    </div>
+  );
+});
 
 function Row({
   label,

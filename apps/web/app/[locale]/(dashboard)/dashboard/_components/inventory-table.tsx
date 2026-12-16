@@ -53,7 +53,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
     );
 
     return (
-        <div className="rounded-lg border border-border bg-card">
+        <div className="@container rounded-lg border border-border bg-card">
             <div className="flex flex-col gap-2 px-4 py-3 border-b border-border sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="text-sm font-semibold text-foreground">
                     {ti('title')}
@@ -84,7 +84,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
             ) : (
                 <>
                 {/* Compact list rows (phone) */}
-                <div className="divide-y divide-border sm:hidden">
+                <div className="divide-y divide-border @lg:hidden">
                     {rows.map((v) => {
                         const low = v.stockAvailable <= LOW_STOCK_THRESHOLD;
                         return (
@@ -114,7 +114,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                 </div>
 
                 {/* Table (tablet/desktop) */}
-                <div className="hidden sm:block">
+                <div className="hidden @lg:block">
                 <Table>
                     <TableHeader>
                         <TableRow>

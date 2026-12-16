@@ -187,3 +187,34 @@ body {
     --tw-exit-opacity: 0 !important;
   }
 }
+
+/*
+ * tw-animate's enter/exit keyframes also animate `filter: blur(var(--tw-enter-blur, 0))`.
+ * Any filter in a keyframe keeps Chrome from running it on the compositor, so
+ * every panel, dialog and menu entrance froze while the main thread worked.
+ * animate-in/out point at copies without the blur (nothing here uses blur-in/out),
+ * which run on the compositor and keep moving during heavy renders. Renamed,
+ * because a second `@keyframes enter` is dropped as a duplicate at build time.
+ */
+@theme inline {
+  --animate-in: mn-enter var(--tw-animation-duration, var(--tw-duration, 0.15s)) var(--tw-ease, ease) var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);
+  --animate-out: mn-exit var(--tw-animation-duration, var(--tw-duration, 0.15s)) var(--tw-ease, ease) var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);
+
+  @keyframes mn-enter {
+    from {
+      opacity: var(--tw-enter-opacity, 1);
+      transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+        scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1))
+        rotate(var(--tw-enter-rotate, 0));
+    }
+  }
+
+  @keyframes mn-exit {
+    to {
+      opacity: var(--tw-exit-opacity, 1);
+      transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+        scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1))
+        rotate(var(--tw-exit-rotate, 0));
+    }
+  }
+}

@@ -38,7 +38,7 @@ function ScopeMark({ name, all, size = 'lg' }: { name: string; all?: boolean; si
         'grid shrink-0 place-items-center font-semibold',
         size === 'lg'
           ? 'size-9 rounded-md bg-sidebar-accent text-xs text-sidebar-accent-foreground'
-          : 'size-6 rounded-sm bg-secondary text-[10px] text-foreground',
+          : 'size-6 rounded-sm bg-secondary text-[11px] text-foreground',
       )}
     >
       {all ? <Layers size={size === 'lg' ? 16 : 13} /> : initials(name)}

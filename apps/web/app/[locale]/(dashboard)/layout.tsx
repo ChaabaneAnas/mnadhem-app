@@ -90,7 +90,7 @@ export default async function DashboardLayout({
                     />
                     <Link
                         href="/dashboard"
-                        className="flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-xs text-sidebar-foreground/50 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                        className="flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-xs text-sidebar-foreground/55 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                     >
                         <Logo className="h-3.5 w-3.5 shrink-0 [--logo-accent:var(--chart-4)]" aria-hidden />
                         Mnadhem

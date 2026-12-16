@@ -57,7 +57,7 @@ export function BulkActionsBar({
     // Centred on the inline axis with logical insets so it sits correctly under
     // RTL, and above the toast viewport's corner rather than on top of it.
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <div className="pointer-events-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5 shadow-lg">
+      <div className="pointer-events-auto animate-in fade-in-0 slide-in-from-bottom-4 duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5 shadow-lg">
         <span className="ps-1.5 text-xs font-medium text-foreground whitespace-nowrap">
           {t('selectedCount', { count: selected.length })}
         </span>

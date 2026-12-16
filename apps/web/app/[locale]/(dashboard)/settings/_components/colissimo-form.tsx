@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { useErrorMessage } from '@/lib/api-error';
 import {
@@ -131,9 +131,8 @@ function TokenInput({
       <Label htmlFor={id} className={error ? 'text-destructive' : undefined}>
         {label}
       </Label>
-      <Input
+      <PasswordInput
         id={id}
-        type="password"
         autoComplete="new-password"
         placeholder={stored ? t('secretKept') : undefined}
         aria-invalid={error ? true : undefined}

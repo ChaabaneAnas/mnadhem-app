@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import {
@@ -60,7 +61,6 @@ export function OrdersTable({
   showStore?: boolean;
 }) {
   const t = useTranslations('orders');
-  const ts = useTranslations('orderStatus');
 
   const selectedHere = orders.filter((o) => selectedIds.has(o.id)).length;
   // Only the rows currently visible count — select-all follows the active
@@ -123,67 +123,103 @@ export function OrdersTable({
         </TableHeader>
 
         <TableBody>
-          {orders.map((order) => {
-            const selected = selectedIds.has(order.id);
-            return (
-              <TableRow
-                key={order.id}
-                data-state={selected ? 'selected' : undefined}
-                className="group border-b border-border hover:bg-muted/50"
-              >
-                <TableCell className="px-3 py-3">
-                  <Checkbox
-                    checked={selected}
-                    onCheckedChange={() => onToggle(order.id)}
-                    aria-label={`${t('selectRow')} ${order.reference}`}
-                  />
-                </TableCell>
-                <TableCell className="px-3 py-3 font-mono text-xs text-foreground">
-                  {order.reference}
-                </TableCell>
-                {showStore && (
-                  <TableCell className="px-3 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
-                )}
-                <TableCell className="min-w-32 max-w-44 px-3 py-3 text-sm whitespace-normal text-foreground">
-                  {order.customerName}
-                </TableCell>
-                <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
-                  {formatTND(order.codAmount)}
-                </TableCell>
-                <TableCell className="px-3 py-3 text-sm text-muted-foreground">
-                  {order.wilaya}
-                </TableCell>
-                <TableCell className="px-3 py-3 text-xs text-muted-foreground">
-                  {shipmentCarrier(order.shipment)}
-                </TableCell>
-                <TableCell className="px-3 py-3">
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
-                  >
-                    {ts(order.status)}
-                  </span>
-                </TableCell>
-                <TableCell className="px-3 py-3 text-xs tabular-nums text-muted-foreground">
-                  {order.createdAt.slice(0, 10)}
-                </TableCell>
-                <TableCell className="sticky end-0 border-s border-border bg-card px-3 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
-                  <OrderRowActions
-                    order={order}
-                    onRun={onRun}
-                    onCancel={onCancel}
-                    onOpen={onOpen}
-                    hasAutomatic={hasAutomatic}
-                    disabled={pending}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
+          {orders.map((order) => (
+            <OrderTableRow
+              key={order.id}
+              order={order}
+              selected={selectedIds.has(order.id)}
+              onToggle={onToggle}
+              onRun={onRun}
+              onCancel={onCancel}
+              onOpen={onOpen}
+              hasAutomatic={hasAutomatic}
+              pending={pending}
+              showStore={showStore}
+            />
+          ))}
         </TableBody>
       </Table>
     </div>
   );
 }
+
+/** One row, memoised: ticking a checkbox re-renders only that row, not all of them. */
+const OrderTableRow = memo(function OrderTableRow({
+  order,
+  selected,
+  onToggle,
+  onRun,
+  onCancel,
+  onOpen,
+  hasAutomatic,
+  pending,
+  showStore,
+}: {
+  order: Order;
+  selected: boolean;
+  onToggle: (id: string) => void;
+  onRun: (action: 'awb' | 'pickup' | 'print', orderIds: string[]) => void;
+  onCancel: (order: Order) => void;
+  onOpen: (dialog: OrderDialog) => void;
+  hasAutomatic: boolean;
+  pending: boolean;
+  showStore: boolean;
+}) {
+  const t = useTranslations('orders');
+  const ts = useTranslations('orderStatus');
+  return (
+    <TableRow
+      data-state={selected ? 'selected' : undefined}
+      className="group border-b border-border hover:bg-muted/50"
+    >
+      <TableCell className="px-3 py-3">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={() => onToggle(order.id)}
+          aria-label={`${t('selectRow')} ${order.reference}`}
+        />
+      </TableCell>
+      <TableCell className="px-3 py-3 font-mono text-xs text-foreground">
+        {order.reference}
+      </TableCell>
+      {showStore && (
+        <TableCell className="px-3 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
+      )}
+      <TableCell className="min-w-32 max-w-44 px-3 py-3 text-sm whitespace-normal text-foreground">
+        {order.customerName}
+      </TableCell>
+      <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
+        {formatTND(order.codAmount)}
+      </TableCell>
+      <TableCell className="px-3 py-3 text-sm text-muted-foreground">
+        {order.wilaya}
+      </TableCell>
+      <TableCell className="px-3 py-3 text-xs text-muted-foreground">
+        {shipmentCarrier(order.shipment)}
+      </TableCell>
+      <TableCell className="px-3 py-3">
+        <span
+          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
+        >
+          {ts(order.status)}
+        </span>
+      </TableCell>
+      <TableCell className="px-3 py-3 text-xs tabular-nums text-muted-foreground">
+        {order.createdAt.slice(0, 10)}
+      </TableCell>
+      <TableCell className="sticky end-0 border-s border-border bg-card px-3 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
+        <OrderRowActions
+          order={order}
+          onRun={onRun}
+          onCancel={onCancel}
+          onOpen={onOpen}
+          hasAutomatic={hasAutomatic}
+          disabled={pending}
+        />
+      </TableCell>
+    </TableRow>
+  );
+});
 
 function SortableHead({
   column,

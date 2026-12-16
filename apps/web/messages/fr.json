@@ -11,7 +11,9 @@
     "add": "Ajouter",
     "somethingWrong": "Une erreur s'est produite.",
     "comingSoon": "Bientôt disponible",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "validation": {
     "required": "Ce champ est requis.",
@@ -61,7 +63,7 @@
   },
   "auth": {
     "signIn": {
-      "subtitle": "Mnadhem — Tableau de bord opérationnel",
+      "subtitle": "Tableau de bord opérationnel",
       "cardTitle": "Connectez-vous à votre compte",
       "email": "E-mail",
       "password": "Mot de passe",
@@ -69,7 +71,8 @@
       "noAccount": "Pas de compte ?",
       "createOne": "Créer un compte",
       "errorInvalid": "E-mail ou mot de passe invalide.",
-      "errorGeneric": "Une erreur s'est produite. Veuillez réessayer."
+      "errorGeneric": "Une erreur s'est produite. Veuillez réessayer.",
+      "submitting": "Connexion…"
     },
     "signUp": {
       "subtitle": "Créez votre compte Mnadhem",
@@ -82,7 +85,8 @@
       "haveAccount": "Vous avez déjà un compte ?",
       "signInLink": "Se connecter",
       "errorMissingFields": "Veuillez remplir tous les champs.",
-      "errorEmailTaken": "Un compte avec cet e-mail existe déjà."
+      "errorEmailTaken": "Un compte avec cet e-mail existe déjà.",
+      "submitting": "Création du compte…"
     }
   },
   "onboarding": {
@@ -121,7 +125,8 @@
     "officeSlugPlaceholder": "mon-centre",
     "createOfficeTitle": "Créez votre centre",
     "createOfficeDesc": "Ensuite, vous ajouterez la boutique de votre premier client.",
-    "createOffice": "Créer le centre"
+    "createOffice": "Créer le centre",
+    "creating": "Création…"
   },
   "dashboard": {
     "title": "Tableau de bord",

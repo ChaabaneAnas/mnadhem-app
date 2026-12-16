@@ -30,3 +30,16 @@ export function Logo({ className, ...props }: React.SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** Logo and name, centred above the sign-in, sign-up and onboarding cards. */
+export function BrandHeading({ subtitle }: { subtitle: string }) {
+  return (
+    <div className="mb-8 flex flex-col items-center text-center">
+      <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
+        <Logo className="size-7" aria-hidden />
+        Mnadhem
+      </h1>
+      <p className="mt-2 text-sm text-pretty text-muted-foreground">{subtitle}</p>
+    </div>
+  );
+}

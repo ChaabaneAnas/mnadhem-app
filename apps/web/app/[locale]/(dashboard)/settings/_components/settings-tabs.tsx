@@ -38,12 +38,15 @@ function useGroups({ office, manager }: Access) {
  */
 export function SettingsLinks({ variant, ...access }: Access & { variant: 'menu' | 'list' }) {
   const t = useTranslations('settings.tabs');
+  const tNav = useTranslations('nav');
   const pathname = usePathname();
   const groups = useGroups(access);
 
   if (variant === 'list') {
     return (
       <nav aria-label={t('label')} className="space-y-6 p-4 sm:p-6">
+        {/* The top bar shows the title; this gives the page its heading for screen readers. */}
+        <h1 className="sr-only">{tNav('settings')}</h1>
         {groups.map((group) => (
           <section key={group.label}>
             <h2 className="mb-2 px-1 text-xs font-semibold text-muted-foreground">{group.label}</h2>

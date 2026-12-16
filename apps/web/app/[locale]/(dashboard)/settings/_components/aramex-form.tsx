@@ -9,6 +9,7 @@ import { AlertTriangle, ChevronDown, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useErrorMessage } from '@/lib/api-error';
 import {
@@ -332,8 +333,7 @@ function SecretField({
             {optional && <span className="font-normal text-muted-foreground"> ({t('optional')})</span>}
           </FormLabel>
           <FormControl>
-            <Input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               placeholder={stored ? t('secretKept') : undefined}
               className="font-mono text-sm"

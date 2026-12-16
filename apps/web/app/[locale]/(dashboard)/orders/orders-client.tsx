@@ -155,14 +155,15 @@ export function OrdersClient({
     [orders, selectedIds],
   );
 
-  function toggle(id: string) {
+  // Stable, so the memoised rows re-render only when their own selection changes.
+  const toggle = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, []);
 
   /** Scoped to the rows on screen, so it never selects rows the merchant can't see. */
   function toggleAll() {

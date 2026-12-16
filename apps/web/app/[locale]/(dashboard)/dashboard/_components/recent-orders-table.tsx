@@ -53,7 +53,7 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
   const rows = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
   return (
-      <div className="rounded-lg border border-border bg-card">
+      <div className="@container rounded-lg border border-border bg-card">
           <div className="flex flex-col gap-2 px-4 py-3 border-b border-border sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-sm font-semibold text-foreground">
                   {t('recentOrders')}
@@ -84,7 +84,7 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
           ) : (
               <>
                   {/* Compact list rows (phone) */}
-                  <div className="divide-y divide-border sm:hidden">
+                  <div className="divide-y divide-border @2xl:hidden">
                       {rows.map((o) => (
                           <button
                               key={o.id}
@@ -120,7 +120,7 @@ export function RecentOrdersTable({ orders }: { orders: Order[] }) {
                   </div>
 
                   {/* Table (tablet/desktop) */}
-                  <div className="hidden sm:block">
+                  <div className="hidden @2xl:block">
                       <Table>
                           <TableHeader>
                               <TableRow>

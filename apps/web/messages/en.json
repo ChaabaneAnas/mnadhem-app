@@ -11,7 +11,9 @@
     "add": "Add",
     "somethingWrong": "Something went wrong.",
     "comingSoon": "Coming soon",
-    "retry": "Try again"
+    "retry": "Try again",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "validation": {
     "required": "This field is required.",
@@ -61,7 +63,7 @@
   },
   "auth": {
     "signIn": {
-      "subtitle": "Mnadhem — Operational Dashboard",
+      "subtitle": "Operational Dashboard",
       "cardTitle": "Sign in to your account",
       "email": "Email",
       "password": "Password",
@@ -69,7 +71,8 @@
       "noAccount": "No account?",
       "createOne": "Create one",
       "errorInvalid": "Invalid email or password.",
-      "errorGeneric": "An error occurred. Please try again."
+      "errorGeneric": "An error occurred. Please try again.",
+      "submitting": "Signing in…"
     },
     "signUp": {
       "subtitle": "Create your Mnadhem account",
@@ -82,7 +85,8 @@
       "haveAccount": "Already have an account?",
       "signInLink": "Sign in",
       "errorMissingFields": "Please fill in all fields.",
-      "errorEmailTaken": "An account with that email already exists."
+      "errorEmailTaken": "An account with that email already exists.",
+      "submitting": "Creating account…"
     }
   },
   "onboarding": {
@@ -121,7 +125,8 @@
     "officeSlugPlaceholder": "my-office",
     "createOfficeTitle": "Create your office",
     "createOfficeDesc": "Next, you will add your first client store.",
-    "createOffice": "Create office"
+    "createOffice": "Create office",
+    "creating": "Creating…"
   },
   "dashboard": {
     "title": "Dashboard",

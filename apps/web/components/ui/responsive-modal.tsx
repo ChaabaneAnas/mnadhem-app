@@ -22,6 +22,22 @@ import {
 } from "@/components/ui/drawer"
 
 /**
+ * These dialogs are closed by unmounting them, and Radix's own focus return
+ * then lands on <body>. Put focus back on whatever opened them, a frame later,
+ * once the rest of the page is no longer aria-hidden.
+ */
+function useReturnFocus() {
+  React.useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    return () => {
+      requestAnimationFrame(() => {
+        if (opener?.isConnected && document.activeElement === document.body) opener.focus()
+      })
+    }
+  }, [])
+}
+
+/**
  * Centered popup on desktop, bottom drawer on mobile (<768px).
  * The wrapper owns the header (title + close) and a scrollable body.
  */
@@ -39,6 +55,7 @@ function ResponsiveModal({
 }) {
   const tc = useTranslations("common")
   const isMobile = useIsMobile()
+  useReturnFocus()
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose()
   }
@@ -119,9 +136,29 @@ function ResponsiveSheet({
   children: React.ReactNode
 }) {
   const isMobile = useIsMobile()
+  useReturnFocus()
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose()
   }
+
+  // The body mounts one frame after the panel. Rendering a large form in the
+  // same task as the panel blocked the main thread for ~250ms, and the slide-in
+  // was spent before it could paint. The empty panel starts the slide cheaply,
+  // and the browser keeps it running while the form renders.
+  const [ready, setReady] = React.useState(false)
+  const content = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  // Radix would have focused the first control on open; it did not exist yet.
+  React.useEffect(() => {
+    if (ready && !isMobile) {
+      content.current
+        ?.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')
+        ?.focus()
+    }
+  }, [ready, isMobile])
 
   if (isMobile) {
     return (
@@ -137,15 +174,17 @@ function ResponsiveSheet({
   return (
     <Sheet open onOpenChange={handleOpenChange}>
       <SheetContent
+        ref={content}
         side={side}
         showCloseButton={false}
+        onOpenAutoFocus={(e) => e.preventDefault()}
         className={cn(
           "w-full sm:max-w-lg bg-card border-border flex h-full flex-col gap-0 p-0",
           className
         )}
       >
         <SheetTitle className="sr-only">{title}</SheetTitle>
-        {children}
+        {ready && children}
       </SheetContent>
     </Sheet>
   )

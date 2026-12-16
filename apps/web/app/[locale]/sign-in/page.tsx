@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { BrandHeading } from '@/components/logo';
 import { SignInForm } from './sign-in-form';
 
 export async function generateMetadata() {
@@ -19,15 +20,7 @@ export default async function SignInPage({
   return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
           <div className="w-full max-w-sm">
-              {/* Logo / Brand */}
-              <div className="mb-8 text-center">
-                  <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                      Mnadhem
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                      {t('subtitle')}
-                  </p>
-              </div>
+              <BrandHeading subtitle={t('subtitle')} />
 
               {/* Card */}
               <div className="bg-card border border-border rounded-lg p-8">
@@ -42,7 +35,7 @@ export default async function SignInPage({
                   {t('noAccount')}{' '}
                   <Link
                       href={callbackUrl ? { pathname: '/sign-up', query: { callbackUrl } } : '/sign-up'}
-                      className="text-muted-foreground hover:underline"
+                      className="rounded-sm font-medium text-foreground underline decoration-input underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   >
                       {t('createOne')}
                   </Link>
