@@ -31,17 +31,6 @@ export interface AramexAccountView {
   productType: string;
   codCurrency: string;
 
-  shipperCompany: string | null;
-  shipperContactName: string | null;
-  shipperPhone: string | null;
-  shipperCellPhone: string | null;
-  shipperEmail: string | null;
-  shipperLine1: string | null;
-  shipperCity: string | null;
-  shipperStateCode: string | null;
-  shipperPostCode: string | null;
-  shipperCountryCode: string | null;
-
   hasWebhookSecret: boolean;
   webhookPath: string;
 
@@ -80,7 +69,7 @@ export async function saveAramexAccount(
     method: 'PUT',
     body: JSON.stringify(data),
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return result;
 }
 
@@ -89,7 +78,7 @@ export async function testAramexAccount(): Promise<AramexAccountView> {
   const result = await apiRequest<AramexAccountView>('/couriers/aramex/test', {
     method: 'POST',
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return result;
 }
 
@@ -120,7 +109,7 @@ export async function saveColissimoAccount(data: {
     method: 'PUT',
     body: JSON.stringify(data),
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return result;
 }
 
@@ -129,7 +118,7 @@ export async function testColissimoAccount(): Promise<ColissimoAccountView> {
   const result = await apiRequest<ColissimoAccountView>('/couriers/colissimo/test', {
     method: 'POST',
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return result;
 }
 
@@ -144,7 +133,7 @@ export async function createManualCarrier(data: {
   trackingUrlTemplate: string;
 }): Promise<void> {
   await apiRequest('/couriers/manual', { method: 'POST', body: JSON.stringify(data) });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 export async function updateManualCarrier(
@@ -152,7 +141,7 @@ export async function updateManualCarrier(
   data: { name: string; trackingUrlTemplate: string; enabled: boolean },
 ): Promise<void> {
   await apiRequest(`/couriers/manual/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 // ── Store details ───────────────────────────────────────────────────────────
@@ -171,7 +160,7 @@ export async function getStore(): Promise<{ name: string; slug: string; kind: 'M
 export async function updateStore(data: { name?: string; slug?: string }): Promise<void> {
   await apiRequest('/workspace', { method: 'PATCH', body: JSON.stringify(data) });
   await refreshSessionNames();
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 /** Re-reads the names the sidebar shows, after a rename. */
@@ -180,6 +169,36 @@ async function refreshSessionNames() {
   const workspaceId = session?.user?.activeWorkspaceId;
   if (workspaceId)
     await unstable_update({ scope: { workspaceId, storeId: session.user.activeStoreId } } as never);
+}
+
+// ── Pickup address ──────────────────────────────────────────────────────────
+
+/** Where couriers collect parcels. Aramex sends it as the Shipper on every label. */
+export interface PickupAddress {
+  pickupCompany: string | null;
+  pickupContactName: string | null;
+  pickupPhone: string | null;
+  pickupCellPhone: string | null;
+  pickupEmail: string | null;
+  pickupLine1: string | null;
+  pickupCity: string | null;
+  pickupStateCode: string | null;
+  pickupPostCode: string | null;
+  pickupCountryCode: string | null;
+}
+
+export async function getPickup(): Promise<PickupAddress> {
+  return apiRequest<PickupAddress>('/workspace/pickup');
+}
+
+/** A blank field is saved as empty. */
+export async function savePickup(data: Partial<Record<keyof PickupAddress, string>>): Promise<PickupAddress> {
+  const result = await apiRequest<PickupAddress>('/workspace/pickup', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+  revalidatePath('/settings', 'layout');
+  return result;
 }
 
 // ── Office stores ───────────────────────────────────────────────────────────

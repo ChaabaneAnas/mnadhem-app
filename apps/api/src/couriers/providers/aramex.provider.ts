@@ -5,6 +5,7 @@ import type {
   AramexCredentials,
   AwbRequest,
   AwbResult,
+  PickupAddress,
   PickupResult,
 } from '../carrier.types';
 
@@ -169,15 +170,15 @@ export class AramexProvider {
    * act on.
    */
   /** `brand`: an office's client store, shown as the shipper company (spec 8, to verify with Aramex). */
-  private shipper(account: CourierAccount, brand: string | null = null): Record<string, unknown> {
+  private shipper(account: CourierAccount, pickup: PickupAddress, brand: string | null = null): Record<string, unknown> {
     const missing = (
       [
-        ['shipperCompany', account.shipperCompany],
-        ['shipperContactName', account.shipperContactName],
-        ['shipperPhone', account.shipperPhone],
-        ['shipperEmail', account.shipperEmail],
-        ['shipperLine1', account.shipperLine1],
-        ['shipperCity', account.shipperCity],
+        ['pickupCompany', pickup.pickupCompany],
+        ['pickupContactName', pickup.pickupContactName],
+        ['pickupPhone', pickup.pickupPhone],
+        ['pickupEmail', pickup.pickupEmail],
+        ['pickupLine1', pickup.pickupLine1],
+        ['pickupCity', pickup.pickupCity],
       ] as const
     ).filter(([, v]) => !v?.trim());
 
@@ -186,7 +187,7 @@ export class AramexProvider {
         code: 'ARAMEX_SHIPPER_INCOMPLETE',
         message:
           'Your pickup address and contact details are incomplete. Fill them in under ' +
-          'Settings before generating labels.',
+          'Settings → Pickup address before generating labels.',
       });
     }
 
@@ -194,8 +195,8 @@ export class AramexProvider {
       Reference1: '',
       Reference2: '',
       AccountNumber: account.accountNumber,
-      PartyAddress: this.shipperAddress(account),
-      Contact: { ...this.shipperContact(account), ...(brand && { CompanyName: brand }) },
+      PartyAddress: this.shipperAddress(account, pickup),
+      Contact: { ...this.shipperContact(pickup), ...(brand && { CompanyName: brand }) },
     };
   }
 
@@ -228,30 +229,30 @@ export class AramexProvider {
     };
   }
 
-  private shipperAddress(account: CourierAccount): Record<string, unknown> {
+  private shipperAddress(account: CourierAccount, pickup: PickupAddress): Record<string, unknown> {
     return this.address({
-      line1: account.shipperLine1 ?? '',
-      city: account.shipperCity ?? '',
-      stateOrProvinceCode: account.shipperStateCode,
-      postCode: account.shipperPostCode,
-      countryCode: account.shipperCountryCode || account.accountCountryCode || '',
+      line1: pickup.pickupLine1 ?? '',
+      city: pickup.pickupCity ?? '',
+      stateOrProvinceCode: pickup.pickupStateCode,
+      postCode: pickup.pickupPostCode,
+      countryCode: pickup.pickupCountryCode || account.accountCountryCode || '',
     });
   }
 
-  private shipperContact(account: CourierAccount): Record<string, unknown> {
+  private shipperContact(pickup: PickupAddress): Record<string, unknown> {
     return {
       Department: '',
-      PersonName: account.shipperContactName,
+      PersonName: pickup.pickupContactName,
       Title: '',
-      CompanyName: account.shipperCompany,
-      PhoneNumber1: account.shipperPhone,
+      CompanyName: pickup.pickupCompany,
+      PhoneNumber1: pickup.pickupPhone,
       PhoneNumber1Ext: '',
       PhoneNumber2: '',
       PhoneNumber2Ext: '',
       FaxNumber: '',
       // Required for pickup creation specifically (manual, Fig.29).
-      CellPhone: account.shipperCellPhone || account.shipperPhone,
-      EmailAddress: account.shipperEmail,
+      CellPhone: pickup.pickupCellPhone || pickup.pickupPhone,
+      EmailAddress: pickup.pickupEmail,
       Type: '',
     };
   }
@@ -261,7 +262,7 @@ export class AramexProvider {
    * on shipment creation (REQ24), so the merchant's own address is used — they
    * are who Aramex would contact about the parcel anyway.
    */
-  private consignee(request: AwbRequest, account: CourierAccount): Record<string, unknown> {
+  private consignee(request: AwbRequest, account: CourierAccount, pickup: PickupAddress): Record<string, unknown> {
     return {
       Reference1: request.reference,
       Reference2: '',
@@ -270,7 +271,7 @@ export class AramexProvider {
         line1: request.address || request.commune || request.wilaya,
         line2: request.commune,
         city: request.wilaya,
-        countryCode: account.shipperCountryCode || account.accountCountryCode || '',
+        countryCode: pickup.pickupCountryCode || account.accountCountryCode || '',
       }),
       Contact: {
         Department: '',
@@ -284,7 +285,7 @@ export class AramexProvider {
         PhoneNumber2Ext: '',
         FaxNumber: '',
         CellPhone: request.customerPhone,
-        EmailAddress: account.shipperEmail,
+        EmailAddress: pickup.pickupEmail,
         Type: '',
       },
     };
@@ -322,14 +323,14 @@ export class AramexProvider {
   }
 
   async generateAwb(request: AwbRequest, creds: AramexCredentials): Promise<AwbResult> {
-    const { account } = creds;
+    const { account, pickup } = creds;
 
     const shipment: Record<string, unknown> = {
       Reference1: request.reference,
       Reference2: '',
       Reference3: '',
-      Shipper: this.shipper(account, request.brand),
-      Consignee: this.consignee(request, account),
+      Shipper: this.shipper(account, pickup, request.brand),
+      Consignee: this.consignee(request, account, pickup),
       ThirdParty: null,
       ShippingDateTime: this.date(new Date()),
       DueDate: this.date(new Date()),
@@ -338,7 +339,7 @@ export class AramexProvider {
       OperationsInstructions: '',
       // Aramex's own misspelling — see the file header.
       AccountingInstrcutions: '',
-      Details: this.shipmentDetails(request, account),
+      Details: this.shipmentDetails(request, account, pickup),
       Attachments: [],
       ForeignHAWB: request.reference,
       // Aramex's own encoded trailing space — see the file header.
@@ -390,6 +391,7 @@ export class AramexProvider {
   private shipmentDetails(
     request: AwbRequest,
     account: CourierAccount,
+    pickup: PickupAddress,
   ): Record<string, unknown> {
     const pieces = request.items.reduce((sum, item) => sum + item.quantity, 0) || 1;
     const hasCod = request.codAmount > 0;
@@ -403,7 +405,7 @@ export class AramexProvider {
       DescriptionOfGoods:
         request.items.map((i) => `${i.quantity}x ${i.name}`).join(', ').slice(0, 100) ||
         'Goods',
-      GoodsOriginCountry: account.shipperCountryCode || account.accountCountryCode,
+      GoodsOriginCountry: pickup.pickupCountryCode || account.accountCountryCode,
       NumberOfPieces: pieces,
       ProductGroup: account.productGroup,
       ProductType: account.productType,
@@ -446,7 +448,7 @@ export class AramexProvider {
    * are required, so the error codes are followed rather than the table.
    */
   async requestPickup(awbNumbers: string[], creds: AramexCredentials): Promise<PickupResult> {
-    const { account } = creds;
+    const { account, pickup } = creds;
 
     // Aramex rejects a pickup dated in the past (ERR17) or more than a week out
     // (ERR18). Today, with a window that has not already closed.
@@ -463,9 +465,9 @@ export class AramexProvider {
         ClientInfo: this.clientInfo(creds),
         Transaction: this.transaction(`pickup-${Date.now()}`),
         Pickup: {
-          PickupAddress: this.shipperAddress(account),
-          PickupContact: this.shipperContact(account),
-          PickupLocation: account.shipperLine1,
+          PickupAddress: this.shipperAddress(account, pickup),
+          PickupContact: this.shipperContact(pickup),
+          PickupLocation: pickup.pickupLine1,
           PickupDate: this.date(ready),
           ReadyTime: this.date(ready),
           LastPickupTime: this.date(last),

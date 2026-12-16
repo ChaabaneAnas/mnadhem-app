@@ -9,7 +9,7 @@ colors:
   paper: "oklch(1 0 0)"
   slate-wash: "oklch(0.968 0.007 247.896)"
   slate-line: "oklch(0.929 0.013 255.508)"
-  field-line: "oklch(0.62 0.03 257)"
+  field-line: "oklch(0.72 0.03 257)"
   signal-green: "oklch(0.723 0.150 149.579)"
   rail-hover: "oklch(0.279 0.041 260.031)"
   alert-red: "oklch(0.577 0.245 27.325)"
@@ -101,7 +101,7 @@ Cool slate neutrals with one near-black green.
 - **Paper** (`--card`): cards, tables, menus.
 - **Slate Wash** (`--muted`): table headers, tab tracks, selected rows.
 - **Slate Line** (`--border`): card borders and dividers. Decorative, so it stays light.
-- **Field Line** (`--input`): outlines of fields, dropdowns and checkboxes. At least 3:1 on white, because the outline is what shows where to type or tick.
+- **Field Line** (`--input`): outlines of fields and dropdowns, a step darker than card borders (about 2.6:1 on white) so fields read as fields without heavy outlines. Every field also has a visible label; focus turns the outline Slate Gray. Checkboxes use the darker Slate Gray outline because they are small.
 - **Signal Green** (`--chart-4`, `--sidebar-ring`): the logo accent, the current page's icon and focus rings on the dark rail. Used only on the rail.
 
 ### Problem text
@@ -140,7 +140,7 @@ Each order status is a pale fill, a matching border and dark text, defined once 
 
 ## Layout
 
-- A navigation rail sits at the reading start, and moves to the right in Arabic. A 48px top bar holds the rail toggle and language switcher.
+- A navigation rail sits at the reading start, and moves to the right in Arabic. A 48px top bar holds the rail toggle, where you are (store / section / page) and "Find an order" (Ctrl K). On phones a bottom tab bar replaces the toggle: Dashboard, Orders, a Forest Ink "+" for a new order, Inventory, and More, which opens the rail.
 - Page padding is 16px, then 24px from 640px wide and 32px from 1024px.
 - Dashboard cards go from one to two to four columns at those widths, with 16px gaps.
 - Below 640px, the orders table is replaced by a card list.
@@ -173,6 +173,13 @@ The shared `Table` supplies a Slate Wash header with uppercase labels, 1px row d
 
 ### Navigation
 White-on-slate links with a 16px outline icon. The current page gets a lighter slate fill and medium weight.
+
+The top of the rail names the store being worked in: a 36px initials square, the store name at 15px semibold and, for an office, the office name and store count below. When there is more than one store the whole header is the switcher, with an up-down arrow; a single-store merchant gets the same header without the arrow. Items carry a count of waiting work in plain words ("11 to do", "6 low" in amber, "11 unpaid"), hidden at zero. The foot of the rail is the person signed in: initials, name and role; its menu holds Your account, language and Sign out. A small Mnadhem signature sits under it. Sign out is never a rail item, and the rail has no New order button: that stays in the Orders header.
+
+Settings has its own menu, one page per topic: Store, Carriers, Pickup address, then Stores (offices) and Team (managers). From 1024px it is a 208px column beside the page, with the current page on a Slate Wash fill. Below that it becomes a row of tabs that scrolls sideways.
+
+### Carrier picker
+Carriers are added from one searchable dialog. "Connect" lists the carriers with an integration and what each one needs. "Add" lists the companies run by hand, which are added in one click. "Other company" is last. Each carrier has a 32px initials square in place of a logo, and a carrier already added shows "Added". Connecting opens a side panel with only the credentials the carrier issues, the store's pickup address as a summary that links to its page, a collapsed "Advanced" section, and one "Connect and test" button that shows the carrier's verdict in the panel.
 
 ### Filter tabs
 A Slate Wash track holding one tab per order status, each with its count. The active tab is a white tile. The track scrolls sideways on narrow screens.

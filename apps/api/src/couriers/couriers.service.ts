@@ -43,16 +43,6 @@ export interface AramexAccountView {
   productType: string;
   codCurrency: string;
 
-  shipperCompany: string | null;
-  shipperContactName: string | null;
-  shipperPhone: string | null;
-  shipperCellPhone: string | null;
-  shipperEmail: string | null;
-  shipperLine1: string | null;
-  shipperCity: string | null;
-  shipperStateCode: string | null;
-  shipperPostCode: string | null;
-  shipperCountryCode: string | null;
 
   hasWebhookSecret: boolean;
   /** Paste target for Aramex's portal. */
@@ -168,16 +158,6 @@ export class CouriersService {
         productGroup: 'EXP',
         productType: 'PPX',
         codCurrency: 'USD',
-        shipperCompany: null,
-        shipperContactName: null,
-        shipperPhone: null,
-        shipperCellPhone: null,
-        shipperEmail: null,
-        shipperLine1: null,
-        shipperCity: null,
-        shipperStateCode: null,
-        shipperPostCode: null,
-        shipperCountryCode: null,
         hasWebhookSecret: false,
         webhookPath,
         lastTestedAt: null,
@@ -200,16 +180,6 @@ export class CouriersService {
       productGroup: account.productGroup,
       productType: account.productType,
       codCurrency: account.codCurrency,
-      shipperCompany: account.shipperCompany,
-      shipperContactName: account.shipperContactName,
-      shipperPhone: account.shipperPhone,
-      shipperCellPhone: account.shipperCellPhone,
-      shipperEmail: account.shipperEmail,
-      shipperLine1: account.shipperLine1,
-      shipperCity: account.shipperCity,
-      shipperStateCode: account.shipperStateCode,
-      shipperPostCode: account.shipperPostCode,
-      shipperCountryCode: account.shipperCountryCode,
       hasWebhookSecret: account.webhookSecretCipher !== null,
       webhookPath,
       lastTestedAt: account.lastTestedAt,
@@ -249,16 +219,6 @@ export class CouriersService {
         'productGroup',
         'productType',
         'codCurrency',
-        'shipperCompany',
-        'shipperContactName',
-        'shipperPhone',
-        'shipperCellPhone',
-        'shipperEmail',
-        'shipperLine1',
-        'shipperCity',
-        'shipperStateCode',
-        'shipperPostCode',
-        'shipperCountryCode',
       ]),
       ...(dto.password !== undefined && { passwordCipher: this.cipher.encrypt(dto.password) }),
       ...(dto.accountPin !== undefined && {

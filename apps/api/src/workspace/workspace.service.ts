@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { OrderStatus, Prisma, WorkspaceKind } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RequestScope } from '../common/scope';
-import type { CreateStoreDto, UpdateStoreDto, UpdateWorkspaceDto } from './dto/workspace.dto';
+import { PICKUP_SELECT } from '../couriers/carrier.types';
+import type { CreateStoreDto, UpdatePickupDto, UpdateStoreDto, UpdateWorkspaceDto } from './dto/workspace.dto';
 
 const STORE_SELECT = { id: true, name: true, slug: true, storeType: true, archivedAt: true, createdAt: true } as const;
 /** An order in one of these is finished: nothing left for the office to do or collect. */
@@ -47,6 +48,15 @@ export class WorkspaceService {
         });
       }),
     );
+  }
+
+  /** Where couriers collect parcels; one address for the whole workspace. */
+  getPickup(scope: RequestScope) {
+    return this.prisma.workspace.findUniqueOrThrow({ where: { id: scope.workspaceId }, select: PICKUP_SELECT });
+  }
+
+  savePickup(scope: RequestScope, dto: UpdatePickupDto) {
+    return this.prisma.workspace.update({ where: { id: scope.workspaceId }, data: dto, select: PICKUP_SELECT });
   }
 
   /** Every store of the workspace, archived ones included (Settings shows them apart). */

@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { prisma } from '@mnadhem/database';
-import { auth } from '@/auth';
-import { SettingsTabs } from './_components/settings-tabs';
+import { SettingsBack, SettingsLinks } from './_components/settings-tabs';
+import { settingsAccess } from './_components/settings-access';
 
 // The pages are client components, which cannot export metadata.
 export async function generateMetadata() {
@@ -9,23 +8,16 @@ export async function generateMetadata() {
   return { title: t('settings') };
 }
 
-/** Tabs by URL (spec 8): Stores only for an office, Team only for OWNER/ADMIN. */
+/** Desktop: a grouped side menu. Below `lg`: /settings is the list, and each section links back to it. */
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  const user = session?.user;
-  const member = user?.activeWorkspaceId
-    ? await prisma.workspaceMember.findUnique({
-        where: { workspaceId_userId: { workspaceId: user.activeWorkspaceId, userId: user.id } },
-        select: { role: true },
-      })
-    : null;
-  const manager = member?.role === 'OWNER' || member?.role === 'ADMIN';
-  const office = user?.activeWorkspaceKind === 'FULFILLMENT';
-
+  const access = await settingsAccess();
   return (
-    <>
-      <SettingsTabs office={office} manager={manager} />
-      {children}
-    </>
+    <div className="lg:flex lg:min-h-full">
+      <SettingsLinks variant="menu" {...access} />
+      <div className="min-w-0 flex-1">
+        <SettingsBack />
+        {children}
+      </div>
+    </div>
   );
 }

@@ -25,8 +25,7 @@ import { IsBoolean, IsOptional, IsString, Length, MinLength } from 'class-valida
  * Blank therefore means "not supplied", not "set to empty". `pick()` in
  * `couriers.service.ts` skips `undefined`, so the stored value is left alone —
  * the same contract the secrets already use. Applied only to the coded fields,
- * where `''` could never be valid anyway; the free-text shipper fields keep
- * accepting `''` so they can still be cleared.
+ * where `''` could never be valid anyway.
  */
 const BlankAsUnset = (): PropertyDecorator =>
   Transform(({ value }: { value: unknown }) =>
@@ -100,23 +99,6 @@ export class UpdateAramexAccountDto {
   @IsString()
   @Length(3, 3, { message: 'ARAMEX_CURRENCY_INVALID' })
   codCurrency?: string;
-
-  // --- Shipper / pickup identity ---
-  @IsOptional() @IsString() shipperCompany?: string;
-  @IsOptional() @IsString() shipperContactName?: string;
-  @IsOptional() @IsString() shipperPhone?: string;
-  @IsOptional() @IsString() shipperCellPhone?: string;
-  @IsOptional() @IsString() shipperEmail?: string;
-  @IsOptional() @IsString() shipperLine1?: string;
-  @IsOptional() @IsString() shipperCity?: string;
-  @IsOptional() @IsString() shipperStateCode?: string;
-  @IsOptional() @IsString() shipperPostCode?: string;
-
-  @IsOptional()
-  @BlankAsUnset()
-  @IsString()
-  @Length(2, 2, { message: 'ARAMEX_COUNTRY_INVALID' })
-  shipperCountryCode?: string;
 
   /** Inbound webhook shared secret, separate from the outbound credentials. */
   @IsOptional()

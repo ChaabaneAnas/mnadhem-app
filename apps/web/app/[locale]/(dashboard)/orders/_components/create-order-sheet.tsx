@@ -54,6 +54,9 @@ const WILAYAS = [
     'Zaghouan'
 ];
 
+/** Products listed before anything is typed. */
+const STARTER_COUNT = 8;
+
 function generateRef() {
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -189,18 +192,17 @@ export function CreateOrderSheet({
     const storeOf = (variantId: string) => variants.find((v) => v.id === variantId)?.storeId;
     const orderStore = lineItems[0] ? storeOf(lineItems[0].variantId) : undefined;
 
-    const filteredVariants =
-        search.trim().length > 0
-            ? variants.filter((v) => {
-                  const q = search.toLowerCase();
-                  if (orderStore && v.storeId !== orderStore) return false;
-                  return (
-                      v.productName.toLowerCase().includes(q) ||
-                      v.name.toLowerCase().includes(q) ||
-                      (v.sku?.toLowerCase().includes(q) ?? false)
-                  );
-              })
-            : [];
+    const offered = orderStore ? variants.filter((v) => v.storeId === orderStore) : variants;
+    const query = search.trim().toLowerCase();
+    // Empty box: a starter list, best-stocked first, so a common order needs no typing.
+    const filteredVariants = query
+        ? offered.filter(
+              (v) =>
+                  v.productName.toLowerCase().includes(query) ||
+                  v.name.toLowerCase().includes(query) ||
+                  (v.sku?.toLowerCase().includes(query) ?? false)
+          )
+        : [...offered].sort((a, b) => b.stockAvailable - a.stockAvailable).slice(0, STARTER_COUNT);
 
     async function onSubmit(values: OrderFormValues) {
         setSubmitError(null);
@@ -398,12 +400,38 @@ export function CreateOrderSheet({
                                     setShowPicker(true);
                                 }}
                                 onFocus={() => setShowPicker(true)}
+                                onBlur={() => setShowPicker(false)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape' && showPicker) {
+                                        // Closes the list, not the whole sheet.
+                                        e.stopPropagation();
+                                        setShowPicker(false);
+                                    }
+                                }}
+                                role="combobox"
+                                aria-expanded={showPicker}
+                                aria-controls="variant-picker"
                                 className="ps-8 pe-3"
                                 placeholder={t('searchProducts')}
                                 aria-label={t('searchProducts')}
                             />
-                            {showPicker && filteredVariants.length > 0 && (
-                                <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto">
+                            {showPicker && offered.length > 0 && (
+                                <div
+                                    id="variant-picker"
+                                    // Keeps focus in the box, so a click on an option lands before the blur closes the list.
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-72 overflow-y-auto"
+                                >
+                                    {!query && (
+                                        <p className="sticky top-0 z-10 bg-card px-3 pt-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground border-b border-border">
+                                            {t('pickerStarter')}
+                                        </p>
+                                    )}
+                                    {query && filteredVariants.length === 0 && (
+                                        <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                                            {t('pickerNoMatch', { query: search.trim() })}
+                                        </p>
+                                    )}
                                     {filteredVariants.map((v) => (
                                         <Button
                                             key={v.id}
@@ -439,6 +467,11 @@ export function CreateOrderSheet({
                                             </div>
                                         </Button>
                                     ))}
+                                    {!query && offered.length > filteredVariants.length && (
+                                        <p className="px-3 py-2 text-center text-[11px] text-muted-foreground border-t border-border">
+                                            {t('pickerMore', { count: offered.length })}
+                                        </p>
+                                    )}
                                 </div>
                             )}
                         </div>

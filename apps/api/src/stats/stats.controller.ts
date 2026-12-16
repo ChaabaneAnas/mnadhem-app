@@ -19,6 +19,12 @@ export class StatsController {
     return this.service.summary(scope.storeIds);
   }
 
+  /** Counts shown beside the navigation items. */
+  @Get('nav-counts')
+  navCounts(@Scope() scope: RequestScope) {
+    return this.service.navCounts(scope.storeIds);
+  }
+
   /** Daily order volume + COD value for the last `days` days (default 7). */
   @Get('timeseries')
   timeseries(@Scope() scope: RequestScope, @Query('days') days?: string) {

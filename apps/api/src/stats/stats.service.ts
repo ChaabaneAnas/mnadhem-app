@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { computeTenantMetrics, startOfDay } from './stats-metrics';
+import { OrderStatus, ShipmentStatus } from '@mnadhem/database';
+import { LOW_STOCK_THRESHOLD, computeTenantMetrics, startOfDay } from './stats-metrics';
 
 /** Formats a Date as a YYYY-MM-DD key in local time. */
 function dayKey(d: Date): string {
@@ -13,6 +14,21 @@ function dayKey(d: Date): string {
 @Injectable()
 export class StatsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** The three numbers the navigation shows: orders to prepare, low-stock variants, delivered parcels the carrier owes. */
+  async navCounts(storeIds: string[]) {
+    const tenantId = { in: storeIds };
+    const [toDo, lowStock, unpaid] = await Promise.all([
+      this.prisma.order.count({ where: { tenantId, deletedAt: null, status: OrderStatus.PENDING_FULFILLMENT } }),
+      this.prisma.variant.count({
+        where: { deletedAt: null, stockAvailable: { lte: LOW_STOCK_THRESHOLD }, product: { tenantId, deletedAt: null } },
+      }),
+      this.prisma.shipment.count({
+        where: { status: ShipmentStatus.DELIVERED, remittedAt: null, order: { tenantId, deletedAt: null } },
+      }),
+    ]);
+    return { toDo, lowStock, unpaid };
+  }
 
   /** Current operational KPIs plus the day-over-day order trend. */
   summary(storeIds: string[]) {

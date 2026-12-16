@@ -1,22 +1,24 @@
+import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
-import { auth, signOut } from '@/auth';
+import { prisma } from '@mnadhem/database';
+import { auth } from '@/auth';
 import { redirect, Link } from '@/i18n/navigation';
 import { isRtl } from '@/i18n/routing';
-import { LogOut } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { SidebarNav } from './_components/sidebar-nav';
-import { LanguageSwitcher } from './_components/language-switcher';
+import { apiRequest } from '@/lib/api';
+import { SidebarNav, type NavCounts } from './_components/sidebar-nav';
 import { ScopeSwitcher } from './_components/scope-switcher';
+import { UserMenu } from './_components/user-menu';
+import { TopBar } from './_components/top-bar';
+import { TabBar } from './_components/tab-bar';
 import { reachableWorkspaces } from '@/lib/scopes';
-import { Button } from '@/components/ui/button';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
     SidebarInset,
-    SidebarProvider,
-    SidebarTrigger
+    SidebarProvider
 } from '@/components/ui/sidebar';
 
 export default async function DashboardLayout({
@@ -36,82 +38,73 @@ export default async function DashboardLayout({
     if (!user.activeWorkspaceId)
         redirect({ href: '/onboarding', locale });
 
-    // A solo merchant sees their store's name, as before; an office sees
-    // "Office · Store" or "Office · All stores".
+    // The sidebar header names the store being worked in; an office adds its
+    // own name and store count underneath.
     const office = user.activeWorkspaceKind === 'FULFILLMENT';
-    const tenantName = office
-        ? `${user.activeWorkspaceName} · ${user.activeStoreName ?? t('allStores')}`
-        : (user.activeStoreName ?? user.activeWorkspaceName ?? user.name ?? tc('storeFallback'));
     const workspaces = await reachableWorkspaces(user.id);
     const showSwitcher = office || workspaces.length > 1;
+    const scopeTitle = office
+        ? (user.activeStoreName ?? t('allStores'))
+        : (user.activeStoreName ?? user.activeWorkspaceName ?? user.name ?? tc('storeFallback'));
+    const storeCount = workspaces.find((ws) => ws.id === user.activeWorkspaceId)?.stores.length ?? 0;
+    const scopeSubtitle = office
+        ? // Isolated, so a Latin office name keeps its place in the Arabic line.
+          `\u2068${user.activeWorkspaceName}\u2069 · ${t('storeCount', { count: storeCount })}`
+        : undefined;
+
+    const [member, counts] = await Promise.all([
+        prisma.workspaceMember.findUnique({
+            where: { workspaceId_userId: { workspaceId: user.activeWorkspaceId!, userId: user.id } },
+            select: { role: true },
+        }),
+        // The counts are a hint; a failure must not take the whole app down with it.
+        apiRequest<NavCounts>('/stats/nav-counts').catch(() => null),
+    ]);
 
     return (
         <SidebarProvider>
             <Sidebar side={isRtl(locale) ? 'right' : 'left'}>
-                {/* Brand + store name */}
-                <SidebarHeader className="px-2 py-5 border-b border-sidebar-border">
-                    {/* Logo and title link home; the name below may be a switcher, which cannot sit inside a link. */}
-                    <div className="flex gap-1 items-center">
-                        <Link href="/dashboard" aria-hidden tabIndex={-1}>
-                            <Logo className="h-16 w-16 shrink-0 text-slate-200 [--logo-accent:var(--chart-4)]" />
-                        </Link>
-                        <div className="flex min-w-0 flex-col items-start justify-end">
-                            <Link href="/dashboard">
-                                <span className="block text-2xl font-semibold tracking-tight">
-                                    Mna<span className="text-chart-4">dhem</span>
-                                </span>
-                            </Link>
-                            {showSwitcher ? (
-                                <ScopeSwitcher
-                                    workspaces={workspaces}
-                                    workspaceId={user.activeWorkspaceId!}
-                                    storeId={user.activeStoreId}
-                                    label={tenantName}
-                                />
-                            ) : (
-                                <span
-                                    className="mt-0.5 max-w-full text-xs text-sidebar-foreground/60 truncate"
-                                    title={tenantName}
-                                >
-                                    {tenantName}
-                                </span>
-                            )}
-                        </div>
-                    </div>
+                {/* The store being worked in; the switcher when there is more than one */}
+                <SidebarHeader className="p-0 gap-0 border-b border-sidebar-border">
+                    <ScopeSwitcher
+                        workspaces={workspaces}
+                        workspaceId={user.activeWorkspaceId!}
+                        storeId={user.activeStoreId}
+                        title={scopeTitle}
+                        subtitle={scopeSubtitle}
+                        interactive={showSwitcher}
+                    />
                 </SidebarHeader>
 
                 {/* Navigation */}
                 <SidebarContent className="px-3 py-4">
-                    <SidebarNav />
+                    <SidebarNav counts={counts} />
                 </SidebarContent>
 
-                {/* Sign out */}
-                <SidebarFooter className="px-3 py-4 border-t border-sidebar-border">
-                    <form
-                        action={async () => {
-                            'use server';
-                            await signOut({ redirectTo: '/sign-in' });
-                        }}
+                {/* You, with language and Sign out in your menu; the product signs off underneath */}
+                <SidebarFooter className="gap-1 border-t border-sidebar-border px-3 py-3">
+                    <UserMenu
+                        name={user.name ?? null}
+                        email={user.email ?? ''}
+                        role={member ? t(`role.${member.role}`) : null}
+                    />
+                    <Link
+                        href="/dashboard"
+                        className="flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-xs text-sidebar-foreground/50 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                     >
-                        <Button
-                            type="submit"
-                            variant="ghost"
-                            className="h-auto flex items-center justify-start gap-3 w-full px-3 py-2 rounded-md text-sm text-sidebar-foreground/60 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent transition-colors"
-                        >
-                            <LogOut size={16} strokeWidth={1.75} />
-                            {t('signOut')}
-                        </Button>
-                    </form>
+                        <Logo className="h-3.5 w-3.5 shrink-0 [--logo-accent:var(--chart-4)]" aria-hidden />
+                        Mnadhem
+                    </Link>
                 </SidebarFooter>
             </Sidebar>
 
             {/* Main content */}
             <SidebarInset>
-                <div className="flex items-center justify-between h-12 px-4 border-b border-border shrink-0">
-                    <SidebarTrigger className="hover:bg-muted hover:text-foreground" />
-                    <LanguageSwitcher />
-                </div>
-                <div className="flex-1 overflow-auto">{children}</div>
+                <Suspense fallback={<div className="h-12 shrink-0 border-b border-border" />}>
+                    <TopBar storeName={scopeTitle} office={office} />
+                </Suspense>
+                <div className="flex-1 overflow-auto max-md:pb-16">{children}</div>
+                <TabBar />
             </SidebarInset>
         </SidebarProvider>
     );

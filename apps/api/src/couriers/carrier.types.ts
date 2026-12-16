@@ -1,4 +1,26 @@
-import type { CourierAccount } from '@mnadhem/database';
+import type { CourierAccount, Prisma } from '@mnadhem/database';
+
+/** The workspace's pickup address: Aramex's Shipper on every shipment and pickup. */
+export const PICKUP_SELECT = {
+  pickupCompany: true,
+  pickupContactName: true,
+  pickupPhone: true,
+  pickupCellPhone: true,
+  pickupEmail: true,
+  pickupLine1: true,
+  pickupCity: true,
+  pickupStateCode: true,
+  pickupPostCode: true,
+  pickupCountryCode: true,
+} as const satisfies Prisma.WorkspaceSelect;
+
+export type PickupAddress = Prisma.WorkspaceGetPayload<{ select: typeof PICKUP_SELECT }>;
+
+/** An account loaded with its workspace's pickup address, as `credentialsFor` takes it. */
+export type AccountWithPickup = CourierAccount & { workspace: PickupAddress };
+
+/** The Prisma `include` that produces an `AccountWithPickup`. */
+export const WITH_PICKUP = { workspace: { select: PICKUP_SELECT } } as const;
 
 /**
  * The vocabulary the fulfillment actions speak, kept separate from each carrier's
@@ -50,6 +72,7 @@ export interface PickupResult {
 export interface AramexCredentials {
   kind: 'ARAMEX';
   account: CourierAccount;
+  pickup: PickupAddress;
   password: string;
   accountPin: string;
 }

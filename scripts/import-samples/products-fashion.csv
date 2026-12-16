@@ -1,0 +1,15 @@
+name,sku,variant_name,variant_sku,price,stock_physical
+Chemise lin,CHL,Blanc / M,CHL-BL-M,79.9,25
+Chemise lin,CHL,Blanc / L,CHL-BL-L,79.9,18
+Chemise lin,CHL,Bleu ciel / M,CHL-BC-M,79.9,12
+Chemise lin,CHL,Bleu ciel / XL,,84.5,6
+Jean slim homme,JNS,Bleu brut / 32,JNS-BB-32,119,30
+Jean slim homme,JNS,Bleu brut / 34,JNS-BB-34,119,22
+Jean slim homme,JNS,Noir / 32,JNS-NR-32,124,9
+Sandales cuir femme,SDL,Camel / 37,SDL-CA-37,95,8
+Sandales cuir femme,SDL,Camel / 38,SDL-CA-38,95,14
+Sandales cuir femme,SDL,Noir / 39,SDL-NR-39,95,0
+Foulard soie,FLS,Motif jasmin,FLS-JAS,59,40
+Foulard soie,FLS,Motif zellige,FLS-ZEL,59,35
+Ceinture tressée,CNT,Marron / 90,CNT-MR-90,45,16
+Ceinture tressée,CNT,Marron / 100,CNT-MR-100,45,11

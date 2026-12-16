@@ -4,7 +4,7 @@ import { Courier, OrderStatus, ShipmentStatus, type Prisma, WorkspaceKind } from
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourierRegistryService } from '../couriers/courier-registry.service';
-import type { AwbRequest, AwbResult, CarrierCredentials } from '../couriers/carrier.types';
+import { WITH_PICKUP, type AwbRequest, type AwbResult, type CarrierCredentials } from '../couriers/carrier.types';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 
 /**
@@ -389,7 +389,7 @@ export class OrderFulfillmentService {
         courierAccount: { courier: Courier.COLISSIMO },
         order: { deletedAt: null, status: { not: OrderStatus.CANCELLED }, ...(storeIds && { tenantId: { in: storeIds } }) },
       },
-      include: { courierAccount: true, order: { select: { tenantId: true } } },
+      include: { courierAccount: { include: WITH_PICKUP }, order: { select: { tenantId: true } } },
       orderBy: { awbGeneratedAt: 'asc' },
     });
 

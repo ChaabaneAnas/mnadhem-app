@@ -116,6 +116,24 @@ model Workspace {
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
+  // --- Pickup address ---
+  // Where couriers collect parcels: the merchant's, or the office's warehouse.
+  // Aramex sends it as the Shipper on every shipment and again as the pickup
+  // address; pickupEmail also stands in as the consignee email, which Aramex
+  // requires (REQ24) but a COD order never captures. Held here rather than on a
+  // carrier so every carrier that needs it reads the same one.
+  pickupCompany     String?
+  pickupContactName String?
+  pickupPhone       String?
+  pickupCellPhone   String?
+  pickupEmail       String?
+  pickupLine1       String?
+  pickupCity        String?
+  pickupStateCode   String?
+  pickupPostCode    String?
+  /// ISO 2-letter. Aramex falls back to its account country when left empty.
+  pickupCountryCode String?
+
   stores          Tenant[]
   staff           WorkspaceMember[]
   invites         Invite[]
@@ -238,23 +256,7 @@ model CourierAccount {
   /// Routes calls to ws.dev.aramex.net instead of ws.aramex.net.
   testMode Boolean @default(true)
 
-  // --- Shipper / pickup identity ---
-  // Aramex requires a full Shipper party on every CreateShipments call, and the
-  // same details again as PickupAddress/PickupContact on CreatePickup. Nothing
-  // else in the app holds a merchant's physical address, so it lives here.
-  // shipperEmail also stands in as the consignee email, which Aramex requires
-  // (REQ24) but a COD order never captures.
-  shipperCompany     String?
-  shipperContactName String?
-  shipperPhone       String?
-  shipperCellPhone   String?
-  shipperEmail       String?
-  shipperLine1       String?
-  shipperCity        String?
-  shipperStateCode   String?
-  shipperPostCode    String?
-  /// ISO 2-letter. Defaults to the account country when left empty.
-  shipperCountryCode String?
+  // The pickup address the provider sends as Shipper lives on Workspace.
 
   /// Inbound webhook shared secret. Deliberately separate from the outbound
   /// credentials — they were one column before, so rotating either broke the other.

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
+import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { toast } from '@/hooks/use-toast';
@@ -68,6 +69,16 @@ export function OrdersClient({
   const [syncing, startSyncing] = useTransition();
   const getError = useErrorMessage();
   const router = useRouter();
+  // From "Find an order" in the top bar, and the phone tab bar's "+".
+  const searchParams = useSearchParams();
+  const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase();
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      setCreateOpen(true);
+      // Not router.replace: it races the navigation that brought "new" here and loses.
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [searchParams]);
 
   // Carrier updates land in the database without the merchant doing anything
   // (Colissimo polling, Aramex webhooks), so the list re-reads itself. Only the
@@ -107,10 +118,16 @@ export function OrdersClient({
   }, [orders]);
 
   const visible = useMemo(() => {
+    // Each word or reference part on its own, so "ORD-0006" finds ORD-20261214-0006.
+    const terms = query.split(/[\s-]+/).filter(Boolean);
     const filtered = orders.filter(
       (order) =>
         (filter === 'ALL' || order.status === filter) &&
-        (storeFilter === 'ALL' || order.tenant.id === storeFilter),
+        (storeFilter === 'ALL' || order.tenant.id === storeFilter) &&
+        terms.every((term) =>
+          [order.reference, order.customerName, order.shipment?.trackingNumber ?? '']
+            .some((field) => field.toLocaleLowerCase().includes(term)),
+        ),
     );
 
     const direction = sort.direction === 'asc' ? 1 : -1;
@@ -128,7 +145,7 @@ export function OrdersClient({
           return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * direction;
       }
     });
-  }, [orders, filter, storeFilter, sort]);
+  }, [orders, filter, storeFilter, sort, query]);
 
   // Table and card list both render every row they get, so cap what reaches the DOM.
   const shown = useMemo(() => visible.slice(0, limit), [visible, limit]);
@@ -229,6 +246,19 @@ export function OrdersClient({
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <StatusFilterTabs value={filter} counts={counts} onChange={changeFilter} />
+              {query && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card py-0.5 ps-2.5 pe-1 text-xs text-foreground">
+                  {t('searchResults', { query: searchParams.get('q') ?? '' })}
+                  <button
+                    type="button"
+                    onClick={() => router.replace('/orders')}
+                    aria-label={t('clearSearch')}
+                    className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X size={12} aria-hidden />
+                  </button>
+                </span>
+              )}
               {showStore && (
                 <Select
                   value={storeFilter}
@@ -255,7 +285,7 @@ export function OrdersClient({
 
             {visible.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border bg-card p-12 text-center">
-                <p className="text-sm text-muted-foreground">{t('emptyFiltered')}</p>
+                <p className="text-sm text-muted-foreground">{query ? t('emptySearch') : t('emptyFiltered')}</p>
               </div>
             ) : (
               <>

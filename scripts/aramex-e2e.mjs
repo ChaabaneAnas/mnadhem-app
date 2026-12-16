@@ -116,8 +116,29 @@ async function main() {
   console.log(`Tenant ${TENANT_SLUG} (${tenant.id})`);
   console.log(`Variant ${variant.id} @ ${START_PHYSICAL}/${reserved0}/${START_PHYSICAL - reserved0}`);
 
-  // 1 ─ Credentials
-  section('1. Save the Aramex account');
+  // 1 ─ Pickup address (the workspace's, read by Aramex as Shipper)
+  section('1. Save the pickup address');
+  const pickupSaved = await api(
+    'PUT',
+    '/workspace/pickup',
+    {
+      pickupCompany: 'Test Store',
+      pickupContactName: 'Test Merchant',
+      pickupPhone: '20000000',
+      pickupCellPhone: '20000000',
+      pickupEmail: 'shop@example.tn',
+      pickupLine1: '12 Avenue Habib Bourguiba',
+      pickupCity: 'Sousse',
+      pickupPostCode: '4000',
+      pickupCountryCode: 'TN',
+    },
+    tenant.id,
+  );
+  eq('PUT /workspace/pickup -> 200', pickupSaved.status, 200);
+  eq('pickup city stored', pickupSaved.body?.pickupCity, 'Sousse');
+  eq('bad email refused', (await api('PUT', '/workspace/pickup', { pickupEmail: 'nope' }, tenant.id)).status, 400);
+
+  section('1b. Save the Aramex account');
   const saved = await api(
     'PUT',
     '/couriers/aramex',
@@ -131,15 +152,6 @@ async function main() {
       productGroup: 'EXP',
       productType: 'PPX',
       codCurrency: 'TND',
-      shipperCompany: 'Test Store',
-      shipperContactName: 'Test Merchant',
-      shipperPhone: '20000000',
-      shipperCellPhone: '20000000',
-      shipperEmail: 'shop@example.tn',
-      shipperLine1: '12 Avenue Habib Bourguiba',
-      shipperCity: 'Sousse',
-      shipperPostCode: '4000',
-      shipperCountryCode: 'TN',
       webhookSecret: WEBHOOK_SECRET,
     },
     tenant.id,

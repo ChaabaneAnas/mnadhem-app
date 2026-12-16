@@ -51,6 +51,10 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       const { trigger, session } = params;
       const userId = token.userId as string | undefined;
 
+      // "Your account" saved a new name.
+      const newName = (session as { name?: unknown } | undefined)?.name;
+      if (trigger === 'update' && typeof newName === 'string') token.name = newName;
+
       // The switcher: checked against the database again, never trusted from the client.
       const wanted = (session as { scope?: { workspaceId: string; storeId: string | null } } | undefined)?.scope;
       if (trigger === 'update' && userId && wanted) {

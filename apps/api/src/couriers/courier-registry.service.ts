@@ -4,7 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
 import { ColissimoProvider } from './providers/colissimo.provider';
-import type { AwbRequest, AwbResult, CarrierCredentials, PickupResult } from './carrier.types';
+import {
+  WITH_PICKUP,
+  type AccountWithPickup,
+  type AwbRequest,
+  type AwbResult,
+  type CarrierCredentials,
+  type PickupResult,
+} from './carrier.types';
 
 /** Carriers with an API behind them; the rest are moved by hand. */
 export const AUTOMATIC_COURIERS: Courier[] = [Courier.ARAMEX, Courier.COLISSIMO];
@@ -37,6 +44,7 @@ export class CourierRegistryService {
 
     const accounts = await this.prisma.courierAccount.findMany({
       where: { workspaceId, courier: { in: AUTOMATIC_COURIERS } },
+      include: WITH_PICKUP,
     });
     const enabled = accounts.filter((account) => account.enabled);
 
@@ -63,7 +71,7 @@ export class CourierRegistryService {
 
   /** A specific account of the workspace's, which must be automatic and turned on. */
   async resolveAccount(id: string, workspaceId: string): Promise<CarrierCredentials> {
-    const account = await this.prisma.courierAccount.findFirst({ where: { id, workspaceId } });
+    const account = await this.prisma.courierAccount.findFirst({ where: { id, workspaceId }, include: WITH_PICKUP });
     if (!account)
       throw new BadRequestException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
     if (!AUTOMATIC_COURIERS.includes(account.courier)) {
@@ -86,7 +94,7 @@ export class CourierRegistryService {
    * saved but not yet enabled — that is the whole point of testing it.
    */
   async resolveForTest(workspaceId: string, courier: Courier): Promise<CarrierCredentials> {
-    const account = await this.prisma.courierAccount.findFirst({ where: { workspaceId, courier } });
+    const account = await this.prisma.courierAccount.findFirst({ where: { workspaceId, courier }, include: WITH_PICKUP });
     if (!account) {
       throw new BadRequestException({
         code: 'CARRIER_NOT_CONFIGURED',
@@ -100,7 +108,7 @@ export class CourierRegistryService {
    * Aramex authenticates with a password *and* an account PIN; Colissimo with
    * two tokens. All must be present before any call is made.
    */
-  credentialsFor(account: CourierAccount): CarrierCredentials {
+  credentialsFor({ workspace: pickup, ...account }: AccountWithPickup): CarrierCredentials {
     if (account.courier === Courier.COLISSIMO) {
       if (!account.apiTokenCipher || !account.trackingTokenCipher) {
         throw new BadRequestException({
@@ -135,6 +143,7 @@ export class CourierRegistryService {
     return {
       kind: 'ARAMEX',
       account,
+      pickup,
       password: this.cipher.decrypt(account.passwordCipher),
       accountPin: this.cipher.decrypt(account.accountPinCipher),
     };

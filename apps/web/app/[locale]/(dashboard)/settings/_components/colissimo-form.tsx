@@ -1,18 +1,16 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
 import {
   saveColissimoAccount,
   testColissimoAccount,
   type ColissimoAccountView,
 } from '../actions';
+import { ConnectSheet, TestResult } from './connect-sheet';
 
 /**
  * Colissimo authenticates with two tokens from its dashboard (Paramètres → APIs).
@@ -21,137 +19,94 @@ import {
  */
 export function ColissimoForm({
   account,
+  onClose,
   onSaved,
 }: {
   account: ColissimoAccountView;
+  onClose: () => void;
   onSaved: () => void;
 }) {
   const t = useTranslations('settings');
-  const tc = useTranslations('common');
-  const te = useTranslations('errors');
+  const tv = useTranslations('validation');
   const getError = useErrorMessage();
   const [addToken, setAddToken] = useState('');
   const [trackingToken, setTrackingToken] = useState('');
-  const [saving, startSaving] = useTransition();
-  const [testing, startTesting] = useTransition();
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState<'connect' | 'off' | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string | null } | null>(null);
+  const connected = account.id !== null && account.enabled;
 
-  const hasAdd = account.hasAddToken || addToken.trim() !== '';
-  const hasTracking = account.hasTrackingToken || trackingToken.trim() !== '';
-
-  function save(enabled = account.enabled) {
+  async function connect(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
     // Turning it on without both tokens would only fail later, on the first label.
-    if (enabled && !(hasAdd && hasTracking)) {
-      toast({ variant: 'destructive', title: te('COURIER_CREDENTIAL_MISSING') });
-      return;
+    const ready =
+      (account.hasAddToken || addToken.trim() !== '') && (account.hasTrackingToken || trackingToken.trim() !== '');
+    setMissing(!ready);
+    if (!ready) return;
+
+    setBusy('connect');
+    setResult(null);
+    try {
+      await saveColissimoAccount({
+        enabled: true,
+        ...(addToken.trim() ? { addToken: addToken.trim() } : {}),
+        ...(trackingToken.trim() ? { trackingToken: trackingToken.trim() } : {}),
+      });
+      setAddToken('');
+      setTrackingToken('');
+      const tested = await testColissimoAccount();
+      setResult({ ok: tested.lastTestOk === true, message: tested.lastTestError });
+      onSaved();
+    } catch (err) {
+      setResult({ ok: false, message: getError(err) });
     }
-    startSaving(async () => {
-      try {
-        await saveColissimoAccount({
-          enabled,
-          ...(addToken.trim() ? { addToken: addToken.trim() } : {}),
-          ...(trackingToken.trim() ? { trackingToken: trackingToken.trim() } : {}),
-        });
-        setAddToken('');
-        setTrackingToken('');
-        toast({ variant: 'success', title: t('carrierSaved') });
-        onSaved();
-      } catch (err) {
-        toast({ variant: 'destructive', title: getError(err) });
-      }
-    });
+    setBusy(null);
   }
 
-  function test() {
-    startTesting(async () => {
-      try {
-        const result = await testColissimoAccount();
-        toast({
-          variant: result.lastTestOk ? 'success' : 'destructive',
-          title: result.lastTestOk ? t('testOk') : t('testFailed'),
-          description: result.lastTestError ?? undefined,
-        });
-        onSaved();
-      } catch (err) {
-        toast({ variant: 'destructive', title: getError(err) });
-      }
-    });
+  async function turnOff() {
+    setBusy('off');
+    try {
+      await saveColissimoAccount({ enabled: false });
+      onSaved();
+      onClose();
+    } catch (err) {
+      setResult({ ok: false, message: getError(err) });
+      setBusy(null);
+    }
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-      className="space-y-4 rounded-lg border border-border bg-card p-5"
+    <ConnectSheet
+      name="Colissimo"
+      title={connected ? 'Colissimo' : t('connectNamed', { name: 'Colissimo' })}
+      description={t('colissimoHint')}
+      formId="colissimo-form"
+      connected={connected}
+      busy={busy !== null}
+      submitting={busy === 'connect'}
+      onTurnOff={turnOff}
+      onClose={onClose}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Colissimo</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{t('colissimoHint')}</p>
-        </div>
-        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={account.enabled}
-            disabled={saving}
-            onChange={(e) => save(e.target.checked)}
-            className="size-4 cursor-pointer accent-green-900 dark:accent-green-500"
-          />
-          {t('carrierEnabled')}
-        </label>
-      </div>
-
-      {account.lastTestedAt && (
-        <p
-          className={`flex items-center gap-1.5 text-xs ${
-            account.lastTestOk
-              ? 'text-green-700 dark:text-green-400'
-              : 'text-red-700 dark:text-red-400'
-          }`}
-        >
-          {account.lastTestOk ? <Check size={12} /> : <X size={12} />}
-          <span className="min-w-0 wrap-break-words">
-            {account.lastTestOk ? t('testOk') : (account.lastTestError ?? t('testFailed'))}
-          </span>
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-2">
+      <form id="colissimo-form" onSubmit={connect} className="space-y-4">
+        <TestResult result={result} account={account} carrier="Colissimo" />
         <TokenInput
           id="colissimo-add-token"
           label={t('colissimoAddToken')}
           stored={account.hasAddToken}
-          keepHint={t('apiCredentialKeep')}
           value={addToken}
           onChange={setAddToken}
+          error={missing && !account.hasAddToken && !addToken.trim() ? tv('required') : null}
         />
         <TokenInput
           id="colissimo-tracking-token"
           label={t('colissimoTrackingToken')}
           stored={account.hasTrackingToken}
-          keepHint={t('apiCredentialKeep')}
           value={trackingToken}
           onChange={setTrackingToken}
+          error={missing && !account.hasTrackingToken && !trackingToken.trim() ? tv('required') : null}
         />
-      </div>
-
-      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        <Button type="submit" size="sm" disabled={saving} className="rounded-md text-xs font-medium">
-          {saving ? tc('saving') : tc('saveChanges')}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={testing || !account.hasTrackingToken}
-          onClick={test}
-          className="rounded-md text-xs"
-        >
-          {testing ? t('testing') : t('testConnection')}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </ConnectSheet>
   );
 }
 
@@ -159,29 +114,39 @@ function TokenInput({
   id,
   label,
   stored,
-  keepHint,
   value,
   onChange,
+  error,
 }: {
   id: string;
   label: string;
   stored: boolean;
-  keepHint: string;
   value: string;
   onChange: (value: string) => void;
+  error: string | null;
 }) {
+  const t = useTranslations('settings');
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={error ? 'text-destructive' : undefined}>
+        {label}
+      </Label>
       <Input
         id={id}
         type="password"
-        autoComplete="off"
-        placeholder={stored ? keepHint : '••••••••'}
+        autoComplete="new-password"
+        placeholder={stored ? t('secretKept') : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className="font-mono text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+      {error && (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

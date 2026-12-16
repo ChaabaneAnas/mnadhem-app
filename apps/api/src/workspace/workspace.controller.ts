@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { StaffRole } from '@mnadhem/database';
 import { JwtGuard } from '../common/guards/jwt.guard';
 import { StaffRoles, StaffRolesGuard } from '../common/guards/staff-roles.guard';
@@ -6,7 +6,14 @@ import { Scope } from '../common/decorators/user.decorator';
 import type { RequestScope } from '../common/scope';
 import { WorkspaceService } from './workspace.service';
 import { TeamService } from './team.service';
-import { CreateInviteDto, CreateStoreDto, UpdateMemberDto, UpdateStoreDto, UpdateWorkspaceDto } from './dto/workspace.dto';
+import {
+  CreateInviteDto,
+  CreateStoreDto,
+  UpdateMemberDto,
+  UpdatePickupDto,
+  UpdateStoreDto,
+  UpdateWorkspaceDto,
+} from './dto/workspace.dto';
 
 const MANAGERS = [StaffRole.OWNER, StaffRole.ADMIN];
 
@@ -24,6 +31,17 @@ export class WorkspaceController {
   @Patch()
   update(@Scope() scope: RequestScope, @Body() dto: UpdateWorkspaceDto) {
     return this.service.update(scope, dto);
+  }
+
+  @Get('pickup')
+  getPickup(@Scope() scope: RequestScope) {
+    return this.service.getPickup(scope);
+  }
+
+  @StaffRoles(...MANAGERS)
+  @Put('pickup')
+  savePickup(@Scope() scope: RequestScope, @Body() dto: UpdatePickupDto) {
+    return this.service.savePickup(scope, dto);
   }
 }
 

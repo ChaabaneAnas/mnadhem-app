@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,27 +20,22 @@ import { Input } from '@/components/ui/input';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { toast } from '@/hooks/use-toast';
 import { errorCode, useErrorMessage } from '@/lib/api-error';
-import { KNOWN_CARRIERS, type Carrier } from '@/lib/carriers';
+import type { Carrier } from '@/lib/carriers';
 import { createManualCarrier, updateManualCarrier } from '../actions';
 
 /** Same rule as the API's `manual-carrier.dto.ts`. */
 const TRACKING_URL = /^(https:\/\/[^\s{}/?#]+[/?#]\S*\{number\}\S*)?$/;
 
-/**
- * Adds a carrier (pick a company, then confirm its details) or edits a manual one.
- * Aramex and Colissimo have their own forms, so choosing one only hands over to the caller.
- */
+/** Edits a manual carrier, or adds one that is not in the picker's list. */
 export function ManualCarrierModal({
   carrier,
-  carriers,
-  onAutomatic,
+  initialName = '',
   onClose,
   onSaved,
 }: {
   /** Null when adding. */
   carrier: Carrier | null;
-  carriers: Carrier[];
-  onAutomatic: (courier: 'ARAMEX' | 'COLISSIMO') => void;
+  initialName?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -48,7 +43,6 @@ export function ManualCarrierModal({
   const tc = useTranslations('common');
   const te = useTranslations('errors');
   const getError = useErrorMessage();
-  const [picking, setPicking] = useState(carrier === null);
 
   const schema = useMemo(
     () =>
@@ -71,7 +65,7 @@ export function ManualCarrierModal({
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
-      name: carrier?.name ?? '',
+      name: carrier?.name ?? initialName,
       trackingUrlTemplate: carrier?.trackingUrlTemplate ?? '',
       enabled: carrier?.enabled ?? true,
     },
@@ -93,64 +87,8 @@ export function ManualCarrierModal({
     }
   }
 
-  function pick(name: string) {
-    form.setValue('name', name);
-    setPicking(false);
-  }
-
-  const taken = new Set(carriers.map((c) => c.name));
-
   return (
-    <ResponsiveModal title={carrier ? t('editCarrier') : t('addCarrier')} onClose={onClose}>
-      {picking ? (
-        <>
-          <p className="mb-3 text-xs text-muted-foreground">{t('pickCarrier')}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {KNOWN_CARRIERS.map((name) => (
-              <Button
-                key={name}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={taken.has(name)}
-                onClick={() => pick(name)}
-                className="rounded-md text-xs"
-              >
-                {name}
-              </Button>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={carriers.some((c) => c.courier === 'ARAMEX')}
-              onClick={() => onAutomatic('ARAMEX')}
-              className="rounded-md text-xs"
-            >
-              Aramex
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={carriers.some((c) => c.courier === 'COLISSIMO')}
-              onClick={() => onAutomatic('COLISSIMO')}
-              className="rounded-md text-xs"
-            >
-              Colissimo
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => pick('')}
-              className="col-span-2 rounded-md text-xs"
-            >
-              {t('carrierOther')}
-            </Button>
-          </div>
-        </>
-      ) : (
+    <ResponsiveModal title={carrier ? t('editCarrier') : t('carrierOther')} onClose={onClose}>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -160,7 +98,7 @@ export function ManualCarrierModal({
                 <FormItem className="gap-1.5">
                   <FormLabel>{t('carrierName')}</FormLabel>
                   <FormControl>
-                    <Input className="text-sm" {...field} />
+                    <Input autoFocus={!carrier} className="text-sm" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -223,7 +161,6 @@ export function ManualCarrierModal({
             </div>
           </form>
         </Form>
-      )}
     </ResponsiveModal>
   );
 }
