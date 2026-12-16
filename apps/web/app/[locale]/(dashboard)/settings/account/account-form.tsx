@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useRouter } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
@@ -20,12 +21,16 @@ export function AccountForm({ name: initialName, email }: { name: string; email:
   const { locale, switchTo, pending: switching } = useSwitchLocale();
   const [name, setName] = useState(initialName);
   const [saving, startSaving] = useTransition();
+  const router = useRouter();
 
   function save(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     startSaving(async () => {
       try {
         await updateAccountName(name);
+        // The action's own re-render still reads the old session cookie, so the
+        // rail kept the old name; this render reads the updated one.
+        router.refresh();
         toast({ variant: 'success', title: t('saved') });
       } catch (err) {
         toast({ variant: 'destructive', title: getError(err) });

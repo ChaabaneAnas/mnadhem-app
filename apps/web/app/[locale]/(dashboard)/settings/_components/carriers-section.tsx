@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useRouter } from '@/i18n/navigation';
 import { isManual, type Carrier } from '@/lib/carriers';
 import type { AramexAccountView, ColissimoAccountView, PickupAddress } from '../actions';
 import { AddCarrierDialog, type AutomaticCourier } from './add-carrier-dialog';
@@ -23,15 +24,16 @@ export function CarriersSection({
   aramex,
   colissimo,
   pickup,
-  onSaved,
 }: {
   carriers: Carrier[];
   aramex: AramexAccountView;
   colissimo: ColissimoAccountView;
   pickup: PickupAddress;
-  onSaved: () => void;
 }) {
   const t = useTranslations('settings');
+  const router = useRouter();
+  // The page loads on the server; a save re-renders it with fresh data.
+  const onSaved = useCallback(() => router.refresh(), [router]);
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
 

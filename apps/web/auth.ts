@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
@@ -15,7 +16,7 @@ function scopeFields(scope: SessionScope | null) {
   };
 }
 
-export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
@@ -82,3 +83,13 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     },
   },
 });
+
+export const { handlers, signIn, signOut, unstable_update } = nextAuth;
+
+/**
+ * One session per request. Each auth() runs the jwt callback above, and with it
+ * a workspace lookup; a dashboard render called it 6-8 times (layout, settings
+ * access, every apiRequest), and the lookups queued behind each other. Outside a
+ * React render (route handlers, middleware) cache() just calls through.
+ */
+export const auth = cache(nextAuth.auth);
