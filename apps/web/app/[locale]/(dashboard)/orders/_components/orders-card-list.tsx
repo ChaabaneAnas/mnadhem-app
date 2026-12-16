@@ -3,16 +3,17 @@
 import { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
-import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
 import { Link } from '@/i18n/navigation';
-import { hasSignals, ItemsSummary, OrderSignals, PhoneLinks } from './order-cells';
+import { ItemsSummary, OrderSignals, PhoneLinks } from './order-cells';
 import { OrderRowActions } from './order-row-actions';
 import type { Order, OrderDialog } from './types';
 
 /**
- * Phone layout for the same rows.
+ * Phone layout for the same rows: three short lines, for working down the
+ * list on a call or while packing. Who, how much, how to reach them, where the
+ * order stands and what is in it; the rest is one tap away in the details panel.
  *
  * Carries the selection checkbox and the full action menu deliberately: the
  * desktop table and this list are the only two ways to reach the fulfillment
@@ -88,9 +89,11 @@ const OrderCard = memo(function OrderCard({
 }) {
   const t = useTranslations('orders');
   const ts = useTranslations('orderStatus');
+  // The name's link covers the whole card (its ::after); the controls sit above it.
+  const above = 'relative z-10';
   return (
     <div
-      className={`rounded-lg border bg-card p-4 transition-colors ${
+      className={`relative rounded-lg border bg-card px-3 py-2.5 transition-colors ${
         selected ? 'border-primary/50 bg-muted/40' : 'border-border'
       }`}
     >
@@ -99,95 +102,58 @@ const OrderCard = memo(function OrderCard({
           checked={selected}
           onCheckedChange={() => onToggle(order.id)}
           aria-label={`${t('selectRow')} ${order.reference}`}
-          className="mt-0.5"
+          className={`mt-0.5 ${above}`}
         />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <Link
-              href={`/orders/${order.id}`}
-              // One per row: preloading them all costs a request each on every visit.
-              prefetch={false}
-              className="break-all rounded-sm font-mono text-xs text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {order.reference}
-            </Link>
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                href={`/orders/${order.id}`}
+                // One per row: preloading them all costs a request each on every visit.
+                prefetch={false}
+                aria-label={`${order.customerName}, ${order.reference}`}
+                className="truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {order.customerName}
+              </Link>
+              <OrderSignals order={order} now={now} warningsOnly inline />
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+              {formatTND(order.codAmount)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <span className={above}>
+                <PhoneLinks order={order} />
+              </span>
+              {showStore && <span className="truncate text-xs text-muted-foreground">{order.tenant.name}</span>}
+            </div>
             <span
               className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${orderStatusClasses(order.status)}`}
             >
               {ts(order.status)}
             </span>
           </div>
-
-          <dl className="mt-3 space-y-1.5">
-            {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
-            <Row label={t('colCustomer')} value={order.customerName} />
-            {hasSignals(order) && (
-              <Row label={t('colSignals')} value={<OrderSignals order={order} now={now} align="end" />} />
-            )}
-            <Row label={t('colPhone')} value={<PhoneLinks order={order} />} />
-            <Row label={t('items')} value={<ItemsSummary items={order.items} />} />
-            <Row
-              label={t('colWilaya')}
-              value={order.commune ? `${order.wilaya} · ${order.commune}` : order.wilaya}
-              muted
-            />
-            <Row
-              label={t('colCodAmount')}
-              value={formatTND(order.codAmount)}
-              numeric
-            />
-            <Row
-              label={t('colCourier')}
-              value={
-                order.shipment?.trackingNumber ? (
-                  <>
-                    {shipmentCarrier(order.shipment)}{' '}
-                    <span dir="ltr" className="font-mono text-xs">
-                      {order.shipment.trackingNumber}
-                    </span>
-                  </>
-                ) : (
-                  shipmentCarrier(order.shipment)
-                )
-              }
-              muted
-            />
-          </dl>
+          {/* Kept for packing next to the parcels, phone in hand. */}
+          <div className="text-xs text-muted-foreground">
+            <ItemsSummary items={order.items} oneLine />
+          </div>
         </div>
 
-        <OrderRowActions
-          order={order}
-          onRun={onRun}
-          onCancel={onCancel}
-          onOpen={onOpen}
-          hasAutomatic={hasAutomatic}
-          disabled={pending}
-        />
+        <span className={above}>
+          <OrderRowActions
+            order={order}
+            onRun={onRun}
+            onCancel={onCancel}
+            onOpen={onOpen}
+            hasAutomatic={hasAutomatic}
+            disabled={pending}
+          />
+        </span>
       </div>
     </div>
   );
 });
-
-function Row({
-  label,
-  value,
-  muted,
-  numeric,
-}: {
-  label: string;
-  value: React.ReactNode;
-  muted?: boolean;
-  numeric?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
-      <dd
-        className={`min-w-0 text-end text-sm break-words ${muted ? 'text-muted-foreground' : 'text-foreground'} ${numeric ? 'tabular-nums' : ''}`}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}

@@ -165,7 +165,6 @@
     "colPhone": "Phone",
     "moreItems": "+{count} more",
     "callCustomer": "Call {name}",
-    "whatsappCustomer": "Message {name} on WhatsApp",
     "trackingNumber": "Tracking {number}",
     "loadOlder": "Load older orders",
     "loadingOlder": "Loading…",

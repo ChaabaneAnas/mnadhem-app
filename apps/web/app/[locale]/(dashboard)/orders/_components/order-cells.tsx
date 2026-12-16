@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Clock, MessageCircle, Phone, Repeat, Undo2 } from 'lucide-react';
+import { Clock, Phone, Repeat, Undo2 } from 'lucide-react';
 import { CarrierMark } from '@/components/carrier-mark';
 import { shipmentCarrier } from '@/lib/carriers';
 import {
@@ -20,53 +20,25 @@ export function lineName(line: OrderLine): string {
   return name && name !== 'Default' && name !== product.name ? `${product.name} · ${name}` : product.name;
 }
 
-/**
- * wa.me wants the number in international form without "+". A bare 8-digit
- * number is Tunisian, the market this app serves.
- */
-export function whatsappUrl(phone: string): string | null {
-  let digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.length === 8) digits = `216${digits}`;
-  return digits.length >= 10 ? `https://wa.me/${digits}` : null;
-}
-
-/** The phone, tap to call, with WhatsApp beside it: confirming the order before it ships is most of COD's work. */
+/** The phone, tap to call: confirming the order by phone before it ships is most of COD's work. */
 export function PhoneLinks({ order }: { order: Pick<Order, 'customerName' | 'customerPhone'> }) {
   const t = useTranslations('orders');
-  const wa = whatsappUrl(order.customerPhone);
-  const link =
-    'inline-flex items-center gap-1 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11';
   return (
-    <span className="inline-flex items-center gap-3 whitespace-nowrap">
-      <a
-        href={`tel:${order.customerPhone.replace(/[^\d+]/g, '')}`}
-        aria-label={t('callCustomer', { name: order.customerName })}
-        className={link}
-      >
-        <Phone size={12} aria-hidden className="shrink-0" />
-        <span dir="ltr" className="tabular-nums">
-          {order.customerPhone}
-        </span>
-      </a>
-      {wa && (
-        <a
-          href={wa}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('whatsappCustomer', { name: order.customerName })}
-          title={t('whatsappCustomer', { name: order.customerName })}
-          className={link}
-        >
-          <MessageCircle size={13} aria-hidden />
-        </a>
-      )}
-    </span>
+    <a
+      href={`tel:${order.customerPhone.replace(/[^\d+]/g, '')}`}
+      aria-label={t('callCustomer', { name: order.customerName })}
+      className="inline-flex items-center gap-1 rounded-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+    >
+      <Phone size={12} aria-hidden className="shrink-0" />
+      <span dir="ltr" className="tabular-nums">
+        {order.customerPhone}
+      </span>
+    </a>
   );
 }
 
-/** The first line, and how many more; every line in the tooltip. */
-export function ItemsSummary({ items }: { items: OrderLine[] }) {
+/** The first line, and how many more (under it, or after it on `oneLine`); every line in the tooltip. */
+export function ItemsSummary({ items, oneLine = false }: { items: OrderLine[]; oneLine?: boolean }) {
   const t = useTranslations('orders');
   if (items.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
@@ -75,17 +47,21 @@ export function ItemsSummary({ items }: { items: OrderLine[] }) {
       <span className="inline-flex max-w-full gap-1">
         <span className="shrink-0 tabular-nums text-muted-foreground">{items[0]!.quantity}×</span>
         <bdi className="truncate">{lineName(items[0]!)}</bdi>
+        {oneLine && items.length > 1 && (
+          <span className="shrink-0 text-muted-foreground">
+            {/* "+1" where space is tight; read out in full, every line in the tooltip. */}
+            <span aria-hidden className="tabular-nums">
+              +{items.length - 1}
+            </span>
+            <span className="sr-only">{t('moreItems', { count: items.length - 1 })}</span>
+          </span>
+        )}
       </span>
-      {items.length > 1 && (
+      {!oneLine && items.length > 1 && (
         <span className="block text-xs text-muted-foreground">{t('moreItems', { count: items.length - 1 })}</span>
       )}
     </span>
   );
-}
-
-/** Whether OrderSignals has anything to show. */
-export function hasSignals(order: Pick<Order, 'status' | 'customer'>): boolean {
-  return ACTIVE_ORDER_STATUSES.includes(order.status) || order.customer.orders > 1;
 }
 
 /** "5 h" under a day, then whole days. */
@@ -105,10 +81,19 @@ export function OrderSignals({
   order,
   now,
   align = 'start',
+  warningsOnly = false,
+  inline = false,
 }: {
   order: Pick<Order, 'status' | 'statusChangedAt' | 'customer'>;
   now: number;
   align?: 'start' | 'end';
+  /**
+   * Lists show only what needs attention (returns, an overdue status), so an
+   * empty cell means all is well; the details panel shows everything.
+   */
+  warningsOnly?: boolean;
+  /** Side by side, on one line, instead of stacked. */
+  inline?: boolean;
 }) {
   const t = useTranslations('orders');
   const formatAge = useFormatAge();
@@ -123,11 +108,16 @@ export function OrderSignals({
     : t('inStatusFor', { age });
 
   const returns = hasReturns(order);
+  const showHistory = returns || (!warningsOnly && customer.orders > 1);
+  const showAge = active && (stale || !warningsOnly);
+  if (!showHistory && !showAge) return null;
   return (
     <span
-      className={`flex flex-col gap-1 text-xs whitespace-nowrap ${align === 'end' ? 'items-end' : 'items-start'}`}
+      className={`flex text-xs whitespace-nowrap ${
+        inline ? 'items-center gap-2' : `flex-col gap-1 ${align === 'end' ? 'items-end' : 'items-start'}`
+      }`}
     >
-      {(returns || customer.orders > 1) && (
+      {showHistory && (
         <span
           title={history}
           className={`inline-flex items-center gap-1 ${returns ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
@@ -139,7 +129,7 @@ export function OrderSignals({
           <span className="sr-only">{history}</span>
         </span>
       )}
-      {active && (
+      {showAge && (
         <span
           title={ageText}
           className={`inline-flex items-center gap-1 ${stale ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
@@ -153,13 +143,17 @@ export function OrderSignals({
   );
 }
 
+// From the carrier's pickup on: the parcel is out there, and its number is what gets chased.
+const IN_CARRIER_HANDS: Order['status'][] = ['PROCESSING', 'DELIVERED', 'RETURNED'];
+
 /**
  * The status, and under it the shipment: the carrier's mark, then the tracking
- * number a customer calls about (or the carrier's name before there is one).
+ * number a customer calls about once the carrier has the parcel (its name before).
  */
 export function OrderStatusCell({ order }: { order: Pick<Order, 'status' | 'shipment'> }) {
   const ts = useTranslations('orderStatus');
   const carrier = order.shipment ? shipmentCarrier(order.shipment) : null;
+  const tracking = IN_CARRIER_HANDS.includes(order.status) ? order.shipment?.trackingNumber : null;
   return (
     <span className="flex flex-col items-start gap-1">
       <span
@@ -171,9 +165,9 @@ export function OrderStatusCell({ order }: { order: Pick<Order, 'status' | 'ship
         <span title={carrier} className="inline-flex items-center gap-1.5 text-muted-foreground">
           <CarrierMark name={carrier} size="sm" />
           <span className="sr-only">{carrier}</span>
-          {order.shipment?.trackingNumber ? (
+          {tracking ? (
             <span dir="ltr" className="font-mono text-[11px]">
-              {order.shipment.trackingNumber}
+              {tracking}
             </span>
           ) : (
             <span aria-hidden className="text-xs">

@@ -1,7 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   CardSkeleton,
-  FieldRowSkeleton,
   HeaderSkeleton,
   LoadingPage,
   TableSkeleton,
@@ -21,7 +20,7 @@ export default function OrdersLoading() {
 
       <CardSkeleton className="hidden overflow-hidden sm:block">
         <TableSkeleton
-          grid="grid-cols-[1rem_7.5rem_minmax(0,1.3fr)_minmax(0,1.2fr)_5.5rem_minmax(0,1fr)_7.5rem_3rem_4rem_1rem]"
+          grid="grid-cols-[1rem_7.5rem_minmax(0,1.3fr)_minmax(0,1.5fr)_5.5rem_minmax(0,1fr)_8rem_3rem_4rem_1rem]"
           columns={10}
           rows={8}
           rowClassName="h-[66px]"
@@ -63,22 +62,21 @@ export default function OrdersLoading() {
       </CardSkeleton>
 
       <div className="space-y-3 sm:hidden">
-        {Array.from({ length: 3 }, (_, i) => (
-          <CardSkeleton key={i} className="space-y-3.5 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-4 rounded" />
-                <Skeleton className="h-3.5 w-28" />
+        {Array.from({ length: 7 }, (_, i) => (
+          <CardSkeleton key={i} className="flex items-start gap-3 px-3 py-2.5">
+            <Skeleton className="mt-0.5 size-4 shrink-0 rounded" />
+            <div className="min-w-0 flex-1">
+              <div className="flex justify-between gap-3">
+                <Skeleton className={`h-4 ${vary(i, ['w-28', 'w-32', 'w-24'])}`} />
+                <Skeleton className="h-4 w-20" />
               </div>
-              <Skeleton className="h-5 w-24 rounded-full" />
+              <div className="flex h-11 items-center justify-between gap-3">
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className={`h-5 rounded-full ${vary(i, ['w-24', 'w-20', 'w-16'])}`} />
+              </div>
+              <Skeleton className={`h-3 ${vary(i, ['w-40', 'w-48', 'w-32'])}`} />
             </div>
-            <div className="space-y-3.5 ps-7">
-              <FieldRowSkeleton label="w-12" value="w-24" />
-              <FieldRowSkeleton label="w-16" value="w-20" />
-              <FieldRowSkeleton label="w-14" value="w-36" />
-              <FieldRowSkeleton label="w-20" value="w-28" />
-              <FieldRowSkeleton label="w-24" value="w-20" />
-            </div>
+            <Skeleton className="size-4 shrink-0" />
           </CardSkeleton>
         ))}
       </div>

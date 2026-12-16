@@ -213,24 +213,25 @@ const OrderTableRow = memo(function OrderTableRow({
         </span>
       </TableCell>
       <TableCell className="w-38 max-w-38 px-3 py-3 text-sm whitespace-normal text-foreground 2xl:w-56 2xl:max-w-56">
-        <ItemsSummary items={order.items} />
+        <ItemsSummary items={order.items} oneLine />
       </TableCell>
       <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
         {formatTND(order.codAmount)}
       </TableCell>
       <TableCell className="max-w-40 px-3 py-3 text-sm whitespace-normal text-muted-foreground">
-        <span className="block max-w-28 truncate text-foreground">{order.wilaya}</span>
-        {order.commune && (
-          <span title={order.commune} className="block max-w-28 truncate text-xs">
-            {order.commune}
-          </span>
-        )}
+        {/* The delegation is for checking an address, done in the details panel. */}
+        <span
+          title={order.commune ? `${order.wilaya} · ${order.commune}` : undefined}
+          className="block max-w-28 truncate text-foreground"
+        >
+          {order.wilaya}
+        </span>
       </TableCell>
       <TableCell className="px-3 py-3">
         <OrderStatusCell order={order} />
       </TableCell>
       <TableCell className="px-3 py-3">
-        <OrderSignals order={order} now={now} />
+        <OrderSignals order={order} now={now} warningsOnly />
       </TableCell>
       <TableCell
         title={formatDateTime(order.createdAt)}
