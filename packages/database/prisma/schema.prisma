@@ -190,6 +190,10 @@ model Tenant {
   /// Set when an office stops serving this client. Never deleted: its orders are financial history.
   archivedAt DateTime?
 
+  /// Last number given to a generated product SKU (TSH-0012). Only ever goes up,
+  /// so a code is never handed out twice, even after its product is deleted.
+  skuSequence Int @default(0)
+
   /// The account this store belongs to; never changes.
   workspaceId String
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)

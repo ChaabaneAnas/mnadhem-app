@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { slugifySku } from '../common/utils/sku.util';
+import { nextProductSku, nextVariantSku, variantSkuTaken } from '../common/utils/sku.util';
 import type { BulkCreateDto } from './dto/bulk-create.dto';
 import type { CreateProductDto } from './dto/create-product.dto';
 import type { UpdateProductDto } from './dto/update-product.dto';
@@ -17,7 +17,12 @@ export class ProductsService {
       if (conflict) throw new ConflictException(`SKU "${dto.sku}" already exists`);
     }
     const { storeId: _store, ...data } = dto;
-    return this.prisma.product.create({ data: { ...data, tenantId } });
+    // A blank SKU gets one generated; it is the product's from then on.
+    return this.prisma.$transaction(async (tx) =>
+      tx.product.create({
+        data: { ...data, sku: data.sku || (await nextProductSku(tx, tenantId, data.name)), tenantId },
+      }),
+    );
   }
 
   findAll(storeIds: string[]) {
@@ -70,8 +75,9 @@ export class ProductsService {
    * Variants — including onto products that already existed before the import.
    * A row is skipped only when a matching active variant (same name or same
    * variant SKU) already exists on the product, so re-uploads stay idempotent.
-   * Variant SKU comes from the row's variantSku, else is derived from the
-   * product SKU + variant name (e.g. "TSH-001" + "Red/M" → "TSH-001-RED-M").
+   * Blank SKUs are generated: the product's from its name (TSH-0012), the
+   * variant's from the product SKU + variant name (TSH-0012-RED-M), numbered
+   * when the name gives nothing usable.
    */
   async bulkCreate(dto: BulkCreateDto, tenantId: string) {
     let createdProducts = 0;
@@ -84,32 +90,36 @@ export class ProductsService {
           ? await tx.product.findFirst({
               where: { tenantId, sku: row.sku, deletedAt: null },
             })
-          : await tx.product.findFirst({
-              where: { tenantId, name: row.name, sku: null, deletedAt: null },
+          : // By name: a product created by an earlier upload has a generated SKU now.
+            await tx.product.findFirst({
+              where: { tenantId, name: row.name, deletedAt: null },
+              orderBy: { createdAt: 'asc' },
             });
 
         if (!product) {
           product = await tx.product.create({
-            data: { name: row.name, sku: row.sku, tenantId },
+            data: { name: row.name, sku: row.sku || (await nextProductSku(tx, tenantId, row.name)), tenantId },
           });
           createdProducts++;
         }
+        // Products from before SKUs were generated may still have none.
+        if (!product.sku) {
+          product = await tx.product.update({
+            where: { id: product.id },
+            data: { sku: await nextProductSku(tx, tenantId, product.name) },
+          });
+        }
 
         const variantName = row.variantName ?? 'Default';
-        const variantSku =
-          row.variantSku || (row.sku ? `${row.sku}-${slugifySku(variantName)}` : undefined);
-
-        const existing = await tx.variant.findFirst({
-          where: {
-            productId: product.id,
-            deletedAt: null,
-            OR: [{ name: variantName }, ...(variantSku ? [{ sku: variantSku }] : [])],
-          },
+        const sameName = await tx.variant.findFirst({
+          where: { productId: product.id, deletedAt: null, name: variantName },
+          select: { id: true },
         });
-        if (existing) {
+        if (sameName || (row.variantSku && (await variantSkuTaken(tx, tenantId, row.variantSku)))) {
           skipped++;
           continue;
         }
+        const variantSku = row.variantSku || (await nextVariantSku(tx, tenantId, product.sku!, { name: variantName }));
 
         await tx.variant.create({
           data: {

@@ -189,7 +189,8 @@ function ProductModal({
         </div>
         <div>
           <Label htmlFor="product-sku" className="mb-1">{t('skuLabel')}</Label>
-          <Input id="product-sku" name="sku" defaultValue={product?.sku ?? ''} placeholder="TSH-001" />
+          <Input id="product-sku" name="sku" defaultValue={product?.sku ?? ''} placeholder="TSH-0001" />
+          {!product && <p className="mt-1 text-xs text-muted-foreground">{t('productSkuGenerateHint')}</p>}
         </div>
         <div>
           <Label htmlFor="product-description" className="mb-1">{t('description')}</Label>
@@ -283,7 +284,7 @@ function VariantModal({
                           id="variant-sku"
                           name="sku"
                           defaultValue={variant?.sku ?? ''}
-                          placeholder="TSH-001-BL-XL"
+                          placeholder="TSH-0001-BLA-XL"
                       />
                       {!isEdit && (
                           <p className="mt-1 text-xs text-muted-foreground">

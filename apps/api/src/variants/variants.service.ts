@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { slugifySku } from '../common/utils/sku.util';
+import { nextProductSku, nextVariantSku, variantSkuTaken } from '../common/utils/sku.util';
 import type { CreateVariantDto } from './dto/create-variant.dto';
 import type { UpdateVariantDto } from './dto/update-variant.dto';
 import type { StockAdjustmentDto } from './dto/stock-adjustment.dto';
@@ -21,30 +21,39 @@ export class VariantsService {
     if (!product)
       throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: 'Product not found' });
 
-    // No SKU given? Derive one from the product SKU for consistency with bulk import.
-    const sku = dto.sku || (product.sku ? `${product.sku}-${slugifySku(dto.name)}` : undefined);
-
-    if (sku) {
-      const conflict = await this.prisma.variant.findFirst({
-        where: { productId, sku, deletedAt: null },
-      });
-      if (conflict)
+    const { stockPhysical = 0, sku: given, ...rest } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      // Unique across the store, not just the product: it is what gets packed and scanned.
+      if (given && (await variantSkuTaken(tx, product.tenantId, given)))
         throw new ConflictException({
           code: 'SKU_TAKEN',
-          message: `SKU "${sku}" already exists on this product`,
+          message: `SKU "${given}" already exists in this store`,
         });
-    }
 
-    const { stockPhysical = 0, ...rest } = dto;
-    return this.prisma.variant.create({
-      data: {
-        ...rest,
-        sku,
-        productId,
-        stockPhysical,
-        stockAvailable: stockPhysical,
-        stockReserved: 0,
-      },
+      let sku = given;
+      if (!sku) {
+        // Products from before SKUs were generated may have none; they get one now.
+        const productSku =
+          product.sku ??
+          (
+            await tx.product.update({
+              where: { id: product.id },
+              data: { sku: await nextProductSku(tx, product.tenantId, product.name) },
+            })
+          ).sku!;
+        sku = await nextVariantSku(tx, product.tenantId, productSku, dto);
+      }
+
+      return tx.variant.create({
+        data: {
+          ...rest,
+          sku,
+          productId,
+          stockPhysical,
+          stockAvailable: stockPhysical,
+          stockReserved: 0,
+        },
+      });
     });
   }
 
@@ -67,13 +76,17 @@ export class VariantsService {
   async update(id: string, dto: UpdateVariantDto, storeIds: string[]) {
     const variant = await this.findOne(id, storeIds);
     if (dto.sku && dto.sku !== variant.sku) {
+      const { tenantId } = await this.prisma.product.findUniqueOrThrow({
+        where: { id: variant.productId },
+        select: { tenantId: true },
+      });
       const conflict = await this.prisma.variant.findFirst({
-        where: { productId: variant.productId, sku: dto.sku, deletedAt: null, id: { not: id } },
+        where: { product: { tenantId }, sku: dto.sku, deletedAt: null, id: { not: id } },
       });
       if (conflict)
         throw new ConflictException({
           code: 'SKU_TAKEN',
-          message: `SKU "${dto.sku}" already exists on this product`,
+          message: `SKU "${dto.sku}" already exists in this store`,
         });
     }
     return this.prisma.variant.update({ where: { id }, data: dto });
