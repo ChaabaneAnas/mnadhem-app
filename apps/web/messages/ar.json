@@ -161,6 +161,11 @@
     "collectedNotPaid": "محصّل، لم يُحوَّل بعد"
   },
   "orders": {
+    "colPhone": "الهاتف",
+    "moreItems": "+{count} أخرى",
+    "callCustomer": "اتصل بـ{name}",
+    "whatsappCustomer": "راسل {name} على واتساب",
+    "trackingNumber": "رقم التتبع {number}",
     "loadOlder": "تحميل الطلبات الأقدم",
     "loadingOlder": "جارٍ التحميل…",
     "searchCapped": "تُعرض أحدث {count} نتيجة فقط. دقّق البحث للعثور على طلب أقدم.",

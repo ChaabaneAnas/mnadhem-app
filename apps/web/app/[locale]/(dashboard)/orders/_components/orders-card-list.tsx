@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
+import { ItemsSummary, PhoneLinks } from './order-cells';
 import { OrderRowActions } from './order-row-actions';
 import type { Order, OrderDialog } from './types';
 
@@ -110,7 +111,13 @@ const OrderCard = memo(function OrderCard({
           <dl className="mt-3 space-y-1.5">
             {showStore && <Row label={t('colStore')} value={order.tenant.name} />}
             <Row label={t('colCustomer')} value={order.customerName} />
-            <Row label={t('colWilaya')} value={order.wilaya} muted />
+            <Row label={t('colPhone')} value={<PhoneLinks order={order} />} />
+            <Row label={t('items')} value={<ItemsSummary items={order.items} />} />
+            <Row
+              label={t('colWilaya')}
+              value={order.commune ? `${order.wilaya} · ${order.commune}` : order.wilaya}
+              muted
+            />
             <Row
               label={t('colCodAmount')}
               value={formatTND(order.codAmount)}
@@ -118,7 +125,18 @@ const OrderCard = memo(function OrderCard({
             />
             <Row
               label={t('colCourier')}
-              value={shipmentCarrier(order.shipment)}
+              value={
+                order.shipment?.trackingNumber ? (
+                  <>
+                    {shipmentCarrier(order.shipment)}{' '}
+                    <span dir="ltr" className="font-mono text-xs">
+                      {order.shipment.trackingNumber}
+                    </span>
+                  </>
+                ) : (
+                  shipmentCarrier(order.shipment)
+                )
+              }
               muted
             />
           </dl>
@@ -144,15 +162,15 @@ function Row({
   numeric,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   muted?: boolean;
   numeric?: boolean;
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
       <dd
-        className={`text-end text-sm break-words ${muted ? 'text-muted-foreground' : 'text-foreground'} ${numeric ? 'tabular-nums' : ''}`}
+        className={`min-w-0 text-end text-sm break-words ${muted ? 'text-muted-foreground' : 'text-foreground'} ${numeric ? 'tabular-nums' : ''}`}
       >
         {value}
       </dd>

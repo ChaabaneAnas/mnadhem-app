@@ -13,13 +13,23 @@ export interface Order {
   id: string;
   reference: string;
   customerName: string;
+  customerPhone: string;
   wilaya: string;
+  /** Delegation within the governorate. */
+  commune: string | null;
   codAmount: string | number;
+  items: OrderLine[];
   status: OrderStatus;
   createdAt: string;
   shipment: ShipmentInfo | null;
   /** The store the order belongs to; shown when the list spans several. */
   tenant: { id: string; name: string };
+}
+
+/** One line of an order, as the list shows it. */
+export interface OrderLine {
+  quantity: number;
+  variant: { name: string; sku: string | null; product: { name: string } };
 }
 
 /** How many orders one store has in one status. */

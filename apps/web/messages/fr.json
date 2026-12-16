@@ -161,6 +161,11 @@
     "collectedNotPaid": "Encaissé, pas encore versé"
   },
   "orders": {
+    "colPhone": "Téléphone",
+    "moreItems": "+{count} autre(s)",
+    "callCustomer": "Appeler {name}",
+    "whatsappCustomer": "Écrire à {name} sur WhatsApp",
+    "trackingNumber": "Suivi {number}",
     "loadOlder": "Charger les commandes plus anciennes",
     "loadingOlder": "Chargement…",
     "searchCapped": "Seules les {count} correspondances les plus récentes sont affichées. Précisez la recherche pour trouver une commande plus ancienne.",

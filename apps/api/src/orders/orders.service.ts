@@ -176,7 +176,13 @@ export class OrdersService {
       where,
       include: {
         tenant: { select: { id: true, name: true } },
-        items: { include: { variant: { select: { name: true, sku: true } } } },
+        // What to say on the confirmation call and what to pack.
+        items: {
+          select: {
+            quantity: true,
+            variant: { select: { name: true, sku: true, product: { select: { name: true } } } },
+          },
+        },
         shipment: {
           select: {
             trackingNumber: true,

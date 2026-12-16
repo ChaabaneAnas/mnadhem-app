@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses } from '@/lib/order-status';
+import { ItemsSummary, PhoneLinks } from './order-cells';
 import { OrderRowActions } from './order-row-actions';
 import type { Order, OrderDialog, SortKey, SortState } from './types';
 
@@ -86,7 +87,12 @@ export function OrdersTable({
             </TableHead>
             {showStore && <TableHead className="h-auto px-3 py-3">{t('colStore')}</TableHead>}
 
-            {SORTABLE.slice(0, 2).map((column) => (
+            {SORTABLE.slice(0, 2).map((column, i) => [
+              i === 1 && (
+                <TableHead key="items" className="h-auto px-3 py-3">
+                  {t('items')}
+                </TableHead>
+              ),
               <SortableHead
                 key={column.key}
                 column={column}
@@ -94,14 +100,11 @@ export function OrdersTable({
                 onSort={onSort}
                 label={t(column.label)}
                 hint={t('sortBy', { column: t(column.label) })}
-              />
-            ))}
+              />,
+            ])}
 
             <TableHead className="h-auto px-3 py-3">
               {t('colWilaya')}
-            </TableHead>
-            <TableHead className="h-auto px-3 py-3">
-              {t('colCourier')}
             </TableHead>
 
             {SORTABLE.slice(2).map((column) => (
@@ -116,7 +119,7 @@ export function OrdersTable({
             ))}
 
             {/* Pinned to the row end so the menu stays reachable when the table scrolls. */}
-            <TableHead className="sticky end-0 h-auto w-16 border-s border-border bg-muted px-3 py-3">
+            <TableHead className="sticky end-0 h-auto w-12 border-s border-border bg-muted px-2 py-3">
               <span className="sr-only">{t('colActions')}</span>
             </TableHead>
           </TableRow>
@@ -186,16 +189,20 @@ const OrderTableRow = memo(function OrderTableRow({
         <TableCell className="px-3 py-3 text-sm text-foreground">{order.tenant.name}</TableCell>
       )}
       <TableCell className="min-w-32 max-w-44 px-3 py-3 text-sm whitespace-normal text-foreground">
-        {order.customerName}
+        <span dir="auto" className="line-clamp-2">{order.customerName}</span>
+        <span className="text-xs">
+          <PhoneLinks order={order} />
+        </span>
+      </TableCell>
+      <TableCell className="w-40 max-w-40 px-3 py-3 text-sm whitespace-normal text-foreground 2xl:w-56 2xl:max-w-56">
+        <ItemsSummary items={order.items} />
       </TableCell>
       <TableCell className="px-3 py-3 text-sm tabular-nums text-foreground">
         {formatTND(order.codAmount)}
       </TableCell>
-      <TableCell className="px-3 py-3 text-sm text-muted-foreground">
-        {order.wilaya}
-      </TableCell>
-      <TableCell className="px-3 py-3 text-xs text-muted-foreground">
-        {shipmentCarrier(order.shipment)}
+      <TableCell className="max-w-40 px-3 py-3 text-sm whitespace-normal text-muted-foreground">
+        <span className="block text-foreground">{order.wilaya}</span>
+        {order.commune && <span className="text-xs">{order.commune}</span>}
       </TableCell>
       <TableCell className="px-3 py-3">
         <span
@@ -203,11 +210,22 @@ const OrderTableRow = memo(function OrderTableRow({
         >
           {ts(order.status)}
         </span>
+        {/* The shipment under its status: carrier, then the number customers call about. */}
+        {order.shipment && (
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {shipmentCarrier(order.shipment)}
+            {order.shipment.trackingNumber && (
+              <span dir="ltr" className="block font-mono text-[11px]">
+                {order.shipment.trackingNumber}
+              </span>
+            )}
+          </span>
+        )}
       </TableCell>
       <TableCell className="px-3 py-3 text-xs tabular-nums text-muted-foreground">
         {order.createdAt.slice(0, 10)}
       </TableCell>
-      <TableCell className="sticky end-0 border-s border-border bg-card px-3 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
+      <TableCell className="sticky end-0 border-s border-border bg-card px-2 py-3 text-end group-hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] group-data-[state=selected]:bg-muted">
         <OrderRowActions
           order={order}
           onRun={onRun}

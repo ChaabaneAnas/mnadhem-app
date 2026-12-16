@@ -161,6 +161,11 @@
     "collectedNotPaid": "Collected, not yet paid out"
   },
   "orders": {
+    "colPhone": "Phone",
+    "moreItems": "+{count} more",
+    "callCustomer": "Call {name}",
+    "whatsappCustomer": "Message {name} on WhatsApp",
+    "trackingNumber": "Tracking {number}",
     "loadOlder": "Load older orders",
     "loadingOlder": "Loading…",
     "searchCapped": "Showing the {count} most recent matches. Refine the search to find an older order.",
