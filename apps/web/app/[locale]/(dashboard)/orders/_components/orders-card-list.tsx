@@ -106,6 +106,8 @@ const OrderCard = memo(function OrderCard({
           <div className="flex items-start justify-between gap-2">
             <Link
               href={`/orders/${order.id}`}
+              // One per row: preloading them all costs a request each on every visit.
+              prefetch={false}
               className="break-all rounded-sm font-mono text-xs text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               {order.reference}

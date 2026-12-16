@@ -1,5 +1,6 @@
 {
   "common": {
+    "loading": "Chargement…",
     "storeFallback": "Ma boutique",
     "save": "Enregistrer",
     "saveChanges": "Enregistrer les modifications",

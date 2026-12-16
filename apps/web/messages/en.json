@@ -1,5 +1,6 @@
 {
   "common": {
+    "loading": "Loading…",
     "storeFallback": "My Store",
     "save": "Save",
     "saveChanges": "Save changes",

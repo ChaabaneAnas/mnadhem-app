@@ -1,5 +1,6 @@
 {
   "common": {
+    "loading": "جارٍ التحميل…",
     "storeFallback": "متجري",
     "save": "حفظ",
     "saveChanges": "حفظ التغييرات",

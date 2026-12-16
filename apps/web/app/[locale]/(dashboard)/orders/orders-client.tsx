@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -51,6 +51,22 @@ const isFinished = (status: StatusFilter) => FINISHED_ORDER_STATUSES.includes(st
  * arrives with the page and older ones load per tab on demand. A search
  * (?q=) arrives already matched by the server, across every status.
  */
+// The table shows from `sm` up, the cards below it (see their classes).
+const WIDE = '(min-width: 640px)';
+const subscribeWide = (onChange: () => void) => {
+  const mql = window.matchMedia(WIDE);
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+};
+/**
+ * Whether the table (true) or the cards (false) are on screen; null while the
+ * server renders, which cannot know, so both are drawn and CSS picks. Drawing
+ * only one halves the work of showing the list.
+ */
+function useWide(): boolean | null {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => null);
+}
+
 export function OrdersClient({
   active,
   finished,
@@ -75,6 +91,7 @@ export function OrdersClient({
   now: number;
 }) {
   const t = useTranslations('orders');
+  const wide = useWide();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
@@ -392,33 +409,37 @@ export function OrdersClient({
               </div>
             ) : (
               <>
-                <OrdersTable
-                  orders={shown}
-                  selectedIds={selectedIds}
-                  sort={sort}
-                  onToggle={toggle}
-                  onToggleAll={toggleAll}
-                  onSort={handleSort}
-                  onRun={run}
-                  onCancel={setCancellingOrder}
-                  onOpen={setDialog}
-                  hasAutomatic={hasAutomatic}
-                  pending={pending}
-                  showStore={showStore}
-                  now={now}
-                />
-                <OrdersCardList
-                  orders={shown}
-                  selectedIds={selectedIds}
-                  onToggle={toggle}
-                  onRun={run}
-                  onCancel={setCancellingOrder}
-                  onOpen={setDialog}
-                  hasAutomatic={hasAutomatic}
-                  pending={pending}
-                  showStore={showStore}
-                  now={now}
-                />
+                {wide !== false && (
+                  <OrdersTable
+                    orders={shown}
+                    selectedIds={selectedIds}
+                    sort={sort}
+                    onToggle={toggle}
+                    onToggleAll={toggleAll}
+                    onSort={handleSort}
+                    onRun={run}
+                    onCancel={setCancellingOrder}
+                    onOpen={setDialog}
+                    hasAutomatic={hasAutomatic}
+                    pending={pending}
+                    showStore={showStore}
+                    now={now}
+                  />
+                )}
+                {wide !== true && (
+                  <OrdersCardList
+                    orders={shown}
+                    selectedIds={selectedIds}
+                    onToggle={toggle}
+                    onRun={run}
+                    onCancel={setCancellingOrder}
+                    onOpen={setDialog}
+                    hasAutomatic={hasAutomatic}
+                    pending={pending}
+                    showStore={showStore}
+                    now={now}
+                  />
+                )}
                 {visible.length > shown.length && (
                   <div className="mt-4 flex items-center justify-center gap-3">
                     <p className="text-xs text-muted-foreground tabular-nums">
