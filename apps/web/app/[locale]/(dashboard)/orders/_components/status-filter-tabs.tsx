@@ -25,7 +25,8 @@ export function StatusFilterTabs({
   const ts = useTranslations('orderStatus');
 
   return (
-    <Tabs value={value} onValueChange={(next) => onChange(next as StatusFilter)}>
+    // min-w-0: inside a flex row the strip would otherwise grow past the screen instead of scrolling.
+    <Tabs className="w-full min-w-0 sm:w-auto" value={value} onValueChange={(next) => onChange(next as StatusFilter)}>
       <TabsList>
         <TabsTrigger value="ALL">
           {t('filterAll')}
