@@ -36,6 +36,21 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-warning-strong: var(--warning-strong);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-line: var(--caution-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -109,6 +124,23 @@ body {
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(0.279 0.041 260.031);      /* slate-800 */
   --sidebar-ring: oklch(0.723 0.150 149.579);        /* green-500 — visible on the rail */
+
+  /* Status tones: text, soft fill and line. Settled/active reuses --accent as its text. */
+  --success-soft: oklch(0.982 0.018 155.826);        /* green-50 */
+  --success-line: oklch(0.925 0.084 155.995);        /* green-200 */
+  --info: oklch(0.424 0.199 265.638);                /* blue-800 */
+  --info-soft: oklch(0.97 0.014 254.604);            /* blue-50 */
+  --info-line: oklch(0.882 0.059 254.128);           /* blue-200 */
+  --warning: oklch(0.473 0.137 46.201);              /* amber-800 */
+  --warning-soft: oklch(0.987 0.022 95.277);         /* amber-50 */
+  --warning-line: oklch(0.879 0.169 91.605);         /* amber-300 */
+  --warning-strong: oklch(0.828 0.189 84.429);       /* amber-400 — count badges on the rail */
+  --caution: oklch(0.47 0.157 37.304);               /* orange-800 */
+  --caution-soft: oklch(0.98 0.016 73.684);          /* orange-50 */
+  --caution-line: oklch(0.837 0.128 66.29);          /* orange-300 */
+  --danger: oklch(0.444 0.177 26.899);               /* red-800 */
+  --danger-soft: oklch(0.971 0.013 17.38);           /* red-50 */
+  --danger-line: oklch(0.885 0.062 18.334);          /* red-200 */
 }
 
 /*
@@ -157,6 +189,22 @@ body {
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.527 0.120 150.069);        /* green-700 */
+
+  --success-soft: oklch(0.393 0.095 152.535 / 25%);
+  --success-line: oklch(0.393 0.095 152.535);
+  --info: oklch(0.809 0.105 251.813);                /* blue-300 */
+  --info-soft: oklch(0.379 0.146 265.522 / 30%);
+  --info-line: oklch(0.379 0.146 265.522);
+  --warning: oklch(0.879 0.169 91.605);              /* amber-300 */
+  --warning-soft: oklch(0.414 0.112 45.904 / 30%);
+  --warning-line: oklch(0.473 0.137 46.201);
+  --warning-strong: oklch(0.828 0.189 84.429);
+  --caution: oklch(0.837 0.128 66.29);               /* orange-300 */
+  --caution-soft: oklch(0.408 0.123 38.172 / 30%);
+  --caution-line: oklch(0.47 0.157 37.304);
+  --danger: oklch(0.808 0.114 19.571);               /* red-300 */
+  --danger-soft: oklch(0.396 0.141 25.723 / 30%);
+  --danger-line: oklch(0.444 0.177 26.899);
 }
 
 @layer base {

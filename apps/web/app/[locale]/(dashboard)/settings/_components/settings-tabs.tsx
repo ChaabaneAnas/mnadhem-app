@@ -19,6 +19,7 @@ function useGroups({ office, manager }: Access) {
         { href: '/settings', alt: '/settings/store', label: office ? t('office') : t('store') },
         { href: '/settings/carriers', label: t('carriers') },
         { href: '/settings/pickup', label: t('pickup') },
+        { href: '/settings/billing', label: t('billing') },
       ],
     },
     {

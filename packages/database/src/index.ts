@@ -15,3 +15,4 @@ export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 if (process.env['NODE_ENV'] !== 'production') globalForPrisma.prisma = prisma;
 export * from './workspace';
 export * from './invite';
+export * from './billing';

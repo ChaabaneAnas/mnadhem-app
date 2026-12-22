@@ -84,12 +84,13 @@ function token(scope, userId) {
 }
 
 /** `scope`: a store id, or `{ workspaceId, storeId }` (storeId null = all stores). */
-export async function api(method, path, body, scope, userId = E2E_USER) {
+export async function api(method, path, body, scope, userId = E2E_USER, headers = {}) {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token(scope, userId)}`,
+      ...headers,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -121,6 +122,8 @@ export async function wipeTenant(slug) {
   }
   // The workspace may outlive its store when an earlier run stopped half-way.
   // Deleting it takes its staff and carrier accounts with it.
+  await prisma.adminAction.deleteMany({ where: { workspace: { slug, stores: { none: {} } } } });
+  await prisma.subscriptionPayment.deleteMany({ where: { workspace: { slug, stores: { none: {} } } } });
   await prisma.workspace.deleteMany({ where: { slug, stores: { none: {} } } });
 }
 
@@ -133,6 +136,8 @@ export async function createFixtureOffice(slug, storeSlugs) {
   const old = await prisma.workspace.findUnique({ where: { slug }, include: { stores: true } });
   if (old) {
     for (const s of old.stores) await wipeTenant(s.slug);
+    await prisma.adminAction.deleteMany({ where: { workspaceId: old.id } });
+    await prisma.subscriptionPayment.deleteMany({ where: { workspaceId: old.id } });
     await prisma.workspace.delete({ where: { id: old.id } });
   }
   await ensureUser(E2E_USER);
@@ -148,6 +153,8 @@ export async function wipeOffice(slug) {
   const ws = await prisma.workspace.findUnique({ where: { slug }, include: { stores: true } });
   if (!ws) return;
   for (const s of ws.stores) await wipeTenant(s.slug);
+  await prisma.adminAction.deleteMany({ where: { workspaceId: ws.id } });
+  await prisma.subscriptionPayment.deleteMany({ where: { workspaceId: ws.id } });
   await prisma.workspace.deleteMany({ where: { id: ws.id } });
 }
 

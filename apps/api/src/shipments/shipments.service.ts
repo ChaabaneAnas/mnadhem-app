@@ -32,7 +32,8 @@ export class ShipmentsService {
       where: {
         status: ShipmentStatus.DELIVERED,
         remittedAt: null,
-        order: { tenantId: { in: storeIds }, deletedAt: null },
+        tenantId: { in: storeIds },
+        order: { deletedAt: null },
       },
       orderBy: { updatedAt: 'desc' },
       omit: { labelPdf: true },
@@ -88,7 +89,8 @@ export class ShipmentsService {
           id: { in: requested },
           status: ShipmentStatus.DELIVERED,
           remittedAt: null,
-          order: { tenantId: { in: storeIds }, deletedAt: null },
+          tenantId: { in: storeIds },
+        order: { deletedAt: null },
         },
         select: { id: true },
       });

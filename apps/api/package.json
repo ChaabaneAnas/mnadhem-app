@@ -6,6 +6,7 @@
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main",
+    "platform-admin": "node dist/platform-admin",
     "lint": "eslint --max-warnings 0",
     "check-types": "tsc --noEmit"
   },

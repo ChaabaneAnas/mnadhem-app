@@ -24,7 +24,7 @@ export class StatsService {
         where: { deletedAt: null, stockAvailable: { lte: LOW_STOCK_THRESHOLD }, product: { tenantId, deletedAt: null } },
       }),
       this.prisma.shipment.count({
-        where: { status: ShipmentStatus.DELIVERED, remittedAt: null, order: { tenantId, deletedAt: null } },
+        where: { status: ShipmentStatus.DELIVERED, remittedAt: null, tenantId, order: { deletedAt: null } },
       }),
     ]);
     return { toDo, lowStock, unpaid };

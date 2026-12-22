@@ -35,3 +35,11 @@ yarn-error.log*
 
 # ui
 dist/
+
+# local tool state
+.superpowers/
+**/.impeccable/live/
+
+# private documents kept beside the project
+docs/Imprimer.pdf
+docs/qcm-*.pdf

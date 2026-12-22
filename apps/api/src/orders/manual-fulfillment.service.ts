@@ -53,6 +53,7 @@ export class ManualFulfillmentService {
         shipment = await tx.shipment.create({
           data: {
             orderId: order.id,
+            tenantId: order.tenantId,
             trackingNumber: numbers.get(order.id),
             courier: carrier.courier,
             courierAccountId: carrier.id,

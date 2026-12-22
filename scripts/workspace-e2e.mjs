@@ -74,7 +74,7 @@ async function main() {
     where: { id: labelled.id },
     data: {
       status: OrderStatus.READY_FOR_SHIPMENT,
-      shipment: { create: { trackingNumber: tracking, courier: Courier.ARAMEX, courierAccountId: aramexA.id, awbGeneratedAt: new Date() } },
+      shipment: { create: { tenantId: labelled.tenantId, trackingNumber: tracking, courier: Courier.ARAMEX, courierAccountId: aramexA.id, awbGeneratedAt: new Date() } },
     },
   });
   eq('other workspace answered', (await hook(B, 'secret-b', tracking, 'DELIVERED')).status, 200);

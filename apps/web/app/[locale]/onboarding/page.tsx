@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { prisma } from '@mnadhem/database';
 import { auth } from '@/auth';
 import { redirect } from '@/i18n/navigation';
 import { signOutAction } from '../(dashboard)/account-actions';
@@ -24,6 +25,9 @@ export default async function OnboardingPage({
   if (!session) redirect({ href: '/sign-in', locale });
   // `redirect` above throws, so `session` is non-null past this point.
   if (session!.user.activeWorkspaceId) redirect({ href: '/inventory', locale });
+  // A platform admin has no store to create.
+  const account = await prisma.user.findUnique({ where: { id: session!.user.id }, select: { isPlatformAdmin: true } });
+  if (account?.isPlatformAdmin) redirect({ href: '/admin', locale });
 
   const t = await getTranslations('onboarding');
   const tn = await getTranslations('nav');

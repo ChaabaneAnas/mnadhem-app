@@ -181,6 +181,7 @@ export class OrderFulfillmentService {
         await tx.shipment.create({
           data: {
             orderId: order.id,
+            tenantId: order.tenantId,
             trackingNumber: awb.awbNumber,
             courier: courier.account.courier,
             courierAccountId: courier.account.id,

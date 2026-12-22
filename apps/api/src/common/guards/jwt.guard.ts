@@ -1,8 +1,16 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable, SetMetadata, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PricingService } from '../../billing/pricing.service';
 import type { RequestScope } from '../scope';
+import { subscriptionState } from '@mnadhem/database';
+
+const ALLOW_EXPIRED = 'allowExpired';
+
+/** Lets a route write after the subscription has gone read-only (billing itself, so they can pay). */
+export const AllowExpired = () => SetMetadata(ALLOW_EXPIRED, true);
 
 export interface JwtPayload {
   sub?: string;
@@ -18,16 +26,23 @@ export interface AuthenticatedRequest extends Request {
   user: RequestScope;
 }
 
+export function extractBearer(req: Request): string | undefined {
+  const [type, token] = req.headers.authorization?.split(' ') ?? [];
+  return type === 'Bearer' ? token : undefined;
+}
+
 @Injectable()
 export class JwtGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly prisma: PrismaService,
+    private readonly reflector: Reflector,
+    private readonly pricing: PricingService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = this.extractBearer(req);
+    const token = extractBearer(req);
     if (!token) throw new UnauthorizedException();
 
     let payload: JwtPayload;
@@ -54,6 +69,7 @@ export class JwtGuard implements CanActivate {
       where: { id: workspaceId },
       select: {
         kind: true,
+        paidUntil: true,
         staff: { where: { userId }, select: { role: true } },
         stores: { select: { id: true } },
       },
@@ -64,6 +80,18 @@ export class JwtGuard implements CanActivate {
     const allStores = workspace.stores.map((s) => s.id);
     if (storeId && !allStores.includes(storeId)) throw new UnauthorizedException();
 
+    // Read-only once the grace period is over: reads still work, writes wait for a payment.
+    // Courier webhooks do not pass through here, so stock keeps moving.
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      subscriptionState(workspace.paidUntil, await this.pricing.rules()) === 'READ_ONLY' &&
+      !this.reflector.getAllAndOverride<boolean>(ALLOW_EXPIRED, [context.getHandler(), context.getClass()])
+    )
+      throw new HttpException(
+        { code: 'SUBSCRIPTION_EXPIRED', message: 'Subscription expired: renew it to make changes.' },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+
     req.user = {
       userId,
       workspaceId,
@@ -73,10 +101,5 @@ export class JwtGuard implements CanActivate {
       writeStoreId: storeId,
     };
     return true;
-  }
-
-  private extractBearer(req: Request): string | undefined {
-    const [type, token] = req.headers.authorization?.split(' ') ?? [];
-    return type === 'Bearer' ? token : undefined;
   }
 }

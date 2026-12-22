@@ -68,7 +68,8 @@ export async function computeTenantMetrics(
       where: {
         status: ShipmentStatus.DELIVERED,
         remittedAt: null,
-        order: { tenantId, deletedAt: null },
+        tenantId,
+        order: { deletedAt: null },
       },
     }),
   ]);

@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { JwtGuard } from './guards/jwt.guard';
 import { StaffRolesGuard } from './guards/staff-roles.guard';
 import { SecretCipherService } from './crypto/secret-cipher.service';
+import { PricingService } from '../billing/pricing.service';
 
 @Global()
 @Module({
@@ -12,7 +13,8 @@ import { SecretCipherService } from './crypto/secret-cipher.service';
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  providers: [JwtGuard, StaffRolesGuard, SecretCipherService],
-  exports: [JwtModule, JwtGuard, StaffRolesGuard, SecretCipherService],
+  // PricingService is here because JwtGuard reads the grace period from the live price list.
+  providers: [JwtGuard, StaffRolesGuard, SecretCipherService, PricingService],
+  exports: [JwtModule, JwtGuard, StaffRolesGuard, SecretCipherService, PricingService],
 })
 export class CommonModule {}

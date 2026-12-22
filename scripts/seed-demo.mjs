@@ -119,6 +119,8 @@ async function wipe(slug) {
   await prisma.webhookEvent.deleteMany({ where: { tenantId: { in: storeIds } } });
   await prisma.order.deleteMany({ where: { tenantId: { in: storeIds } } });
   await prisma.tenant.deleteMany({ where: { id: { in: storeIds } } });
+  await prisma.adminAction.deleteMany({ where: { workspaceId: workspace.id } });
+  await prisma.subscriptionPayment.deleteMany({ where: { workspaceId: workspace.id } });
   await prisma.workspace.delete({ where: { id: workspace.id } });
 }
 
@@ -197,6 +199,7 @@ async function fillStore(tenant, { products, phonePrefix, share = 1 }) {
         ...(shipmentStatus && {
           shipment: {
             create: {
+              tenantId: tenant.id,
               trackingNumber: awb,
               courier: Courier.ARAMEX,
               status: shipmentStatus,

@@ -11,6 +11,7 @@ import { ScopeSwitcher } from './_components/scope-switcher';
 import { UserMenu } from './_components/user-menu';
 import { TopBar } from './_components/top-bar';
 import { TabBar } from './_components/tab-bar';
+import { SubscriptionBanner } from './_components/subscription-banner';
 import { reachableWorkspaces } from '@/lib/scopes';
 import {
     Sidebar,
@@ -52,14 +53,17 @@ export default async function DashboardLayout({
           `\u2068${user.activeWorkspaceName}\u2069 · ${t('storeCount', { count: storeCount })}`
         : undefined;
 
-    const [member, counts] = await Promise.all([
+    const [member, counts, account] = await Promise.all([
         prisma.workspaceMember.findUnique({
             where: { workspaceId_userId: { workspaceId: user.activeWorkspaceId!, userId: user.id } },
             select: { role: true },
         }),
         // The counts are a hint; a failure must not take the whole app down with it.
         apiRequest<NavCounts>('/stats/nav-counts').catch(() => null),
+        prisma.user.findUnique({ where: { id: user.id }, select: { isPlatformAdmin: true } }),
     ]);
+    // Platform admins work in the console only, even when they own a store.
+    if (account?.isPlatformAdmin) redirect({ href: '/admin', locale });
 
     return (
         <SidebarProvider>
@@ -102,6 +106,9 @@ export default async function DashboardLayout({
             <SidebarInset>
                 <Suspense fallback={<div className="h-12 shrink-0 border-b border-border" />}>
                     <TopBar storeName={scopeTitle} office={office} />
+                </Suspense>
+                <Suspense>
+                    <SubscriptionBanner workspaceId={user.activeWorkspaceId!} />
                 </Suspense>
                 <div className="flex-1 overflow-auto max-md:pb-16">{children}</div>
                 <TabBar />

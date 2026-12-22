@@ -1,11 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { prisma } from '@mnadhem/database';
 import { auth, signOut, unstable_update } from '@/auth';
-import { codedError } from '@/lib/api';
+import { ADMIN_PASS_COOKIE, codedError } from '@/lib/api';
 
 export async function signOutAction(): Promise<void> {
+  (await cookies()).delete(ADMIN_PASS_COOKIE);
   await signOut({ redirectTo: '/sign-in' });
 }
 

@@ -77,6 +77,27 @@ enum StaffRole {
   STAFF
 }
 
+/// Subscription tier of a workspace; prices and order allowances live in the PriceList table.
+enum Plan {
+  STARTER
+  PRO
+  UNLIMITED
+}
+
+/// How a subscription payment reached us. Online payment comes later.
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  D17
+}
+
+/// A declared transfer or D17 payment waits for a platform admin; cash is confirmed when recorded.
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
 /// How the tenant captures orders — determines onboarding path and sync-warning behaviour.
 enum StoreType {
   MANUAL
@@ -90,18 +111,37 @@ enum StoreType {
 
 /// Platform-level user account. A user can be staff of several workspaces.
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String?
-  passwordHash String?
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  passwordHash    String?
   /// Preferred UI language (BCP-47 short code: "fr", "ar", "en").
   /// Synced into the NEXT_LOCALE cookie so it follows the user across devices.
-  locale       String   @default("fr")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  locale          String   @default("fr")
+  /// Runs Mnadhem itself: sees the admin console, never the store app. Set only
+  /// by the platform-admin command (apps/api/src/platform-admin.ts).
+  isPlatformAdmin Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   memberships          TenantMember[]
   workspaceMemberships WorkspaceMember[]
+  adminTotp            AdminTotp?
+}
+
+/// A platform admin's authenticator app. Replaced whole when a new key is issued.
+model AdminTotp {
+  userId      String    @id
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Encrypted by SecretCipherService.
+  secret      String
+  /// Console passes carry this value, so a new key ends the sessions opened with the old one.
+  enrolledAt  DateTime
+  /// The 30-second step of the last code accepted; that one and older are refused.
+  lastStep    Int?
+  /// Wrong codes in a row.
+  failures    Int       @default(0)
+  lockedUntil DateTime?
 }
 
 /// The customer account: a solo merchant (one store) or a fulfillment office
@@ -115,6 +155,17 @@ model Workspace {
   kind      WorkspaceKind @default(MERCHANT)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+
+  // --- Subscription (prepaid) ---
+  // Paid by the workspace, once for all its stores. A new workspace starts
+  // with a 14-day trial; each confirmed payment moves paidUntil forward.
+  plan                  Plan     @default(STARTER)
+  /// Set from the live price list's trial when created; the default is a fallback.
+  paidUntil             DateTime @default(dbgenerated("(timezone('UTC'::text, now()) + '14 days'::interval)"))
+  /// Per-month price agreed for the current plan; cleared when the plan changes. Null: the price list's.
+  customMonthlyMillimes Int?
+  /// Free text for platform admins only; merchants never see it.
+  adminNote             String?
 
   // --- Pickup address ---
   // Where couriers collect parcels: the merchant's, or the office's warehouse.
@@ -138,6 +189,8 @@ model Workspace {
   staff           WorkspaceMember[]
   invites         Invite[]
   courierAccounts CourierAccount[]
+  payments        SubscriptionPayment[]
+  adminActions    AdminAction[]
 }
 
 /// A person working for a workspace, with access to all of its stores.
@@ -202,6 +255,7 @@ model Tenant {
   members         TenantMember[]
   products        Product[]
   orders          Order[]
+  shipments       Shipment[]
   webhookEvents   WebhookEvent[]
   metricSnapshots MetricSnapshot[]
 
@@ -478,6 +532,11 @@ model Shipment {
   orderId String @unique
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  /// Copy of order.tenantId (an order never changes store), so per-store
+  /// shipment queries use an index instead of scanning every store's shipments.
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -486,7 +545,80 @@ model Shipment {
   /// Two carriers may issue the same number, so it is unique per account only.
   @@unique([courierAccountId, trackingNumber])
   /// Backs the awaiting-remittance sum, which runs on every dashboard load
-  @@index([status, remittedAt])
+  @@index([tenantId, status, remittedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Billing
+// ---------------------------------------------------------------------------
+
+/// One payment for a prepaid period. Confirming it extends the workspace's
+/// paidUntil by `months`, inside the same transaction, exactly once.
+model SubscriptionPayment {
+  id             String        @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  plan           Plan
+  months         Int
+  /// TND in millimes (1 TND = 1000), fixed from the price list when declared.
+  amountMillimes Int
+  method         PaymentMethod
+  /// The price list that priced it; null for payments made before price lists existed.
+  priceListId    String?
+  priceList      PriceList?    @relation(fields: [priceListId], references: [id], onDelete: Restrict)
+  /// Transfer or D17 reference given by the merchant, or a note for cash.
+  reference      String?
+  status         PaymentStatus @default(PENDING)
+  declaredById   String
+  confirmedById  String?
+  confirmedAt    DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// One version of the prices. A version with no effectiveFrom is the draft
+/// (at most one); the live one is the latest whose effectiveFrom has passed.
+/// A payment is priced from the live version on the day it is declared, so a
+/// new version never re-prices time already paid: customers keep their old
+/// price until they renew.
+model PriceList {
+  id            String    @id @default(cuid())
+  version       Int       @unique
+  effectiveFrom DateTime?
+  /// [{ plan, name, monthlyMillimes, orders (null: no limit), visible }], one per Plan.
+  plans         Json
+  /// [{ months, discountPct, offered }]
+  periods       Json
+  trialDays     Int
+  graceDays     Int
+  warnDays      Int
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  payments SubscriptionPayment[]
+
+  @@index([effectiveFrom])
+}
+
+/// Every change a platform admin makes, with why. Never updated or deleted.
+model AdminAction {
+  id          String     @id @default(cuid())
+  actorId     String
+  /// PAYMENT_CONFIRMED, PAYMENT_REJECTED, CASH_RECORDED, DAYS_EXTENDED, PLAN_CHANGED,
+  /// CUSTOM_PRICE_SET, NOTE_SAVED, PRICE_LIST_SCHEDULED, PRICE_LIST_CANCELLED
+  action      String
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  reason      String?
+  /// What changed, e.g. { from, to } or the payment's id and amount.
+  detail      Json?
+  createdAt   DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([workspaceId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

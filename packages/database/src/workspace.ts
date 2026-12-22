@@ -1,4 +1,5 @@
 import { StaffRole, StoreType, WorkspaceKind, type Prisma, type PrismaClient, type Tenant, type Workspace } from '../generated/prisma';
+import { trialEnd } from './billing';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -32,6 +33,7 @@ export async function createMerchantWorkspace(
         name: input.name,
         slug: input.slug,
         kind: WorkspaceKind.MERCHANT,
+        paidUntil: await trialEnd(tx),
         staff: { create: { userId: input.userId, role: StaffRole.OWNER } },
       },
     });
@@ -55,7 +57,7 @@ export async function createMerchantWorkspace(
  *
  * Throws Prisma P2002 when the slug is taken.
  */
-export function createFulfillmentWorkspace(
+export async function createFulfillmentWorkspace(
   db: Db,
   input: { userId: string; name: string; slug: string },
 ): Promise<Workspace> {
@@ -64,6 +66,7 @@ export function createFulfillmentWorkspace(
       name: input.name,
       slug: input.slug,
       kind: WorkspaceKind.FULFILLMENT,
+      paidUntil: await trialEnd(db),
       staff: { create: { userId: input.userId, role: StaffRole.OWNER } },
     },
   });

@@ -53,7 +53,18 @@ const initials = (text: string) =>
     .toUpperCase();
 
 /** Who is signed in, at the foot of the rail; its menu holds language and Sign out. */
-export function UserMenu({ name, email, role }: { name: string | null; email: string; role: string | null }) {
+export function UserMenu({
+  name,
+  email,
+  role,
+  accountLink = true,
+}: {
+  name: string | null;
+  email: string;
+  role: string | null;
+  /** False in the admin console: the account page belongs to the store app. */
+  accountLink?: boolean;
+}) {
   const t = useTranslations('nav');
   const { locale, switchTo, pending } = useSwitchLocale();
   const shown = name || email;
@@ -79,12 +90,14 @@ export function UserMenu({ name, email, role }: { name: string | null; email: st
           <span className="block truncate text-xs text-muted-foreground">{email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/settings/account">
-            <UserRound size={15} />
-            {t('yourAccount')}
-          </Link>
-        </DropdownMenuItem>
+        {accountLink && (
+          <DropdownMenuItem asChild>
+            <Link href="/settings/account">
+              <UserRound size={15} />
+              {t('yourAccount')}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={pending} className="gap-2">
             <Languages size={15} />

@@ -54,7 +54,7 @@ async function newLabelledOrder(variant, trackingNumber) {
     data: {
       status: OrderStatus.READY_FOR_SHIPMENT,
       shipment: {
-        create: { trackingNumber, courier: Courier.ARAMEX, courierAccountId: aramex.id, awbGeneratedAt: new Date() },
+        create: { tenantId: order.tenantId, trackingNumber, courier: Courier.ARAMEX, courierAccountId: aramex.id, awbGeneratedAt: new Date() },
       },
     },
   });
