@@ -56,7 +56,7 @@ export function SidebarNav({ counts }: { counts: NavCounts | null }) {
                     <span
                       className={`shrink-0 rounded-full px-2 py-px text-[11px] tabular-nums ${
                         item.count === 'lowStock'
-                          ? 'bg-amber-400/15 text-amber-300'
+                          ? 'bg-warning-strong/15 text-warning-strong'
                           : 'bg-sidebar-foreground/10 text-sidebar-foreground/80'
                       }`}
                     >

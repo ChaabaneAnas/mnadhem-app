@@ -48,12 +48,13 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <ol className="divide-y divide-border rounded-lg border border-border bg-card">
           {rows.map((a, i) => (
             <li key={a.id} className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3 text-sm">
-              <span className="w-36 shrink-0 text-xs tabular-nums text-muted-foreground">{formatDateTime(a.createdAt)}</span>
-              <span className="min-w-0 flex-1">
+              <span className="shrink-0 sm:w-36 text-xs tabular-nums text-muted-foreground">{formatDateTime(a.createdAt)}</span>
+              {/* On a phone the entry takes its own full line, under when and who. */}
+              <span className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
                 {sentences[i]}
-                {a.reason && <span className="block text-xs text-muted-foreground">“{a.reason}”</span>}
+                {a.reason && <span className="block text-xs text-muted-foreground"><bdi>“{a.reason}”</bdi></span>}
               </span>
-              <span className="text-xs text-muted-foreground">{a.actor?.name || a.actor?.email || a.actorId}</span>
+              <span className="text-xs text-muted-foreground max-sm:flex-1">{a.actor?.name || a.actor?.email || a.actorId}</span>
               {a.workspace?.id && (
                 <Link href={`/admin/subscriptions?ws=${a.workspace.id}`} className="text-xs font-medium text-accent hover:underline">{t('open')}</Link>
               )}

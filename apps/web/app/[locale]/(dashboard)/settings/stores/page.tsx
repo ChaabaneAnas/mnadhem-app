@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { getStores } from '../actions';
 import { StoresSection } from '../_components/stores-section';
+import { sectionTitle } from '../_components/section-title';
+
+export const generateMetadata = sectionTitle('stores');
 
 export default async function StoresPage() {
   const [stores, t] = await Promise.all([getStores(), getTranslations('settings.stores')]);

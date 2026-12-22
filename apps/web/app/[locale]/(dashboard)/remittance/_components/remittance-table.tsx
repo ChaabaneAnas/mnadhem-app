@@ -34,6 +34,7 @@ export interface AwaitingShipment {
 
 export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }) {
   const t = useTranslations('remittance');
+  const to = useTranslations('orders');
   const getError = useErrorMessage();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
@@ -211,7 +212,7 @@ export function RemittanceTable({ shipments }: { shipments: AwaitingShipment[] }
               <TableHead className="text-start">{t('colCustomer')}</TableHead>
               <TableHead className="text-start">{t('colWilaya')}</TableHead>
               <TableHead className="text-start">{t('colAmount')}</TableHead>
-              <TableHead className="w-24" />
+              <TableHead className="w-24"><span className="sr-only">{to('colActions')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

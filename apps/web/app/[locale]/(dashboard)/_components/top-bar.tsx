@@ -82,7 +82,7 @@ export function TopBar({ storeName, office }: { storeName: string; office: boole
           )}
         </ol>
       </nav>
-      <form role="search" onSubmit={find} className="relative w-48 shrink-0 sm:w-64">
+      <form role="search" onSubmit={find} className="relative w-48 max-w-3/5 shrink-0 sm:w-64">
         <Search size={14} aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           ref={input}
@@ -91,9 +91,9 @@ export function TopBar({ storeName, office }: { storeName: string; office: boole
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('findOrder')}
           aria-label={t('findOrder')}
-          className="h-8 w-full rounded-md border border-input bg-background ps-8 pe-14 text-sm outline-none placeholder:text-muted-foreground max-sm:placeholder:text-xs focus-visible:ring-2 focus-visible:ring-ring/40 max-sm:pe-2"
+          className="h-8 w-full rounded-md border border-input bg-background ps-8 pe-14 text-sm outline-none placeholder:text-muted-foreground max-sm:placeholder:text-xs focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring max-sm:pe-2"
         />
-        <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 font-sans text-[10px] text-muted-foreground max-sm:hidden">
+        <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 font-sans text-[11px] text-muted-foreground max-sm:hidden">
           Ctrl K
         </kbd>
       </form>

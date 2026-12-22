@@ -34,6 +34,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "dashboardShort": "Dashboard",
     "inventory": "Inventory",
     "orders": "Orders",
     "settings": "Settings",
@@ -640,6 +641,11 @@
     "undo": "Undo",
     "undone": "{reference} is awaiting payout again"
   },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address doesn't lead anywhere. Check the link, or start again from the app.",
+    "home": "Go to Mnadhem"
+  },
   "invite": {
     "title": "Invitation",
     "join": "Join {workspace}",
@@ -648,6 +654,7 @@
     "accept": "Join",
     "createAccount": "Create an account",
     "signIn": "I already have an account",
+    "openApp": "Go to Mnadhem",
     "role": {
       "OWNER": "Owner",
       "ADMIN": "Admin: everything except managing other admins",
@@ -660,6 +667,8 @@
     }
   },
   "orderDetails": {
+    "notFound": "Order not found",
+    "notFoundHint": "Check the link, or look for the order in the list.",
     "title": "Order {reference}",
     "back": "Back to orders",
     "createdOn": "Created {date}",
@@ -843,6 +852,7 @@
       "search": "Search",
       "searchPlaceholder": "Name, slug or phone",
       "plan": "Plan",
+      "anyKind": "Any",
       "any": "Any",
       "kind": "Type",
       "empty": "No workspace matches.",
@@ -941,6 +951,11 @@
       "scheduleTitle": "Publish the new prices",
       "startsOn": "Starts on",
       "why": "Why (optional)",
+      "confirmTitle": "Publish these prices?",
+      "confirmNow": "All merchants see them as soon as you confirm. Time already paid does not change.",
+      "confirmFrom": "Merchants see them from {date}. Time already paid does not change.",
+      "priceChange": "{from} now, then {to}",
+      "confirmSamePrices": "Monthly prices stay the same. The order limits, plans offered, periods or rules change.",
       "scheduleHint": "Merchants see the new prices from this date. Nothing changes for time already paid.",
       "schedule": "Schedule",
       "versions": "Versions",

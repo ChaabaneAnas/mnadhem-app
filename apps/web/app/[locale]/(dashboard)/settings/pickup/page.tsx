@@ -105,7 +105,7 @@ export default function PickupPage() {
       </div>
 
       {loadError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-xs text-danger">
           <AlertCircle size={14} className="shrink-0" />
           <span className="min-w-0 flex-1">{getError(loadError)}</span>
           <Button size="sm" variant="outline" onClick={reload} className="rounded-md text-xs">
@@ -184,7 +184,7 @@ function TextField({
           <FormLabel>
             {label}
             {required && (
-              <span aria-hidden className="ms-0.5 text-red-700 dark:text-red-400">
+              <span aria-hidden className="ms-0.5 text-danger">
                 *
               </span>
             )}

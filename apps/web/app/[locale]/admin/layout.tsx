@@ -7,7 +7,7 @@ import { AdminNav } from './_components/admin-nav';
 
 export async function generateMetadata() {
   const t = await getTranslations('admin');
-  return { title: { template: `%s · ${t('title')}`, default: t('title') } };
+  return { title: { template: `%s · ${t('title')} · Mnadhem`, default: t('title') } };
 }
 
 /**

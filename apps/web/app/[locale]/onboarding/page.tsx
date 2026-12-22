@@ -33,7 +33,7 @@ export default async function OnboardingPage({
   const tn = await getTranslations('nav');
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
       <OnboardingWizard
         initialError={error}
         initialTrack={track === 'MANUAL' || track === 'STOREFRONT' || track === 'OFFICE' ? track : undefined}
@@ -51,6 +51,6 @@ export default async function OnboardingPage({
           {tn('signOut')}
         </button>
       </form>
-    </div>
+    </main>
   );
 }

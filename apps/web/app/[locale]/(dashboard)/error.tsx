@@ -20,7 +20,7 @@ export default function DashboardError({
     <div className="p-4 sm:p-6 lg:p-8">
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400"
+        className="flex flex-wrap items-center gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
       >
         <AlertCircle size={16} className="shrink-0" />
         <span className="min-w-0 flex-1">{getError(error)}</span>

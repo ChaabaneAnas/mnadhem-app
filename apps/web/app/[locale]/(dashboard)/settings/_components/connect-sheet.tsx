@@ -104,12 +104,12 @@ export function TestResult({
   if (!shown) return null;
 
   return shown.ok ? (
-    <p role="status" className="flex items-start gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-300">
+    <p role="status" className="flex items-start gap-2 rounded-md border border-success-line bg-success-soft px-3 py-2 text-xs text-success">
       <CheckCircle2 size={14} className="mt-px shrink-0" />
       {t('connectedOk', { name: carrier })}
     </p>
   ) : (
-    <div role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+    <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger">
       <XCircle size={14} className="mt-px shrink-0" />
       <div className="min-w-0">
         <p className="font-medium">{t('connectFailed', { name: carrier })}</p>

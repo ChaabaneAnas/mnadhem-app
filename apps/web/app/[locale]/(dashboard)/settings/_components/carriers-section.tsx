@@ -111,8 +111,8 @@ function CarrierState({ carrier }: { carrier: Carrier }) {
   const [label, tone] = !carrier.enabled
     ? [t('carrierDisabled'), 'border-border text-muted-foreground']
     : carrier.lastTestOk === false
-      ? [t('testFailed'), 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400']
-      : [isManual(carrier) ? t('carrierEnabled') : t('carrierConnected'), 'border-green-200 bg-green-50 text-green-800 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-300'];
+      ? [t('testFailed'), 'border-danger-line bg-danger-soft text-danger']
+      : [isManual(carrier) ? t('carrierEnabled') : t('carrierConnected'), 'border-success-line bg-success-soft text-success'];
   return (
     <span className={`hidden shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline ${tone}`}>
       {label}

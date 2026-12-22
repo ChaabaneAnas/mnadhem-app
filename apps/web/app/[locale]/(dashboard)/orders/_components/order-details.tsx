@@ -121,7 +121,7 @@ export function OrderDetails({ order, now }: { order: OrderDetail; now: number }
         ) : (
           <>
             <p
-              className={`mb-2 text-sm ${customer.returned > 0 ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-foreground'}`}
+              className={`mb-2 text-sm ${customer.returned > 0 ? 'font-medium text-warning' : 'text-foreground'}`}
             >
               {to('customerHistory', { ...customer })}
             </p>
@@ -179,48 +179,50 @@ export function OrderDetails({ order, now }: { order: OrderDetail; now: number }
         {!shipment ? (
           <p className="text-sm text-muted-foreground">{t('notShipped')}</p>
         ) : (
-          <dl>
-            <Field label={t('carrier')}>
-              <span className="inline-flex items-center gap-1.5">
-                <CarrierMark name={shipmentCarrier(shipment)} size="sm" />
-                {shipmentCarrier(shipment)}
-              </span>
-            </Field>
-            {shipment.trackingNumber && (
-              <Field label={t('tracking')}>
-                <span dir="ltr" className="font-mono text-xs">
-                  {shipment.trackingNumber}
+          <>
+            <dl>
+              <Field label={t('carrier')}>
+                <span className="inline-flex items-center gap-1.5">
+                  <CarrierMark name={shipmentCarrier(shipment)} size="sm" />
+                  {shipmentCarrier(shipment)}
                 </span>
               </Field>
-            )}
-            {shipment.awbGeneratedAt && <Field label={t('labelAt')}>{formatDate(shipment.awbGeneratedAt)}</Field>}
-            {shipment.pickupScheduledAt && (
-              <Field label={t('pickup')}>
-                {formatDate(shipment.pickupScheduledAt)}
-                {shipment.pickupReference && (
-                  <span dir="ltr" className="ms-1 font-mono text-xs text-muted-foreground">
-                    {shipment.pickupReference}
+              {shipment.trackingNumber && (
+                <Field label={t('tracking')}>
+                  <span dir="ltr" className="font-mono text-xs">
+                    {shipment.trackingNumber}
                   </span>
-                )}
-              </Field>
-            )}
-            {shipment.collectedCash != null && (
-              <Field label={t('collected')}>
-                <span className="tabular-nums">{formatTND(shipment.collectedCash)}</span>
-              </Field>
-            )}
-            {order.status === 'DELIVERED' && (
-              <Field label={t('remittedAt')}>
-                {shipment.remittedAt ? formatDate(shipment.remittedAt) : t('notRemitted')}
-              </Field>
-            )}
+                </Field>
+              )}
+              {shipment.awbGeneratedAt && <Field label={t('labelAt')}>{formatDate(shipment.awbGeneratedAt)}</Field>}
+              {shipment.pickupScheduledAt && (
+                <Field label={t('pickup')}>
+                  {formatDate(shipment.pickupScheduledAt)}
+                  {shipment.pickupReference && (
+                    <span dir="ltr" className="ms-1 font-mono text-xs text-muted-foreground">
+                      {shipment.pickupReference}
+                    </span>
+                  )}
+                </Field>
+              )}
+              {shipment.collectedCash != null && (
+                <Field label={t('collected')}>
+                  <span className="tabular-nums">{formatTND(shipment.collectedCash)}</span>
+                </Field>
+              )}
+              {order.status === 'DELIVERED' && (
+                <Field label={t('remittedAt')}>
+                  {shipment.remittedAt ? formatDate(shipment.remittedAt) : t('notRemitted')}
+                </Field>
+              )}
+            </dl>
             {shipment.trackingNumber && (
               <Button size="sm" variant="outline" className="mt-3" disabled={tracking} onClick={openTracking}>
                 <ExternalLink size={13} />
                 {t('trackParcel')}
               </Button>
             )}
-          </dl>
+          </>
         )}
       </Section>
 

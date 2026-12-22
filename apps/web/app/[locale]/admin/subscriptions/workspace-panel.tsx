@@ -215,7 +215,7 @@ export function WorkspaceSheet({ workspace: initial, closeHref }: { workspace: W
         className="space-y-1.5"
       >
         <Label htmlFor="panel-note">{t('note')}</Label>
-        <Textarea id="panel-note" rows={3} maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Textarea id="panel-note" dir="auto" rows={3} maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} />
         <Button type="submit" size="sm" variant="outline" disabled={busy || note === (ws.adminNote ?? '')}>{t('saveNote')}</Button>
       </form>
 
@@ -251,7 +251,7 @@ export function WorkspaceSheet({ workspace: initial, closeHref }: { workspace: W
               <li key={a.id}>
                 <span className="text-xs tabular-nums text-muted-foreground">{formatDateTime(a.createdAt)}</span>{' '}
                 {ta(`audit.kind.${a.action}`)}
-                {a.reason && <span className="block text-xs text-muted-foreground">“{a.reason}”</span>}
+                {a.reason && <span className="block text-xs text-muted-foreground"><bdi>“{a.reason}”</bdi></span>}
               </li>
             ))}
           </ol>

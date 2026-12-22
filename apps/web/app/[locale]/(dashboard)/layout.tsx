@@ -86,7 +86,7 @@ export default async function DashboardLayout({
                 </SidebarContent>
 
                 {/* You, with language and Sign out in your menu; the product signs off underneath */}
-                <SidebarFooter className="gap-1 border-t border-sidebar-border px-3 py-3">
+                <SidebarFooter role="contentinfo" className="gap-1 border-t border-sidebar-border px-3 py-3">
                     <UserMenu
                         name={user.name ?? null}
                         email={user.email ?? ''}

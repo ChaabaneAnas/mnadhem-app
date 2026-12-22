@@ -15,12 +15,12 @@ import { dismissToast, useToasts, type ToastVariant } from "@/hooks/use-toast"
 const VARIANT_STYLES: Record<ToastVariant, string> = {
   default: "border-border bg-card text-foreground",
   success:
-    "border-green-200 dark:border-green-900/60 bg-green-50 dark:bg-green-950/40 text-green-900 dark:text-green-300",
+    "border-success-line bg-success-soft text-success",
   // Partial results land here: something worked, something did not.
   warning:
-    "border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300",
+    "border-warning-line bg-warning-soft text-warning",
   destructive:
-    "border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300",
+    "border-danger-line bg-danger-soft text-danger",
 }
 
 const VARIANT_ICONS: Record<ToastVariant, React.ElementType | null> = {

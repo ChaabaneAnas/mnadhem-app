@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Inbox, LayoutDashboard, ScrollText, Tags, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +21,11 @@ const ITEMS = [
 export function AdminNav({ pending, name, email }: { pending: number; name: string | null; email: string }) {
   const t = useTranslations('admin.nav');
   const pathname = usePathname();
+  // On a phone the row scrolls: bring the current page's link into it.
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
 
   return (
     <nav
@@ -37,7 +43,7 @@ export function AdminNav({ pending, name, email }: { pending: number; name: stri
         </div>
       </div>
       {/* -mx/px: the row scrolls to the screen edge instead of clipping at the padding. */}
-      <ul className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-col md:overflow-visible md:px-0">
+      <ul ref={list} className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-col md:overflow-visible md:px-0">
         {ITEMS.map((item) => {
           const active = 'exact' in item ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;

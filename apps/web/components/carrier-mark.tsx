@@ -16,7 +16,7 @@ export function CarrierMark({ name, size = 'md' }: { name: string; size?: 'md' |
       aria-hidden
       className={
         size === 'sm'
-          ? 'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-sm border border-border bg-muted px-0.5 text-[9px] leading-none font-semibold text-foreground'
+          ? 'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-sm border border-border bg-muted px-0.5 text-[11px] leading-none font-semibold text-foreground'
           : 'flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-[11px] font-semibold text-foreground'
       }
     >

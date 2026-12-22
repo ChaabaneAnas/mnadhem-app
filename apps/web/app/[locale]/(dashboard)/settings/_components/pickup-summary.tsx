@@ -43,7 +43,7 @@ export function PickupSummary({ pickup }: { pickup: PickupAddress }) {
         </div>
       )}
       {!complete && (
-        <p className="mt-2 flex gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+        <p className="mt-2 flex gap-1.5 text-xs text-warning">
           <AlertTriangle size={13} className="mt-px shrink-0" />
           {t('pickupIncomplete')}
         </p>

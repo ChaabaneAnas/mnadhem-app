@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { CarriersSection } from '../_components/carriers-section';
 import { getAramexAccount, getCarriers, getColissimoAccount, getPickup } from '../actions';
+import { sectionTitle } from '../_components/section-title';
+
+export const generateMetadata = sectionTitle('carriers');
 
 /**
  * Loaded on the server, all four at once. As a client page it waited for

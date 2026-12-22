@@ -7,6 +7,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
@@ -35,6 +36,7 @@ const tunisToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Afr
 export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
   const t = useTranslations('admin.pricing');
   const tc = useTranslations('admin');
+  const tm = useTranslations('common');
   const getError = useErrorMessage();
   const live = versions.find((v) => v.status === 'LIVE')!;
   const draft = versions.find((v) => v.status === 'DRAFT');
@@ -42,6 +44,7 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
   const [form, setForm] = useState<PriceListDraft>(() => toForm(saved));
   const [date, setDate] = useState(tunisToday);
   const [reason, setReason] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [busy, start] = useTransition();
 
   // After saving, scheduling or discarding, start again from what is stored now.
@@ -67,6 +70,7 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
     });
 
   function schedule() {
+    setConfirming(false);
     // Today means now; a later day starts at its midnight in Tunisia.
     const at = date === tunisToday() ? new Date() : new Date(`${date}T00:00:00+01:00`);
     run(async () => {
@@ -99,13 +103,13 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
         <div className="min-w-0 flex-[3_1_600px] space-y-5">
           <section className="rounded-lg border border-border bg-card">
             <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">{t('plans')}</h2>
-            <Table className="min-w-[620px]">
+            <Table className="min-w-[600px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col" className="w-[30%]">{t('planName')}</TableHead>
-                  <TableHead scope="col" className="w-[24%]">{t('perMonth')}</TableHead>
-                  <TableHead scope="col" className="w-[30%]">{t('ordersPerMonth')}</TableHead>
-                  <TableHead scope="col" className="w-[16%]">{t('shown')}</TableHead>
+                  <TableHead scope="col" className="w-[18%]">{t('planName')}</TableHead>
+                  <TableHead scope="col" className="w-[25%]">{t('perMonth')}</TableHead>
+                  <TableHead scope="col" className="w-[42%]">{t('ordersPerMonth')}</TableHead>
+                  <TableHead scope="col" className="w-[15%]">{t('shown')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -126,7 +130,7 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
                           <span className="text-xs text-muted-foreground">DT</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="[&:has([role=checkbox])]:pe-6">
                         <div className="flex items-center gap-3">
                           <Input
                             aria-label={t('ordersOf', { plan: p.name })}
@@ -173,16 +177,16 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
                 {t('addPeriod')}
               </Button>
             </div>
-            <Table className="min-w-[680px]">
+            <Table className="min-w-[600px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead scope="col" className="w-[16%]">{t('months')}</TableHead>
+                  <TableHead scope="col" className="w-[14%]">{t('months')}</TableHead>
                   <TableHead scope="col" className="w-[16%]">{t('discount')}</TableHead>
                   {form.plans.map((p) => (
-                    <TableHead key={p.plan} scope="col" className="w-[15%] text-end">{p.name}</TableHead>
+                    <TableHead key={p.plan} scope="col" className="w-[14%] text-end">{p.name}</TableHead>
                   ))}
                   <TableHead scope="col" className="w-[11%]">{t('offered')}</TableHead>
-                  <TableHead scope="col" className="w-[12%] text-end">
+                  <TableHead scope="col" className="w-[10%] text-end">
                     <span className="sr-only">{t('remove')}</span>
                   </TableHead>
                 </TableRow>
@@ -250,9 +254,37 @@ export function PricingEditor({ versions }: { versions: PriceListVersion[] }) {
               <Input id="schedule-reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             <p className="text-xs text-muted-foreground">{t('scheduleHint')}</p>
-            <Button className="w-full" disabled={busy || (!dirty && !draft)} onClick={schedule}>
+            <Button className="w-full" disabled={busy || !date || (!dirty && !draft)} onClick={() => setConfirming(true)}>
               {t('schedule')}
             </Button>
+            {confirming && (
+              <ResponsiveModal title={t('confirmTitle')} onClose={() => setConfirming(false)}>
+                <p className="text-sm text-pretty">
+                  {date === tunisToday() ? t('confirmNow') : t('confirmFrom', { date: formatShortDate(`${date}T12:00:00+01:00`) })}
+                </p>
+                {changedPlans.length > 0 ? (
+                  <ul className="mt-3 divide-y divide-border rounded-md border border-border text-sm">
+                    {changedPlans.map((p) => (
+                      <li key={p.plan} className="flex justify-between gap-3 px-3 py-2">
+                        <span>{p.name}</span>
+                        <span className="tabular-nums">
+                          {t('priceChange', {
+                            from: formatTND(tnd(live.plans.find((l) => l.plan === p.plan)?.monthlyMillimes ?? 0)),
+                            to: formatTND(tnd(p.monthlyMillimes)),
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-muted-foreground">{t('confirmSamePrices')}</p>
+                )}
+                <div className="mt-5 flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setConfirming(false)}>{tm('cancel')}</Button>
+                  <Button onClick={schedule}>{t('schedule')}</Button>
+                </div>
+              </ResponsiveModal>
+            )}
           </section>
 
           <section className="rounded-lg border border-border bg-card p-4">

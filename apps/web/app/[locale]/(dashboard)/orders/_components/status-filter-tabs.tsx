@@ -4,6 +4,9 @@ import { useTranslations } from 'next-intl';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ORDER_STATUS_SEQUENCE, type OrderStatus } from '@/lib/order-status';
 
+/** The list the tabs filter; the page renders it with this id. */
+export const ORDERS_PANEL = 'orders-panel';
+
 /** A status, every order, or the active ones that need a look. */
 export type StatusFilter = OrderStatus | 'ALL' | 'ATTENTION';
 
@@ -28,20 +31,20 @@ export function StatusFilterTabs({
     // min-w-0: inside a flex row the strip would otherwise grow past the screen instead of scrolling.
     <Tabs className="w-full min-w-0 sm:w-auto" value={value} onValueChange={(next) => onChange(next as StatusFilter)}>
       <TabsList>
-        <TabsTrigger value="ALL">
+        <TabsTrigger value="ALL" aria-controls={ORDERS_PANEL}>
           {t('filterAll')}
           <span className="tabular-nums">{counts.ALL}</span>
         </TabsTrigger>
-        <TabsTrigger value="ATTENTION">
+        <TabsTrigger value="ATTENTION" aria-controls={ORDERS_PANEL}>
           {t('filterAttention')}
           <span
-            className={`tabular-nums ${counts.ATTENTION > 0 ? 'font-medium text-amber-700 dark:text-amber-400' : ''}`}
+            className={`tabular-nums ${counts.ATTENTION > 0 ? 'font-medium text-warning' : ''}`}
           >
             {counts.ATTENTION}
           </span>
         </TabsTrigger>
         {ORDER_STATUS_SEQUENCE.map((status) => (
-          <TabsTrigger key={status} value={status}>
+          <TabsTrigger key={status} value={status} aria-controls={ORDERS_PANEL}>
             {ts(status)}
             <span className="tabular-nums">{counts[status]}</span>
           </TabsTrigger>

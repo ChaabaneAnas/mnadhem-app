@@ -4,7 +4,7 @@ import { Banknote, Wallet, ShoppingBag, AlertTriangle, Plus, TrendingUp, Trendin
 import { apiRequest } from '@/lib/api';
 import { formatTND } from '@/lib/format';
 import type { OrderStatus } from '@/lib/order-status';
-import { OrdersChart } from './_components/orders-chart';
+import { LazyOrdersChart } from './_components/lazy-orders-chart';
 import { RecentOrdersTable } from './_components/recent-orders-table';
 import { InventoryTable } from './_components/inventory-table';
 import { RangeSelect } from './_components/range-select';
@@ -127,8 +127,8 @@ export default async function DashboardPage({
               <span
                 className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${
                   trendUp
-                    ? 'bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400'
-                    : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400'
+                    ? 'bg-success-soft text-success'
+                    : 'bg-danger-soft text-danger'
                 }`}
               >
                 {trendUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
@@ -149,8 +149,8 @@ export default async function DashboardPage({
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 {t('cashInTransit')}
               </span>
-              <div className="rounded-lg bg-green-50 dark:bg-green-950/40 p-2">
-                <Banknote size={16} className="text-green-800 dark:text-green-400" />
+              <div className="rounded-lg bg-success-soft p-2">
+                <Banknote size={16} className="text-success" />
               </div>
             </div>
             <div className="mt-3">
@@ -197,17 +197,17 @@ export default async function DashboardPage({
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 {t('stockCritical')}
               </span>
-              <div className={`rounded-lg p-2 ${summary.lowStockCount > 0 ? 'bg-red-50 dark:bg-red-950/40' : 'bg-secondary'}`}>
+              <div className={`rounded-lg p-2 ${summary.lowStockCount > 0 ? 'bg-danger-soft' : 'bg-secondary'}`}>
                 <AlertTriangle
                   size={16}
-                  className={summary.lowStockCount > 0 ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground'}
+                  className={summary.lowStockCount > 0 ? 'text-danger' : 'text-muted-foreground'}
                 />
               </div>
             </div>
             <div className="mt-3">
               <span
                 className={`text-2xl font-semibold tabular-nums ${
-                  summary.lowStockCount > 0 ? 'text-red-700 dark:text-red-400' : 'text-foreground'
+                  summary.lowStockCount > 0 ? 'text-danger' : 'text-foreground'
                 }`}
               >
                 {summary.lowStockCount}
@@ -227,7 +227,7 @@ export default async function DashboardPage({
             <p className="text-xs text-muted-foreground">{t('ordersPerDay', { days })}</p>
           </div>
         </div>
-        <OrdersChart data={timeseries} />
+        <LazyOrdersChart data={timeseries} />
       </div>
 
       {/* Summary tables */}

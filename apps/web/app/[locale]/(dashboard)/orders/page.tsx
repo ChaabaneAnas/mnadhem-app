@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
 import { apiRequest } from '@/lib/api';
@@ -78,6 +79,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       carriers={carriers}
       stores={stores}
       now={Date.now()}
+      phone={/Mobi/.test((await headers()).get('user-agent') ?? '')}
     />
   );
 }

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useReturnFocus } from '@/components/ui/responsive-modal';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useErrorMessage } from '@/lib/api-error';
 
@@ -24,6 +25,7 @@ export function OrderDetailsSheet({
   const locale = useLocale();
   const t = useTranslations('orderDetails');
   const getError = useErrorMessage();
+  useReturnFocus();
   return (
     <Sheet open onOpenChange={(open) => !open && router.back()}>
       <SheetContent
@@ -41,7 +43,7 @@ export function OrderDetailsSheet({
           {error ? (
             <p
               role="alert"
-              className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400"
+              className="flex items-center gap-2 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger"
             >
               <AlertCircle size={15} className="shrink-0" />
               {getError(error)}

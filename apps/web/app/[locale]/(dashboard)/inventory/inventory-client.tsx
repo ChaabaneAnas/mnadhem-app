@@ -143,7 +143,7 @@ function Modal({
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400 mb-3">
+    <div role="alert" className="rounded-md bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger mb-3">
       {message}
     </div>
   );
@@ -482,7 +482,7 @@ function SyncWarningModal({
   return (
     <Modal title={t('syncTitle')} onClose={onClose}>
       <div className="flex gap-3 mb-4">
-        <AlertTriangle size={18} className="text-amber-500 dark:text-amber-400 mt-0.5 shrink-0" />
+        <AlertTriangle size={18} className="text-warning mt-0.5 shrink-0" />
         <p className="text-sm text-muted-foreground">
           {t('syncWarning', { label, platform })}
         </p>
@@ -496,7 +496,7 @@ function SyncWarningModal({
           variant="outline"
           size="sm"
           onClick={() => { onProceed(); onClose(); }}
-          className="rounded-md border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-xs font-medium text-amber-800 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-950/60 hover:text-amber-800 dark:hover:text-amber-400 transition-colors"
+          className="rounded-md border-warning-line bg-warning-soft text-xs font-medium text-warning hover:bg-warning-line/40 hover:text-warning transition-colors"
         >
           {t('proceedAnyway')}
         </Button>
@@ -615,7 +615,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
 
               {/* Success banner */}
               {result && (
-                  <div className="rounded-md bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/60 px-4 py-3 text-sm text-green-800 dark:text-green-400">
+                  <div className="rounded-md bg-success-soft border border-success-line px-4 py-3 text-sm text-success">
                       {t('importComplete', {
                           products: result.createdProducts,
                           variants: result.createdVariants,
@@ -634,7 +634,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                               {t('rowsParsed', { count: rows.length })}
                           </p>
                           {errorCount > 0 && (
-                              <span className="text-xs text-red-700 dark:text-red-400 font-medium">
+                              <span className="text-xs text-danger font-medium">
                                   {t('rowsWithErrors', { count: errorCount })}
                               </span>
                           )}
@@ -667,7 +667,7 @@ function BulkImportPanel({ onClose }: { onClose: () => void }) {
                                           key={row.rowNum}
                                           className={
                                               row.errors.length > 0
-                                                  ? 'bg-red-50 dark:bg-red-950/30'
+                                                  ? 'bg-danger-soft'
                                                   : 'bg-card'
                                           }
                                       >
@@ -756,6 +756,7 @@ export function InventoryClient({
   stores?: StoreOption[];
 }) {
   const t = useTranslations('inventory');
+  const to = useTranslations('orders');
   // Modal state
   const [addProduct, setAddProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -791,7 +792,7 @@ export function InventoryClient({
                               variants: totalVariants
                           })}
                           {lowStock > 0 && (
-                              <span className="ms-2 text-red-700 dark:text-red-400 font-medium">
+                              <span className="ms-2 text-danger font-medium">
                                   {t('outOfStock', { count: lowStock })}
                               </span>
                           )}
@@ -859,7 +860,7 @@ export function InventoryClient({
                                       <th className="px-4 py-3 text-end text-xs font-medium text-muted-foreground uppercase tracking-wide">
                                           {t('colReadyToSell')}
                                       </th>
-                                      <th className="px-4 py-3 w-28" />
+                                      <th className="px-4 py-3 w-28"><span className="sr-only">{to('colActions')}</span></th>
                                   </tr>
                               </thead>
                               <tbody>
@@ -876,7 +877,7 @@ export function InventoryClient({
                                               >
                                                   <span className="text-sm font-medium text-foreground">
                                                       <StorePrefix product={product} />
-                                                      {product.name}
+                                                      <bdi>{product.name}</bdi>
                                                   </span>
                                                   {product.sku && (
                                                       <span className="ms-2 text-xs text-muted-foreground font-mono">
@@ -938,7 +939,7 @@ export function InventoryClient({
                                                                       )
                                                               )
                                                           }
-                                                          className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                          className="rounded text-muted-foreground hover:text-danger hover:bg-danger-soft transition-colors"
                                                       >
                                                           <Trash2 size={13} />
                                                       </Button>
@@ -966,7 +967,7 @@ export function InventoryClient({
                                                   </td>
                                                   <td className="px-4 py-2.5 text-end">
                                                       <span
-                                                          className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
+                                                          className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-success' : 'text-danger'}`}
                                                       >
                                                           {
                                                               variant.stockAvailable
@@ -1035,7 +1036,7 @@ export function InventoryClient({
                                                                           )
                                                                   )
                                                               }
-                                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                              className="rounded text-muted-foreground hover:text-danger hover:bg-danger-soft transition-colors"
                                                           >
                                                               <Trash2
                                                                   size={13}
@@ -1132,7 +1133,7 @@ export function InventoryClient({
                                                       )
                                                   )
                                               }
-                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                              className="rounded text-muted-foreground hover:text-danger hover:bg-danger-soft transition-colors"
                                           >
                                               <Trash2 size={15} />
                                           </Button>
@@ -1225,7 +1226,7 @@ export function InventoryClient({
                                                                           )
                                                                   )
                                                               }
-                                                              className="rounded text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                                              className="rounded text-muted-foreground hover:text-danger hover:bg-danger-soft transition-colors"
                                                           >
                                                               <Trash2
                                                                   size={15}
@@ -1274,7 +1275,7 @@ export function InventoryClient({
                                                               )}
                                                           </dt>
                                                           <dd
-                                                              className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-green-800 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
+                                                              className={`tabular-nums text-sm font-medium ${variant.stockAvailable > 0 ? 'text-success' : 'text-danger'}`}
                                                           >
                                                               {
                                                                   variant.stockAvailable

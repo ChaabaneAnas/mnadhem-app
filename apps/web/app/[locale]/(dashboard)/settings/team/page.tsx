@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { getTeam } from '../actions';
 import { TeamSection } from '../_components/team-section';
+import { sectionTitle } from '../_components/section-title';
+
+export const generateMetadata = sectionTitle('team');
 
 export default async function TeamPage() {
   const [team, t] = await Promise.all([getTeam(), getTranslations('settings.team')]);

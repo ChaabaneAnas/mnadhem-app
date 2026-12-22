@@ -20,7 +20,7 @@ export default async function SignUpPage({
   const t = await getTranslations('auth.signUp');
 
   return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+      <main className="min-h-screen bg-background flex items-center justify-center px-4">
           <div className="w-full max-w-sm">
               <BrandHeading subtitle={t('subtitle')} />
 
@@ -42,6 +42,6 @@ export default async function SignUpPage({
                   </Link>
               </p>
           </div>
-      </div>
+      </main>
   );
 }

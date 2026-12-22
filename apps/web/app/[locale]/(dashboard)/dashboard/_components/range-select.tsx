@@ -25,7 +25,7 @@ export function RangeSelect({ value }: { value: string }) {
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger size="sm" className="w-[150px]" aria-label={t('rangeLabel')}>
+      <SelectTrigger size="sm" className="min-w-[150px]" aria-label={t('rangeLabel')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

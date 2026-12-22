@@ -9,7 +9,7 @@ colors:
   paper: "oklch(1 0 0)"
   slate-wash: "oklch(0.968 0.007 247.896)"
   slate-line: "oklch(0.929 0.013 255.508)"
-  field-line: "oklch(0.72 0.03 257)"
+  field-line: "oklch(0.64 0.03 257)"
   signal-green: "oklch(0.723 0.150 149.579)"
   rail-hover: "oklch(0.279 0.041 260.031)"
   alert-red: "oklch(0.577 0.245 27.325)"
@@ -105,11 +105,11 @@ Cool slate neutrals with one near-black green.
 - **Paper** (`--card`): cards, tables, menus.
 - **Slate Wash** (`--muted`): table headers, tab tracks, selected rows.
 - **Slate Line** (`--border`): card borders and dividers. Decorative, so it stays light.
-- **Field Line** (`--input`): outlines of fields and dropdowns, a step darker than card borders (about 2.6:1 on white) so fields read as fields without heavy outlines. Every field also has a visible label; focus turns the outline Slate Gray. Checkboxes use the darker Slate Gray outline because they are small.
+- **Field Line** (`--input`): outlines of fields and dropdowns, darker than card borders so fields read as fields (at least 3:1 on white and on the page, the WCAG minimum). Every field also has a visible label; focus turns the outline Slate Gray. Checkboxes use the darker Slate Gray outline because they are small.
 - **Signal Green** (`--chart-4`, `--sidebar-ring`): the logo accent, the current page's icon and focus rings on the dark rail. Used only on the rail.
 
 ### Problem text
-Red text for low stock, failures and required marks uses red-700 in the light theme (6.4:1 on white). Red-500 and red-600 fail on white or pale red.
+Low stock, failures and required marks use the `danger` tokens (text, soft fill, line); warnings use `warning`; good results and stock on hand use `success`. Do not write literal red, amber or green classes: only `lib/order-status.ts` holds its own.
 
 ### Status
 

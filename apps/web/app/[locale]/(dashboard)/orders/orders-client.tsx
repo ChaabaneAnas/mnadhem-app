@@ -27,7 +27,7 @@ import { OrdersTable } from './_components/orders-table';
 import { ShipModal } from './_components/ship-modal';
 import { StatusModal } from './_components/status-modal';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { StatusFilterTabs, type StatusFilter } from './_components/status-filter-tabs';
+import { ORDERS_PANEL, StatusFilterTabs, type StatusFilter } from './_components/status-filter-tabs';
 import { useFulfillment } from './_components/use-fulfillment';
 import type { Order, OrderCount, OrderDialog, PickerVariant, SortKey, SortState } from './_components/types';
 
@@ -59,12 +59,12 @@ const subscribeWide = (onChange: () => void) => {
   return () => mql.removeEventListener('change', onChange);
 };
 /**
- * Whether the table (true) or the cards (false) are on screen; null while the
- * server renders, which cannot know, so both are drawn and CSS picks. Drawing
- * only one halves the work of showing the list.
+ * Whether the table (true) or the cards (false) are on screen. The server only
+ * recognises phones, and draws just their cards; for anything else (null) it
+ * draws both and CSS picks. Drawing one halves the work of showing the list.
  */
-function useWide(): boolean | null {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => null);
+function useWide(phone: boolean): boolean | null {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => (phone ? false : null));
 }
 
 export function OrdersClient({
@@ -76,6 +76,7 @@ export function OrdersClient({
   carriers,
   stores,
   now,
+  phone,
 }: {
   /** Every active order, or, when searching, the newest matches in any status. */
   active: Order[];
@@ -89,9 +90,11 @@ export function OrdersClient({
   stores: { id: string; name: string }[];
   /** The server's clock at render: time in status agrees between server and browser. */
   now: number;
+  /** The request came from a phone's browser. */
+  phone: boolean;
 }) {
   const t = useTranslations('orders');
-  const wide = useWide();
+  const wide = useWide(phone);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState<Order | null>(null);
@@ -395,84 +398,86 @@ export function OrdersClient({
               )}
             </div>
 
-            {visible.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border bg-card p-12 text-center">
-                <p className="text-sm text-muted-foreground">
-                  {needsFinished && !page
-                    ? t('loadingOlder')
-                    : searching
-                      ? t('emptySearch')
-                      : filter === 'ATTENTION'
-                        ? t('attentionEmpty')
-                        : t('emptyFiltered')}
-                </p>
-              </div>
-            ) : (
-              <>
-                {wide !== false && (
-                  <OrdersTable
-                    orders={shown}
-                    selectedIds={selectedIds}
-                    sort={sort}
-                    onToggle={toggle}
-                    onToggleAll={toggleAll}
-                    onSort={handleSort}
-                    onRun={run}
-                    onCancel={setCancellingOrder}
-                    onOpen={setDialog}
-                    hasAutomatic={hasAutomatic}
-                    pending={pending}
-                    showStore={showStore}
-                    now={now}
-                  />
-                )}
-                {wide !== true && (
-                  <OrdersCardList
-                    orders={shown}
-                    selectedIds={selectedIds}
-                    onToggle={toggle}
-                    onRun={run}
-                    onCancel={setCancellingOrder}
-                    onOpen={setDialog}
-                    hasAutomatic={hasAutomatic}
-                    pending={pending}
-                    showStore={showStore}
-                    now={now}
-                  />
-                )}
-                {visible.length > shown.length && (
-                  <div className="mt-4 flex items-center justify-center gap-3">
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      {t('shownOf', { shown: shown.length, total: visible.length })}
-                    </p>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setLimit((l) => l + PAGE_SIZE)}
-                    >
-                      {t('showMore', { count: Math.min(PAGE_SIZE, visible.length - shown.length) })}
-                    </Button>
-                  </div>
-                )}
-                {visible.length === shown.length && page && !page.done && (
-                  <div className="mt-4 flex justify-center">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={loadingOlder}
-                      onClick={() => void loadPage(pageKey, page.rows.at(-1)?.id ?? null)}
-                    >
-                      {loadingOlder ? t('loadingOlder') : t('loadOlder')}
-                    </Button>
-                  </div>
-                )}
-                {searching && active.length >= ORDERS_PAGE && (
-                  <p className="mt-4 text-center text-xs text-muted-foreground">
-                    {t('searchCapped', { count: ORDERS_PAGE })}
+            <div id={ORDERS_PANEL} role="tabpanel" aria-label={t('title')}>
+              {visible.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-card p-12 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {needsFinished && !page
+                      ? t('loadingOlder')
+                      : searching
+                        ? t('emptySearch')
+                        : filter === 'ATTENTION'
+                          ? t('attentionEmpty')
+                          : t('emptyFiltered')}
                   </p>
-                )}
-              </>
-            )}
+                </div>
+              ) : (
+                <>
+                  {wide !== false && (
+                    <OrdersTable
+                      orders={shown}
+                      selectedIds={selectedIds}
+                      sort={sort}
+                      onToggle={toggle}
+                      onToggleAll={toggleAll}
+                      onSort={handleSort}
+                      onRun={run}
+                      onCancel={setCancellingOrder}
+                      onOpen={setDialog}
+                      hasAutomatic={hasAutomatic}
+                      pending={pending}
+                      showStore={showStore}
+                      now={now}
+                    />
+                  )}
+                  {wide !== true && (
+                    <OrdersCardList
+                      orders={shown}
+                      selectedIds={selectedIds}
+                      onToggle={toggle}
+                      onRun={run}
+                      onCancel={setCancellingOrder}
+                      onOpen={setDialog}
+                      hasAutomatic={hasAutomatic}
+                      pending={pending}
+                      showStore={showStore}
+                      now={now}
+                    />
+                  )}
+                  {visible.length > shown.length && (
+                    <div className="mt-4 flex items-center justify-center gap-3">
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {t('shownOf', { shown: shown.length, total: visible.length })}
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setLimit((l) => l + PAGE_SIZE)}
+                      >
+                        {t('showMore', { count: Math.min(PAGE_SIZE, visible.length - shown.length) })}
+                      </Button>
+                    </div>
+                  )}
+                  {visible.length === shown.length && page && !page.done && (
+                    <div className="mt-4 flex justify-center">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={loadingOlder}
+                        onClick={() => void loadPage(pageKey, page.rows.at(-1)?.id ?? null)}
+                      >
+                        {loadingOlder ? t('loadingOlder') : t('loadOlder')}
+                      </Button>
+                    </div>
+                  )}
+                  {searching && active.length >= ORDERS_PAGE && (
+                    <p className="mt-4 text-center text-xs text-muted-foreground">
+                      {t('searchCapped', { count: ORDERS_PAGE })}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
           </>
         )}
         {/* Room for the floating bulk bar, so it never hides the last rows. */}

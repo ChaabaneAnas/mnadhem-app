@@ -71,7 +71,7 @@ export function ScopeSwitcher({ workspaces, workspaceId, storeId, title, subtitl
     <>
       <ScopeMark name={title} all={all} />
       <span className="min-w-0 flex-1 text-start">
-        <span className="block truncate text-[15px] leading-tight font-semibold text-sidebar-foreground" title={title}>
+        <span className="block truncate text-sm leading-tight font-semibold text-sidebar-foreground" title={title}>
           {title}
         </span>
         {subtitle && (

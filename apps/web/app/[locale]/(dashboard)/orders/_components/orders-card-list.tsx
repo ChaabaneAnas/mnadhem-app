@@ -107,18 +107,17 @@ const OrderCard = memo(function OrderCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <Link
-                href={`/orders/${order.id}`}
-                // One per row: preloading them all costs a request each on every visit.
-                prefetch={false}
-                aria-label={`${order.customerName}, ${order.reference}`}
-                className="truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
-              >
-                {order.customerName}
-              </Link>
-              <OrderSignals order={order} now={now} warningsOnly inline />
-            </div>
+            <Link
+              href={`/orders/${order.id}`}
+              // One per row: preloading them all costs a request each on every visit.
+              prefetch={false}
+              aria-label={`${order.customerName}, ${order.reference}`}
+              // Cuts a long name at its end, whichever script it is in.
+              dir="auto"
+              className="min-w-0 truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {order.customerName}
+            </Link>
             <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
               {formatTND(order.codAmount)}
             </span>
@@ -138,8 +137,13 @@ const OrderCard = memo(function OrderCard({
             </span>
           </div>
           {/* Kept for packing next to the parcels, phone in hand. */}
-          <div className="text-xs text-muted-foreground">
-            <ItemsSummary items={order.items} oneLine />
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <div className="min-w-0">
+              <ItemsSummary items={order.items} oneLine />
+            </div>
+            <span className="shrink-0">
+              <OrderSignals order={order} now={now} warningsOnly inline />
+            </span>
           </div>
         </div>
 

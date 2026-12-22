@@ -458,7 +458,7 @@ export function CreateOrderSheet({
                                                     {formatTND(v.price)}
                                                 </p>
                                                 <p
-                                                    className={`text-xs ${v.stockAvailable > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}
+                                                    className={`text-xs ${v.stockAvailable > 0 ? 'text-success' : 'text-danger'}`}
                                                 >
                                                     {t('ready', {
                                                         count: v.stockAvailable
@@ -632,7 +632,7 @@ export function CreateOrderSheet({
                     )}
 
                     {submitError && (
-                        <div role="alert" className="flex gap-2 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+                        <div role="alert" className="flex gap-2 rounded-md bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger">
                             <AlertCircle size={14} className="shrink-0 mt-0.5" />
                             {submitError}
                         </div>

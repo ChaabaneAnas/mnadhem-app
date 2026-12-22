@@ -69,7 +69,7 @@ export function SignInForm({
       {/* POST if submitted before the script loads, so the password never lands in the URL. */}
       <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {submitError && (
-          <div role="alert" className="animate-in fade-in-0 slide-in-from-top-1 duration-200 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+          <div role="alert" className="animate-in fade-in-0 slide-in-from-top-1 duration-200 rounded-md bg-danger-soft border border-danger-line px-4 py-3 text-sm text-danger">
             {submitError}
           </div>
         )}

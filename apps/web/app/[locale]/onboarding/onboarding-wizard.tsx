@@ -62,7 +62,7 @@ function SetupError({ initialError }: { initialError?: string }) {
   if (!initialError) return null;
 
   return (
-    <div role="alert" className="mb-4 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+    <div role="alert" className="mb-4 rounded-md bg-danger-soft border border-danger-line px-4 py-3 text-sm text-danger">
       {t.has(`errors.${initialError}`) ? t(`errors.${initialError}`) : tc('somethingWrong')}
     </div>
   );
@@ -144,7 +144,7 @@ function TrackSelector({ onSelect }: { onSelect: (t: Track) => void }) {
             <p className="text-sm font-semibold text-foreground">{t('manualTitle')}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('manualDesc')}</p>
           </div>
-          <span className="inline-flex items-center rounded-full bg-green-50 dark:bg-green-950/40 px-2 py-0.5 text-xs font-medium text-green-800 dark:text-green-400 border border-green-200 dark:border-green-900/60">
+          <span className="inline-flex items-center rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success border border-success-line">
             {t('manualBadge')}
           </span>
         </Button>
@@ -392,7 +392,7 @@ function StorefrontSetupForm({
               <div className="rounded-lg border border-border bg-muted p-4">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p className="text-xs font-semibold text-foreground">{t('syncTitle')}</p>
-                  <span className="shrink-0 inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                  <span className="shrink-0 inline-flex items-center rounded-full bg-warning-soft border border-warning-line px-2 py-0.5 text-xs font-medium text-warning">
                     {tc('comingSoon')}
                   </span>
                 </div>

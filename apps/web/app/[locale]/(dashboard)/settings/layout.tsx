@@ -2,10 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import { SettingsBack, SettingsLinks } from './_components/settings-tabs';
 import { settingsAccess } from './_components/settings-access';
 
-// The pages are client components, which cannot export metadata.
 export async function generateMetadata() {
   const t = await getTranslations('nav');
-  return { title: t('settings') };
+  // A plain string here would drop the brand from the pages below.
+  return { title: { template: '%s · Mnadhem', default: t('settings') } };
 }
 
 /** Desktop: a grouped side menu. Below `lg`: /settings is the list, and each section links back to it. */

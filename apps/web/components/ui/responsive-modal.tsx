@@ -190,4 +190,4 @@ function ResponsiveSheet({
   )
 }
 
-export { ResponsiveModal, ResponsiveSheet }
+export { ResponsiveModal, ResponsiveSheet, useReturnFocus }

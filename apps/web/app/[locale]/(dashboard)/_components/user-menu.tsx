@@ -79,7 +79,7 @@ export function UserMenu({
           {initials(shown)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-sidebar-foreground">{shown}</span>
+          <span dir="auto" className="block w-fit max-w-full truncate text-sm font-medium text-sidebar-foreground">{shown}</span>
           {role && <span className="block truncate text-xs text-sidebar-foreground/60">{role}</span>}
         </span>
         <MoreHorizontal size={16} className="shrink-0 text-sidebar-foreground/60" aria-hidden />

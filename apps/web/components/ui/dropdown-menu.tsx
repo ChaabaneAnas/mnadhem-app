@@ -68,8 +68,8 @@ function DropdownMenuItem({
         "relative flex cursor-default select-none items-center gap-2 rounded-sm pointer-coarse:min-h-11 px-2 py-1.5 text-xs outline-hidden transition-colors",
         "focus:bg-muted focus:text-foreground",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "data-[variant=destructive]:text-red-700 dark:data-[variant=destructive]:text-red-400",
-        "data-[variant=destructive]:focus:bg-red-50 dark:data-[variant=destructive]:focus:bg-red-950/40",
+        "data-[variant=destructive]:text-danger",
+        "data-[variant=destructive]:focus:bg-danger-soft",
         "data-[inset]:ps-8",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className

@@ -34,6 +34,7 @@
   },
   "nav": {
     "dashboard": "Tableau de bord",
+    "dashboardShort": "Accueil",
     "inventory": "Inventaire",
     "orders": "Commandes",
     "settings": "Paramètres",
@@ -146,7 +147,7 @@
     "recentOrders": "Commandes récentes",
     "searchOrders": "Rechercher des commandes…",
     "noOrdersFound": "Aucune commande trouvée.",
-    "findInventory": "Rechercher dans l'inventaire…",
+    "findInventory": "Trouver un article",
     "noVariantsFound": "Aucune variante trouvée.",
     "chartOrders": "Commandes",
     "range7": "7 derniers jours",
@@ -640,6 +641,11 @@
     "undo": "Annuler",
     "undone": "{reference} est de nouveau en attente de versement"
   },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Cette adresse ne mène nulle part. Vérifiez le lien, ou repartez de l'application.",
+    "home": "Aller sur Mnadhem"
+  },
   "invite": {
     "title": "Invitation",
     "join": "Rejoindre {workspace}",
@@ -648,6 +654,7 @@
     "accept": "Rejoindre",
     "createAccount": "Créer un compte",
     "signIn": "J'ai déjà un compte",
+    "openApp": "Aller sur Mnadhem",
     "role": {
       "OWNER": "Propriétaire",
       "ADMIN": "Admin : tout sauf gérer les autres admins",
@@ -660,6 +667,8 @@
     }
   },
   "orderDetails": {
+    "notFound": "Commande introuvable",
+    "notFoundHint": "Vérifiez le lien, ou cherchez la commande dans la liste.",
     "title": "Commande {reference}",
     "back": "Retour aux commandes",
     "createdOn": "Créée le {date}",
@@ -843,6 +852,7 @@
       "search": "Rechercher",
       "searchPlaceholder": "Nom, identifiant ou téléphone",
       "plan": "Offre",
+      "anyKind": "Tous",
       "any": "Toutes",
       "kind": "Type",
       "empty": "Aucun espace ne correspond.",
@@ -941,6 +951,11 @@
       "scheduleTitle": "Publier les nouveaux prix",
       "startsOn": "À partir du",
       "why": "Pourquoi (facultatif)",
+      "confirmTitle": "Publier ces prix ?",
+      "confirmNow": "Tous les marchands les voient dès que vous confirmez. Le temps déjà payé ne change pas.",
+      "confirmFrom": "Les marchands les voient à partir du {date}. Le temps déjà payé ne change pas.",
+      "priceChange": "{from} aujourd'hui, puis {to}",
+      "confirmSamePrices": "Les prix par mois restent les mêmes. Les limites de commandes, les offres proposées, les durées ou les règles changent.",
       "scheduleHint": "Les marchands voient les nouveaux prix à partir de cette date. Rien ne change pour le temps déjà payé.",
       "schedule": "Programmer",
       "versions": "Versions",

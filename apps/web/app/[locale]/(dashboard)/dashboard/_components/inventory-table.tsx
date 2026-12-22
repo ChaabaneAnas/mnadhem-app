@@ -58,7 +58,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                 <h2 className="text-sm font-semibold text-foreground">
                     {ti('title')}
                 </h2>
-                <div className="relative w-full sm:w-48">
+                <div className="relative w-full sm:w-56">
                     <Search
                         size={14}
                         className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -92,7 +92,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                 key={v.id}
                                 type="button"
                                 onClick={() => router.push('/inventory')}
-                                className={`flex w-full items-center gap-3 px-4 py-3 text-start transition-colors ${low ? 'bg-red-50 dark:bg-red-950/30 hover:bg-red-100/60 dark:hover:bg-red-950/50' : 'hover:bg-muted/50'}`}
+                                className={`flex w-full items-center gap-3 px-4 py-3 text-start transition-colors ${low ? 'bg-danger-soft hover:bg-danger-line/40' : 'hover:bg-muted/50'}`}
                             >
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-xs text-foreground">
@@ -102,7 +102,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                     <p className="truncate font-mono text-xs text-muted-foreground">{v.sku ?? '—'}</p>
                                 </div>
                                 <div className="flex shrink-0 flex-col items-end gap-0.5">
-                                    <span className={`text-sm font-medium tabular-nums ${low ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}>
+                                    <span className={`text-sm font-medium tabular-nums ${low ? 'text-danger' : 'text-foreground'}`}>
                                         {v.stockAvailable}
                                     </span>
                                     <span className="text-xs tabular-nums text-muted-foreground">{t('colPhysical')}: {v.stockPhysical}</span>
@@ -135,7 +135,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                 <TableRow
                                     key={v.id}
                                     onClick={() => router.push('/inventory')}
-                                    className={`cursor-pointer ${low ? 'bg-red-50 dark:bg-red-950/30 hover:bg-red-100/60 dark:hover:bg-red-950/50' : ''}`}
+                                    className={`cursor-pointer ${low ? 'bg-danger-soft hover:bg-danger-line/40' : ''}`}
                                 >
                                     <TableCell className="font-mono text-xs text-muted-foreground">
                                         {v.sku ?? '—'}
@@ -153,7 +153,7 @@ export function InventoryTable({ variants }: { variants: InventoryRow[] }) {
                                     </TableCell>
                                     <TableCell className="text-end">
                                         <span
-                                            className={`tabular-nums font-medium ${low ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}
+                                            className={`tabular-nums font-medium ${low ? 'text-danger' : 'text-foreground'}`}
                                         >
                                             {v.stockAvailable}
                                         </span>

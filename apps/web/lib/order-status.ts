@@ -49,15 +49,15 @@ export function orderStatusRank(status: OrderStatus): number {
 export const ORDER_STATUS_CLASSES: Record<OrderStatus, string> = {
   PENDING_FULFILLMENT: 'bg-secondary text-muted-foreground border-border',
   READY_FOR_SHIPMENT:
-    'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-900/60',
+    'bg-blue-50 text-blue-700 border-blue-200',
   PICKUP_REQUESTED:
-    'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/60',
+    'bg-indigo-50 text-indigo-700 border-indigo-200',
   PROCESSING:
-    'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/60',
+    'bg-amber-50 text-amber-700 border-amber-200',
   DELIVERED:
-    'bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-400 border-green-200 dark:border-green-900/60',
+    'bg-green-50 text-green-800 border-green-200',
   RETURNED:
-    'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-900/60',
+    'bg-red-50 text-red-700 border-red-200',
   CANCELLED: 'bg-muted text-muted-foreground border-border',
 };
 

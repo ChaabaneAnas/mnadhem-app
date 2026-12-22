@@ -4,11 +4,9 @@ import { formatShortDate, formatTND } from '@/lib/format';
 import { settingsAccess } from '../_components/settings-access';
 import { RenewForm } from './renew-form';
 import type { Billing, SubscriptionState } from './actions';
+import { sectionTitle } from '../_components/section-title';
 
-export async function generateMetadata() {
-  const t = await getTranslations('billing');
-  return { title: t('title') };
-}
+export const generateMetadata = sectionTitle('billing');
 
 const STATE_TONE: Record<SubscriptionState, string> = {
   ACTIVE: 'border-success-line bg-success-soft text-accent',

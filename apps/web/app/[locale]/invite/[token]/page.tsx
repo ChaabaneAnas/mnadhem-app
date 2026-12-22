@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { findInvite, prisma } from '@mnadhem/database';
 import { auth } from '@/auth';
 import { Link } from '@/i18n/navigation';
+import { BrandHeading } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { joinWorkspace } from './actions';
 
@@ -29,11 +30,9 @@ export default async function InvitePage({
   const back = `/${locale}/invite/${token}`;
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <main className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Mnadhem</h1>
-        </div>
+        <BrandHeading subtitle={t('title')} />
 
         <div className="bg-card border border-border rounded-lg p-8">
           {problem || !found.invite ? (
@@ -42,6 +41,9 @@ export default async function InvitePage({
               <p role="alert" className="text-sm text-muted-foreground">
                 {t.has(`errors.${problem}`) ? t(`errors.${problem}`) : t('errors.INVITE_INVALID')}
               </p>
+              <Button asChild variant="outline" className="mt-6 w-full">
+                {session ? <Link href="/dashboard">{t('openApp')}</Link> : <Link href="/sign-in">{t('signIn')}</Link>}
+              </Button>
             </>
           ) : (
             <>
@@ -72,6 +74,6 @@ export default async function InvitePage({
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

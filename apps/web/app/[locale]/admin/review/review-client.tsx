@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { unstable_rethrow } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,13 @@ export function ReviewClient({ pending, initialId }: { pending: QueuePayment[]; 
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, startBusy] = useTransition();
+
+  // The details can be off screen: under the list on a phone, or above a long list scrolled down.
+  const details = useRef<HTMLElement>(null);
+  const showDetails = () => details.current?.scrollIntoView();
+  useEffect(() => {
+    if (initialId) showDetails();
+  }, [initialId]);
 
   // After a decision the reviewed payment leaves the list: move on to the next one.
   const selected = pending.find((p) => p.id === selectedId) ?? pending[0];
@@ -69,7 +76,7 @@ export function ReviewClient({ pending, initialId }: { pending: QueuePayment[]; 
 
   return (
     <div className="flex min-h-svh flex-wrap">
-      <aside aria-label={t('listLabel')} className="w-full border-t border-border bg-card md:w-80 md:flex-none md:border-e md:border-t-0">
+      <aside aria-label={t('listLabel')} className="w-full border-b border-border bg-card md:w-80 md:flex-none md:border-e md:border-b-0">
         <div className="border-b border-border p-4">
           <h1 className="text-lg font-semibold">{t('title')}</h1>
           <p className="text-xs text-muted-foreground">{t('count', { count: pending.length })}</p>
@@ -81,12 +88,15 @@ export function ReviewClient({ pending, initialId }: { pending: QueuePayment[]; 
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => setSelectedId(p.id)}
+                  onClick={() => {
+                    setSelectedId(p.id);
+                    showDetails();
+                  }}
                   aria-current={active ? 'true' : undefined}
                   className={`block w-full border-s-[3px] px-4 py-3 text-start text-sm transition-colors ${active ? 'border-accent bg-muted' : 'border-transparent hover:bg-muted/50'}`}
                 >
                   <span className="flex justify-between gap-2">
-                    <span className="truncate font-medium">{p.workspace.name}</span>
+                    <span dir="auto" className="truncate font-medium">{p.workspace.name}</span>
                     <span className="font-semibold tabular-nums">{formatTND(tnd(p.amountMillimes))}</span>
                   </span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -99,7 +109,7 @@ export function ReviewClient({ pending, initialId }: { pending: QueuePayment[]; 
         </ul>
       </aside>
 
-      <section aria-label={ws.name} className="order-first min-w-0 flex-[999_1_480px] space-y-5 p-4 sm:p-6 md:order-none lg:p-8">
+      <section ref={details} aria-label={ws.name} className="min-w-0 flex-[999_1_480px] space-y-5 p-4 sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs text-muted-foreground">

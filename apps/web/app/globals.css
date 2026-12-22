@@ -36,6 +36,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-line: var(--success-line);
   --color-info: var(--info);
@@ -105,7 +106,7 @@ body {
   --destructive-foreground: oklch(0.984 0.003 247.858);
 
   --border: oklch(0.929 0.013 255.508);              /* slate-200 */
-  --input: oklch(0.72 0.03 257);       /* Field Line: between card border and slate-500; ~2.6:1 on white */
+  --input: oklch(0.64 0.03 257);                     /* Field Line: at least 3:1 on white and on the page */
   --ring: oklch(0.554 0.023 264.364);                /* slate-500 — restrained focus ring */
 
   /* Data-visualization palette — Trust Anchor greens ramping to slate */
@@ -125,7 +126,8 @@ body {
   --sidebar-border: oklch(0.279 0.041 260.031);      /* slate-800 */
   --sidebar-ring: oklch(0.723 0.150 149.579);        /* green-500 — visible on the rail */
 
-  /* Status tones: text, soft fill and line. Settled/active reuses --accent as its text. */
+  /* Status tones: text, soft fill and line. */
+  --success: oklch(0.448 0.119 151.328);             /* green-800 */
   --success-soft: oklch(0.982 0.018 155.826);        /* green-50 */
   --success-line: oklch(0.925 0.084 155.995);        /* green-200 */
   --info: oklch(0.424 0.199 265.638);                /* blue-800 */
@@ -190,6 +192,7 @@ body {
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.527 0.120 150.069);        /* green-700 */
 
+  --success: oklch(0.792 0.209 151.711);             /* green-400 */
   --success-soft: oklch(0.393 0.095 152.535 / 25%);
   --success-line: oklch(0.393 0.095 152.535);
   --info: oklch(0.809 0.105 251.813);                /* blue-300 */

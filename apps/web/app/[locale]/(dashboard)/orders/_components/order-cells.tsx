@@ -120,7 +120,7 @@ export function OrderSignals({
       {showHistory && (
         <span
           title={history}
-          className={`inline-flex items-center gap-1 ${returns ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+          className={`inline-flex items-center gap-1 ${returns ? 'font-medium text-warning' : 'text-muted-foreground'}`}
         >
           {returns ? <Undo2 size={12} aria-hidden /> : <Repeat size={12} aria-hidden />}
           <span aria-hidden className="tabular-nums">
@@ -132,7 +132,7 @@ export function OrderSignals({
       {showAge && (
         <span
           title={ageText}
-          className={`inline-flex items-center gap-1 ${stale ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+          className={`inline-flex items-center gap-1 ${stale ? 'font-medium text-warning' : 'text-muted-foreground'}`}
         >
           <Clock size={12} aria-hidden />
           <span aria-hidden className="tabular-nums">{age}</span>

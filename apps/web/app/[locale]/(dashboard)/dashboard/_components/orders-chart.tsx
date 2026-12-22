@@ -42,8 +42,8 @@ export function OrdersChart({ data }: { data: TimeseriesPoint[] }) {
           {t('noOrdersFound')}
         </p>
       )}
-      <ChartContainer config={chartConfig} className="h-[220px] w-full">
-        <BarChart accessibilityLayer data={data} margin={{ top: 8, left: 4, right: 4 }}>
+      <ChartContainer config={chartConfig} className="h-[220px] w-full [&_.recharts-surface]:rounded-md [&_.recharts-surface:focus-visible]:ring-2 [&_.recharts-surface:focus-visible]:ring-ring">
+        <BarChart accessibilityLayer aria-label={t('chartOrders')} data={data} margin={{ top: 8, left: 4, right: 4 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis
             dataKey="date"

@@ -39,7 +39,7 @@ export function ViewTabs({ view, counts }: { view: string; counts: Record<string
     <Tabs className="w-full min-w-0" value={view} onValueChange={(v) => setParams({ view: v === 'all' ? undefined : v, ws: undefined })}>
       <TabsList aria-label={t('views')}>
         {VIEWS.map((v) => (
-          <TabsTrigger key={v} value={v}>
+          <TabsTrigger key={v} value={v} aria-controls="subscriptions-panel">
             {t(`view.${v}`)}
             <span className="tabular-nums">{counts[v] ?? 0}</span>
           </TabsTrigger>
@@ -95,7 +95,7 @@ export function Filters({ q, plan, kind }: { q?: string; plan?: string; kind?: s
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ANY}>{t('any')}</SelectItem>
+            <SelectItem value={ANY}>{t('anyKind')}</SelectItem>
             <SelectItem value="MERCHANT">{ta('kind.MERCHANT')}</SelectItem>
             <SelectItem value="FULFILLMENT">{ta('kind.FULFILLMENT')}</SelectItem>
           </SelectContent>
