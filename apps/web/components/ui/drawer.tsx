@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils"
 function Drawer({
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  return <DrawerPrimitive.Root data-slot="drawer" {...props} />
+  // iOS Safari already scrolls a focused input into view; vaul lifting the panel too pushed it off screen.
+  return <DrawerPrimitive.Root data-slot="drawer" repositionInputs={false} {...props} />
 }
 
 function DrawerTrigger({
