@@ -415,6 +415,22 @@ export class OrderFulfillmentService {
           continue;
         }
 
+        // Follows Colissimo both ways, so an order marked requested whose manifest
+        // was never validated goes back to ready. No stock moves here.
+        if (state.pickupStatus) {
+          const moved = await this.prisma.order.updateMany({
+            where: {
+              id: shipment.orderId,
+              status: { in: [OrderStatus.READY_FOR_SHIPMENT, OrderStatus.PICKUP_REQUESTED], not: state.pickupStatus },
+              // The label may have been replaced while Colissimo was answering.
+              shipment: { id: shipment.id, status: ShipmentStatus.PENDING },
+            },
+            data: { status: state.pickupStatus },
+          });
+          result.updated += moved.count;
+          continue;
+        }
+
         // A parcel already in transit keeps reporting "En cours": not a change,
         // and recording it every half hour would bury the real history.
         if (!state.event || (state.event === 'IN_TRANSIT' && shipment.status !== ShipmentStatus.PENDING))

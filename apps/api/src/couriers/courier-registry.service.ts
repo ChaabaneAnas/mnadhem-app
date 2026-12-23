@@ -13,13 +13,28 @@ import {
   type PickupResult,
 } from './carrier.types';
 
-/** Carriers with an API behind them; the rest are moved by hand. */
-export const AUTOMATIC_COURIERS: Courier[] = [Courier.ARAMEX, Courier.COLISSIMO];
+interface AutomaticCarrier {
+  name: string;
+  /** The carrier's own page for requesting a pickup, or null when its API books one. */
+  pickupUrl: string | null;
+}
 
-const CARRIER_NAMES: Partial<Record<Courier, string>> = {
-  [Courier.ARAMEX]: 'Aramex',
-  [Courier.COLISSIMO]: 'Colissimo',
+/**
+ * Carriers with an API behind them; the rest are moved by hand. The web app reads
+ * these facts from the API, so it never has to know a carrier by name.
+ */
+const AUTOMATIC_CARRIERS: Partial<Record<Courier, AutomaticCarrier>> = {
+  [Courier.ARAMEX]: { name: 'Aramex', pickupUrl: null },
+  [Courier.COLISSIMO]: {
+    name: 'Colissimo',
+    pickupUrl: 'https://colissimodelivery.tn/expediteur/manifeste.php',
+  },
 };
+
+export const AUTOMATIC_COURIERS = Object.keys(AUTOMATIC_CARRIERS) as Courier[];
+
+export const pickupUrlFor = (courier: Courier): string | null =>
+  AUTOMATIC_CARRIERS[courier]?.pickupUrl ?? null;
 
 /**
  * Resolves a workspace's automatic carrier account, decrypts its credentials, and
@@ -98,7 +113,7 @@ export class CourierRegistryService {
     if (!account) {
       throw new BadRequestException({
         code: 'CARRIER_NOT_CONFIGURED',
-        message: `${CARRIER_NAMES[courier] ?? courier} is not set up yet. Add your details in Settings.`,
+        message: `${AUTOMATIC_CARRIERS[courier]?.name ?? courier} is not set up yet. Add your details in Settings.`,
       });
     }
     return this.credentialsFor(account);
@@ -161,11 +176,15 @@ export class CourierRegistryService {
       : this.aramex.generateAwb(request, creds);
   }
 
-  /** Colissimo collects parcels waiting in its system, so there is nothing to book. */
+  /** Colissimo has no pickup API: the merchant validates a manifest on its site. */
   async requestPickup(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult> {
-    return creds.kind === 'COLISSIMO'
-      ? { pickupReference: null, scheduledAt: null }
-      : this.aramex.requestPickup(awbNumbers, creds);
+    if (creds.kind === 'COLISSIMO') {
+      throw new BadRequestException({
+        code: 'PICKUP_ON_CARRIER_SITE',
+        message: 'This carrier takes pickup requests on its own website.',
+      });
+    }
+    return this.aramex.requestPickup(awbNumbers, creds);
   }
 
   /**

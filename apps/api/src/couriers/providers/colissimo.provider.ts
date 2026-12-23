@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { OrderStatus } from '@mnadhem/database';
 import type { WebhookEventType } from '../../webhooks/interfaces/courier-webhook-payload.interface';
 import { CourierApiError, courierFetch } from '../courier-http';
 import type { AwbRequest, AwbResult, ColissimoCredentials } from '../carrier.types';
@@ -8,9 +9,9 @@ import type { AwbRequest, AwbResult, ColissimoCredentials } from '../carrier.typ
  * docs/documentation.pdf.
  *
  * Two form-data endpoints: `post.php` creates a parcel, `etat.php` reads one
- * parcel's state. There is no pickup, cancel or webhook API — Colissimo collects
- * parcels waiting in its system, a parcel is deleted from their dashboard, and
- * statuses are polled.
+ * parcel's state. There is no pickup, cancel or webhook API: the merchant asks
+ * for a pickup by validating a manifest on their site, a parcel is deleted from
+ * their dashboard, and statuses are polled.
  *
  * Every reply is HTTP 200; success is `status: 1`. Observed on 2026-12-15:
  * a bad tracking token answers `{status: 0, status_message: "Authentification
@@ -30,7 +31,7 @@ const GOVERNORATE_ALIASES: Record<string, string> = {
 
 /**
  * Colissimo states, accent- and case-folded, to our events. A state left out
- * changes nothing: pre-pickup stages, returns still travelling back (stock only
+ * moves no stock: pre-pickup stages (see `PICKUP_STATES`), returns still travelling back (stock only
  * becomes sellable once the return has arrived), `Echange`, `Inconnu`.
  * `Supprime` is not an event either: see `ColissimoState.deleted`. The PDF lists the names without defining them, so this is a
  * reading of the French and needs confirming against real parcels.
@@ -44,6 +45,15 @@ const STATE_EVENTS: Record<string, WebhookEventType> = {
   'livre paye': 'DELIVERED',
   'retour definitif': 'RETURNED',
   'retour recu paye': 'RETURNED',
+};
+
+/**
+ * Before collection, whether the merchant has asked for a pickup. "A enlever" as
+ * the state after a validated manifest is a reading of their dashboard, not documented.
+ */
+const PICKUP_STATES: Record<string, OrderStatus> = {
+  'en attente': OrderStatus.READY_FOR_SHIPMENT,
+  'a enlever': OrderStatus.PICKUP_REQUESTED,
 };
 
 interface ColissimoReply {
@@ -61,6 +71,8 @@ export interface ColissimoState {
   motif: string;
   /** Null when the state should change nothing on our side. */
   event: WebhookEventType | null;
+  /** Where the order stands while the parcel waits for collection; null once it is past that. */
+  pickupStatus: OrderStatus | null;
   /** The merchant deleted the parcel in Colissimo's dashboard; its barcode is dead. */
   deleted: boolean;
 }
@@ -77,6 +89,10 @@ export function foldState(etat: string): string {
 
 export function colissimoEvent(etat: string): WebhookEventType | null {
   return STATE_EVENTS[foldState(etat)] ?? null;
+}
+
+export function colissimoPickupStatus(etat: string): OrderStatus | null {
+  return PICKUP_STATES[foldState(etat)] ?? null;
 }
 
 /**
@@ -188,6 +204,7 @@ export class ColissimoProvider {
       etat: reply.etat,
       motif: reply.motif ?? '',
       event: colissimoEvent(reply.etat),
+      pickupStatus: colissimoPickupStatus(reply.etat),
       deleted: foldState(reply.etat) === 'supprime',
     };
   }

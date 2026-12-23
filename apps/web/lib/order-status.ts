@@ -76,6 +76,14 @@ export function canRequestPickup(status: OrderStatus): boolean {
   return status === 'READY_FOR_SHIPMENT';
 }
 
+/** The carrier's page to request this order's pickup on, or null when we can book it (or it is not due). */
+export function externalPickupUrl(order: {
+  status: OrderStatus;
+  shipment: { pickupUrl: string | null } | null;
+}): string | null {
+  return canRequestPickup(order.status) ? (order.shipment?.pickupUrl ?? null) : null;
+}
+
 /** Labels stay printable after collection — reprints are routine. */
 export function canPrintLabel(status: OrderStatus): boolean {
   return (

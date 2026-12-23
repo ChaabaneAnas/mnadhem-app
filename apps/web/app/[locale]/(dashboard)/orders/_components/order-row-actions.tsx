@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from '@/hooks/use-toast';
 import { useErrorMessage } from '@/lib/api-error';
+import { shipmentCarrier } from '@/lib/carriers';
 import {
     canCancel,
     canGenerateAwb,
@@ -31,7 +32,8 @@ import {
     canRequestPickup,
     canSettle,
     canShip,
-    canTrack
+    canTrack,
+    externalPickupUrl
 } from '@/lib/order-status';
 import { Link } from '@/i18n/navigation';
 import { getTrackingUrl } from '../actions';
@@ -68,7 +70,8 @@ export function OrderRowActions({
 
     const showAwb = hasAutomatic && canGenerateAwb(order.status);
     const showPrint = canPrintLabel(order.status) && !!order.shipment?.awbGeneratedAt;
-    const showPickup = hasAutomatic && canRequestPickup(order.status);
+    const pickupUrl = externalPickupUrl(order);
+    const showPickup = hasAutomatic && canRequestPickup(order.status) && !pickupUrl;
     const showShip = canShip(order.status);
     const showSettle = canSettle(order.status);
     const showTrack = canTrack(order.status) && !!order.shipment?.trackingNumber;
@@ -137,6 +140,15 @@ export function OrderRowActions({
                     >
                         <Truck />
                         {t('requestPickup')}
+                    </DropdownMenuItem>
+                )}
+                {pickupUrl && (
+                    <DropdownMenuItem asChild>
+                        <a href={pickupUrl} target="_blank" rel="noopener noreferrer">
+                            <Truck />
+                            {t('requestPickupOnCarrier', { carrier: shipmentCarrier(order.shipment) })}
+                            <ExternalLink className="ms-auto text-muted-foreground" aria-hidden />
+                        </a>
                     </DropdownMenuItem>
                 )}
                 {showShip && (

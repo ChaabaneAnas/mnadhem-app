@@ -253,7 +253,7 @@ server round-trip per tab click would buy nothing.
 | `.../orders/_components/orders-table.tsx` | Desktop table: select-all with a real indeterminate state, row checkboxes, click-to-sort headers. |
 | `.../orders/_components/orders-card-list.tsx` | The phone layout, carrying the same checkbox and action menu — packing often happens phone-in-hand. |
 | `.../orders/_components/order-row-actions.tsx` | The dropdown that replaced the lone Cancel link. Entries are driven by status. |
-| `.../orders/_components/bulk-actions-bar.tsx` | Floating bar. Each button disables when no selected row qualifies. Uses logical `start`/`end` insets for RTL. |
+| `.../orders/_components/bulk-actions-bar.tsx` | Floating bar. Shows only actions a selected row qualifies for: two buttons (one on phones), the rest in a menu. Uses logical `start`/`end` insets for RTL. |
 | `.../orders/_components/use-fulfillment.ts` | Runs the actions and turns `{ succeeded, skipped }` into a toast. |
 | `.../orders/_components/create-order-sheet.tsx` | Lifted out of `orders-client.tsx` unchanged. |
 | `.../orders/_components/cancel-modal.tsx` | Lifted out unchanged. |

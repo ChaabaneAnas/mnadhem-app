@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, type Prisma } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
+import { pickupUrlFor } from '../couriers/courier-registry.service';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
@@ -226,7 +227,14 @@ export class OrdersService {
         ...(query.cursor && { cursor: { id: query.cursor }, skip: 1 }),
       }),
     });
-    return this.withCustomerHistory(orders);
+    const withHistory = await this.withCustomerHistory(orders);
+    return withHistory.map((order) => ({
+      ...order,
+      shipment: order.shipment && {
+        ...order.shipment,
+        pickupUrl: pickupUrlFor(order.shipment.courier),
+      },
+    }));
   }
 
   /**

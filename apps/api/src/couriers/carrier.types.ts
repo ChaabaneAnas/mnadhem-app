@@ -60,8 +60,8 @@ export interface AwbResult {
 }
 
 export interface PickupResult {
-  /** Aramex's pickup GUID. Null for a carrier that collects without a booking. */
-  pickupReference: string | null;
+  /** Aramex's pickup GUID. */
+  pickupReference: string;
   scheduledAt: Date | null;
 }
 
