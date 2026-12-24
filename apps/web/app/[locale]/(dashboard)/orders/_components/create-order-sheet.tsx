@@ -23,6 +23,7 @@ import {
     FormMessage
 } from '@/components/ui/form';
 import { AddressFields } from './address-fields';
+import { PhoneField, phoneSchema } from './phone-field';
 import type { LineItem, PickerVariant } from './types';
 
 /** Products listed before anything is typed. */
@@ -67,16 +68,7 @@ export function CreateOrderSheet({
                     .string()
                     .trim()
                     .min(2, { message: tv('minLength', { count: 2 }) }),
-                customerPhone: z
-                    .string()
-                    .trim()
-                    .min(1, { message: tv('required') })
-                    // Deliberately permissive: it must look like a phone number
-                    // without ruling out the formats couriers actually accept.
-                    .regex(/^[\d\s+()-]+$/, { message: tv('phone') })
-                    .refine((v) => v.replace(/\D/g, '').length >= 8, {
-                        message: tv('phone')
-                    }),
+                customerPhone: phoneSchema(tv),
                 wilaya: z.string().min(1, { message: tv('selectOne') }),
                 commune: z.string().trim(),
                 address: z.string().trim(),
@@ -251,27 +243,7 @@ export function CreateOrderSheet({
                                         </FormItem>
                                     )}
                                 />
-                                <FormField
-                                    control={form.control}
-                                    name="customerPhone"
-                                    render={({ field }) => (
-                                        <FormItem className="gap-1">
-                                            <FormLabel>{t('phone')}</FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    type="tel"
-                                                    inputMode="tel"
-                                                    autoComplete="tel"
-                                                    dir="ltr"
-                                                    className="rtl:text-right"
-                                                    placeholder="20 123 456"
-                                                    {...field}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+                                <PhoneField />
                             </div>
 
                             <AddressFields />

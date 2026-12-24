@@ -332,7 +332,7 @@ export class OrdersService {
     };
   }
 
-  /** Corrects where an order goes. Refused once it has a label: the carrier keeps the old address. */
+  /** Corrects an order's phone and address. Refused once it has a label: the carrier keeps the old ones. */
   async updateAddress(id: string, dto: UpdateAddressDto, storeIds: string[]) {
     return this.prisma.$transaction(async (tx) => {
       const order = await this.stateMachine.lockOrder(id, storeIds, tx);
@@ -341,12 +341,17 @@ export class OrdersService {
       if (order.status !== OrderStatus.PENDING_FULFILLMENT) {
         throw new BadRequestException({
           code: 'ORDER_ADDRESS_LOCKED',
-          message: 'The address can only change before the order has a label or is shipped.',
+          message: 'The phone and address can only change before the order has a label or is shipped.',
         });
       }
       return tx.order.update({
         where: { id },
-        data: { wilaya: dto.wilaya, commune: dto.commune || null, address: dto.address || null },
+        data: {
+          customerPhone: dto.customerPhone,
+          wilaya: dto.wilaya,
+          commune: dto.commune || null,
+          address: dto.address || null,
+        },
       });
     });
   }

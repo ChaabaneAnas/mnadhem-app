@@ -71,7 +71,7 @@ export function canGenerateAwb(status: OrderStatus): boolean {
   return status === 'PENDING_FULFILLMENT';
 }
 
-/** Once a label exists, the carrier keeps the address it was given. */
+/** Once a label exists, the carrier keeps the phone and address it was given. */
 export function canFixAddress(status: OrderStatus): boolean {
   return status === 'PENDING_FULFILLMENT';
 }

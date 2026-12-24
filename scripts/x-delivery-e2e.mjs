@@ -135,18 +135,21 @@ async function main() {
     await expectStock('reserved at creation, not again', variant.id, 100, 6, 94);
   }
 
-  section('Fixing an address');
+  section('Fixing a phone and address');
   {
-    const order = await newOrder(await newVariant(), { commune: 'Nulle part' });
+    const order = await newOrder(await newVariant(), { commune: 'Nulle part', customerPhone: '1234' });
     const fix = (o, body, tenantId = tenant.id) => api('PATCH', `/orders/${o.id}/address`, body, tenantId);
-    const right = { wilaya: 'Manouba', commune: 'Borj El Amri', address: '' };
-    eq('the area is refused at first', (await label(order)).body?.skipped?.[0]?.reason, 'AREA_NOT_RECOGNISED');
+    const right = { customerPhone: '+216 22 333 444', wilaya: 'Manouba', commune: 'Borj El Amri', address: '' };
+    eq('refused at first', (await label(order)).body?.succeeded, 0);
+    eq('a phone is required', (await fix(order, { ...right, customerPhone: '' })).status, 400);
     eq('a governorate is required', (await fix(order, { ...right, wilaya: '' })).status, 400);
     const other = await createFixtureStore(`${SLUG}-other`);
     eq("another store's order is not found", (await fix(order, right, other.id)).status, 404);
     eq('fixed', (await fix(order, right)).status, 200);
     eq('an emptied street is no street', (await orderOf(order.id)).address, null);
+    eq('customer history follows the new phone', (await orderOf(order.id)).customerPhoneKey, '22333444');
     eq('then it gets its parcel', (await label(order)).body?.succeeded, 1);
+    eq('with the new phone', parcels.get((await orderOf(order.id)).shipment.trackingNumber).body.customerPhone1, '22333444');
     const late = await fix(order, { ...right, commune: 'Oued Ellil' });
     eq('refused once it has a label', late.body?.code, 'ORDER_ADDRESS_LOCKED');
     eq('and unchanged', (await orderOf(order.id)).commune, 'Borj El Amri');
