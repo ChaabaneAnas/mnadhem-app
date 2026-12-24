@@ -21,7 +21,7 @@ const SENDER = 'stub-sender-id';
 /** Parcels the stub created, by barcode: the body it received and its current state. */
 const parcels = new Map();
 let nextBarcode = 103123066000;
-/** What `add-parcel` does next: null, 'hang up', 'gateway' or 'no barcode'. */
+/** What `add-parcel` does next: null, 'hang up', 'stall', 'gateway' or 'no barcode'. */
 let trouble = null;
 /** While set, `add-parcel` answers only once this promise resolves. */
 let gate = null;
@@ -43,6 +43,8 @@ const stub = createServer(async (req, res) => {
     const now = trouble;
     trouble = null;
     if (now === 'hang up') return req.socket.destroy();
+    // Starts answering, then never finishes.
+    if (now === 'stall') return res.writeHead(200, { 'Content-Type': 'application/json' }).write('{"barcode":');
     if (now === 'gateway') return res.writeHead(502).end('Bad Gateway');
     if (now === 'no barcode') return reply(200, {});
     return reply(200, { barcode: code });
@@ -209,6 +211,25 @@ async function main() {
     eq('after a crash it frees itself', (await label(stuck)).body?.succeeded, 1);
   }
 
+  section('An answer that outlives its claim changes nothing');
+  {
+    const v = await newVariant();
+    const order = await newOrder(v);
+    const seen = parcels.size;
+    let open;
+    gate = new Promise((resolve) => (open = resolve));
+    const late = label(order);
+    for (let i = 0; i < 100 && parcels.size === seen; i += 1) await new Promise((r) => setTimeout(r, 50));
+    await prisma.order.update({ where: { id: order.id }, data: { labelStartedAt: new Date(Date.now() - 6 * 60_000) } });
+    eq('expired, so it can be cancelled', (await call('PATCH', `/orders/${order.id}/cancel`)).status, 200);
+    open();
+    gate = null;
+    eq('the merchant is told to check', (await late).body?.skipped?.[0]?.reason, 'AWB_NOT_RECORDED');
+    const after = await orderOf(order.id);
+    eq('still cancelled, no shipment', `${after.status} ${after.shipment}`, 'CANCELLED null');
+    await expectStock('stock given back once', v.id, 100, 0, 100);
+  }
+
   section('Labels and pickups are on its site');
   {
     eq('print', (await call('POST', '/orders/labels/print', { orderIds: [good.id] })).body?.skipped?.[0]?.reason, 'LABEL_ON_CARRIER_SITE');
@@ -218,10 +239,12 @@ async function main() {
   }
 
   section('No clear answer: the merchant is told to check before retrying');
-  for (const kind of ['hang up', 'gateway', 'no barcode']) {
+  for (const kind of ['hang up', 'stall', 'gateway', 'no barcode']) {
     const order = await newOrder(await newVariant());
     trouble = kind;
+    const asked = Date.now();
     eq(kind, (await label(order)).body?.skipped?.[0]?.reason, 'PARCEL_NOT_CONFIRMED');
+    check(`${kind}: given up within the limit`, Date.now() - asked < 20_000);
     eq(`${kind}: nothing recorded`, (await orderOf(order.id)).shipment, null);
   }
 

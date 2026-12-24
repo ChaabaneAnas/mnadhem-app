@@ -4,6 +4,7 @@ import { OrderStatus, ShipmentStatus, type Courier, type Prisma, WorkspaceKind }
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { labelUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
+import { mayHaveGoneThrough } from '../couriers/courier-http';
 import { CourierRegistryService } from '../couriers/courier-registry.service';
 import { WITH_PICKUP, type AwbRequest, type AwbResult, type CarrierCredentials } from '../couriers/carrier.types';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
@@ -155,13 +156,13 @@ export class OrderFulfillmentService {
 
     let succeeded = 0;
     for (const { id, reference } of eligible) {
-      const claimed = await this.claimForLabel(id);
+      const claimedAt = await this.claimForLabel(id);
       // Read after claiming: a long batch leaves time to edit or cancel an order.
       const [order] = await this.load([id], storeIds);
       const outcome = !order
         ? 'ORDER_NOT_FOUND'
-        : claimed
-          ? await this.generateOne(order, courier)
+        : claimedAt
+          ? await this.generateOne(order, courier, claimedAt)
           : (this.awbIneligibility(order) ?? 'LABEL_IN_PROGRESS');
       if (outcome === null) succeeded += 1;
       else skipped.push({ orderId: id, reference, reason: outcome });
@@ -183,8 +184,10 @@ export class OrderFulfillmentService {
   /**
    * Reserves the order for one label request, in a single statement so that two
    * requests cannot both win. Everything else that changes an order respects it.
+   * Returns the claim, which only its owner may use or release, or null.
    */
-  private async claimForLabel(id: string): Promise<boolean> {
+  private async claimForLabel(id: string): Promise<Date | null> {
+    const claimedAt = new Date();
     const { count } = await this.prisma.order.updateMany({
       where: {
         id,
@@ -192,15 +195,15 @@ export class OrderFulfillmentService {
         deletedAt: null,
         OR: [{ labelStartedAt: null }, { labelStartedAt: { lte: claimCutoff() } }],
       },
-      data: { labelStartedAt: new Date() },
+      data: { labelStartedAt: claimedAt },
     });
-    return count === 1;
+    return count === 1 ? claimedAt : null;
   }
 
   /** No label came of it. If even this fails, the claim expires on its own. */
-  private async releaseClaim(id: string): Promise<void> {
+  private async releaseClaim(id: string, claimedAt: Date): Promise<void> {
     await this.prisma.order
-      .update({ where: { id }, data: { labelStartedAt: null } })
+      .updateMany({ where: { id, labelStartedAt: claimedAt }, data: { labelStartedAt: null } })
       .catch((err: unknown) =>
         this.logger.warn(`Label claim on ${id} left to expire: ${err instanceof Error ? err.message : 'unknown'}`),
       );
@@ -209,6 +212,7 @@ export class OrderFulfillmentService {
   private async generateOne(
     order: FulfillableOrder,
     courier: CarrierCredentials,
+    claimedAt: Date,
   ): Promise<string | null> {
     let awb: AwbResult;
     try {
@@ -217,8 +221,9 @@ export class OrderFulfillmentService {
       this.logger.warn(
         `AWB generation failed for ${order.reference}: ${err instanceof Error ? err.message : 'unknown'}`,
       );
-      await this.releaseClaim(order.id);
-      return this.codeOf(err, 'COURIER_API_ERROR');
+      await this.releaseClaim(order.id, claimedAt);
+      // Trying again at once could create a second parcel, whichever the carrier.
+      return mayHaveGoneThrough(err) ? 'PARCEL_NOT_CONFIRMED' : this.codeOf(err, 'COURIER_API_ERROR');
     }
 
     try {
@@ -239,10 +244,12 @@ export class OrderFulfillmentService {
           },
         });
 
-        await tx.order.update({
-          where: { id: order.id },
+        // Undoes the shipment too: the order may have been edited or cancelled since.
+        const { count } = await tx.order.updateMany({
+          where: { id: order.id, labelStartedAt: claimedAt },
           data: { status: OrderStatus.READY_FOR_SHIPMENT, labelStartedAt: null },
         });
+        if (count !== 1) throw new Error('the answer came after the label claim expired');
       });
       return null;
     } catch (err) {
@@ -254,7 +261,7 @@ export class OrderFulfillmentService {
           `could not be saved: ${err instanceof Error ? err.message : 'unknown'}. ` +
           'This label exists at the carrier and needs manual reconciliation.',
       );
-      await this.releaseClaim(order.id);
+      await this.releaseClaim(order.id, claimedAt);
       return 'AWB_NOT_RECORDED';
     }
   }
