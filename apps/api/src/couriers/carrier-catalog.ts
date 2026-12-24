@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Courier, type CourierAccount } from '@mnadhem/database';
 
 /** Carriers with an API. Each one also needs a provider: `CourierRegistryService` will not compile without it. */
-export type AutomaticCourier = 'ARAMEX' | 'COLISSIMO';
+export type AutomaticCourier = 'ARAMEX' | 'COLISSIMO' | 'FIRST_DELIVERY';
 
 /**
  * One value a merchant gives us to connect a carrier. `label` and `hint` name a text in
@@ -85,6 +85,15 @@ export const AUTOMATIC_CARRIERS: Record<AutomaticCourier, AutomaticCarrier> = {
       { key: 'trackingToken', column: 'trackingTokenCipher', label: 'colissimoTrackingToken', secret: true, required: true },
     ],
   },
+  FIRST_DELIVERY: {
+    courier: Courier.FIRST_DELIVERY,
+    name: 'First Delivery',
+    trackingUrl: null,
+    pickupUrl: null,
+    needsPickupAddress: false,
+    hint: 'firstDeliveryHint',
+    fields: [{ key: 'token', column: 'apiTokenCipher', label: 'firstDeliveryToken', secret: true, required: true }],
+  },
 };
 
 const byHand = (name: string, trackingUrl: string | null = null): CarrierDefinition => ({
@@ -95,7 +104,6 @@ const byHand = (name: string, trackingUrl: string | null = null): CarrierDefinit
 
 /** Null links were looked for on 2026-12-24 and not found: no page that takes the number in its address. */
 export const BY_HAND: CarrierDefinition[] = [
-  byHand('First Delivery'),
   byHand('Navex', 'https://app.navex.tn/track.php?track={number}'),
   byHand('Intigo', 'https://intigo.net/?nid={number}'),
   byHand('X-Delivery'),

@@ -39,6 +39,11 @@ export async function createManualOrder(data: CreateOrderPayload) {
   revalidatePath('/orders');
 }
 
+/** Delivery areas to suggest in a governorate. Empty when no carrier in use needs an exact one. */
+export async function loadAreas(governorate: string): Promise<string[]> {
+  return apiRequest<string[]>(`/couriers/areas?${new URLSearchParams({ governorate })}`);
+}
+
 export async function cancelOrder(id: string) {
   await apiRequest(`/orders/${id}/cancel`, { method: 'PATCH' });
   revalidatePath('/orders');
@@ -65,7 +70,7 @@ export interface FulfillmentResult {
 
 export interface PrintLabelsResult extends FulfillmentResult {
   pdfBase64: string | null;
-  /** Labels the carrier only serves as a page to open and print (Colissimo). */
+  /** Labels the carrier only serves as a page to open and print. */
   labelLinks: LabelLink[];
 }
 
@@ -132,7 +137,7 @@ export async function printLabels(orderIds: string[]): Promise<PrintLabelsResult
   });
 }
 
-/** Reads Colissimo's state for this store's open parcels now, rather than at the next half-hourly poll. */
+/** Reads the carriers' state for this store's open parcels now, rather than at the next half-hourly poll. */
 export async function syncStatuses(): Promise<{ checked: number; updated: number; failed: number }> {
   const result = await apiRequest<{ checked: number; updated: number; failed: number }>(
     '/orders/sync-status',

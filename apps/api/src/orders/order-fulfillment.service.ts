@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Courier, OrderStatus, ShipmentStatus, type Prisma, WorkspaceKind } from '@mnadhem/database';
+import { OrderStatus, ShipmentStatus, type Courier, type Prisma, WorkspaceKind } from '@mnadhem/database';
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { trackingUrlFor } from '../couriers/carrier-catalog';
@@ -37,7 +37,7 @@ export interface FulfillmentResult {
 export interface PrintLabelsResult extends FulfillmentResult {
   /** Merged PDF, base64. Null when no selected label is a stored PDF. */
   pdfBase64: string | null;
-  /** Labels that exist only as a carrier page to open and print (Colissimo). */
+  /** Labels that exist only as a carrier page to open and print. */
   labelLinks: { orderId: string; reference: string; url: string }[];
 }
 
@@ -50,6 +50,12 @@ export interface SyncStatusesResult {
   failed: number;
 }
 
+/**
+ * How long "Sync" keeps asking a rate-limited carrier while the merchant waits.
+ * What is left is read by the half-hourly poll.
+ */
+const SYNC_BUDGET_MS = 15_000;
+
 /** Order shape the fulfillment actions need, including what a carrier asks for. */
 const ORDER_INCLUDE = {
   items: { include: { variant: { select: { name: true } } } },
@@ -58,6 +64,9 @@ const ORDER_INCLUDE = {
 } satisfies Prisma.OrderInclude;
 
 type FulfillableOrder = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
+
+/** "colissimo-poll", "first-delivery-poll": where an audited status change came from. */
+const pollSource = (courier: Courier) => `${courier.toLowerCase().replaceAll('_', '-')}-poll`;
 
 @Injectable()
 export class OrderFulfillmentService {
@@ -365,30 +374,49 @@ export class OrderFulfillmentService {
 
   // ── Status sync (carriers without webhooks) ───────────────────────────────
 
-  /** Colissimo sends no webhooks, so its parcels are polled. */
+  /** Some carriers send no webhooks, so their parcels are polled. */
   @Cron(CronExpression.EVERY_30_MINUTES)
   async pollStatuses(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
     try {
       const result = await this.syncStatuses();
-      if (result.checked > 0) this.logger.log(`Colissimo poll: ${JSON.stringify(result)}`);
+      if (result.checked > 0) this.logger.log(`Status poll: ${JSON.stringify(result)}`);
     } finally {
       this.polling = false;
     }
   }
 
   /**
-   * Reads the state of every open Colissimo parcel — of the given stores, or all — and
-   * applies the ones that mean something to us through the same `applyEvent` a
-   * webhook uses. One parcel failing does not stop the rest.
+   * Reads the state of every open parcel of the polled carriers — of the given stores, or
+   * all — and applies the ones that mean something to us through the same `applyEvent` a
+   * webhook uses. One parcel failing does not stop the rest, and carriers are read side
+   * by side so a rate-limited one does not hold up the others.
+   *
+   * shortcut: a rate-limited carrier is read one parcel at a time for all merchants, about
+   * 1600 per half hour; read merchants side by side when it has more open parcels than that.
    */
   async syncStatuses(storeIds?: string[]): Promise<SyncStatusesResult> {
+    const results = await Promise.all(
+      this.registry
+        .polledCouriers()
+        .map(({ courier, rateLimited }) =>
+          this.syncCourier(courier, storeIds, storeIds && rateLimited ? Date.now() + SYNC_BUDGET_MS : Infinity),
+        ),
+    );
+    return results.reduce((sum, r) => ({
+      checked: sum.checked + r.checked,
+      updated: sum.updated + r.updated,
+      failed: sum.failed + r.failed,
+    }));
+  }
+
+  private async syncCourier(courier: Courier, storeIds: string[] | undefined, deadline: number): Promise<SyncStatusesResult> {
     const shipments = await this.prisma.shipment.findMany({
       where: {
         status: { in: [ShipmentStatus.PENDING, ShipmentStatus.IN_TRANSIT] },
         trackingNumber: { not: null },
-        courierAccount: { courier: Courier.COLISSIMO },
+        courierAccount: { courier },
         order: { deletedAt: null, status: { not: OrderStatus.CANCELLED }, ...(storeIds && { tenantId: { in: storeIds } }) },
       },
       include: { courierAccount: { include: WITH_PICKUP }, order: { select: { tenantId: true } } },
@@ -399,6 +427,7 @@ export class OrderFulfillmentService {
     const credentials = new Map<string, CarrierCredentials>();
 
     for (const shipment of shipments) {
+      if (Date.now() > deadline) break;
       const account = shipment.courierAccount!;
       try {
         let creds = credentials.get(account.id);
@@ -407,22 +436,22 @@ export class OrderFulfillmentService {
           credentials.set(account.id, creds);
         }
 
-        const state = await this.registry.colissimo.fetchState(shipment.trackingNumber!, creds);
+        const state = await this.registry.fetchState(shipment.trackingNumber!, creds);
         result.checked += 1;
 
         if (state.deleted) {
-          if (await this.detachDeletedParcel(shipment, state.etat)) result.updated += 1;
+          if (await this.detachDeletedParcel(shipment, courier, state.etat)) result.updated += 1;
           continue;
         }
 
-        // Follows Colissimo both ways, so an order marked requested whose manifest
+        // Follows the carrier both ways, so an order marked requested whose manifest
         // was never validated goes back to ready. No stock moves here.
         if (state.pickupStatus) {
           const moved = await this.prisma.order.updateMany({
             where: {
               id: shipment.orderId,
               status: { in: [OrderStatus.READY_FOR_SHIPMENT, OrderStatus.PICKUP_REQUESTED], not: state.pickupStatus },
-              // The label may have been replaced while Colissimo was answering.
+              // The label may have been replaced while the carrier was answering.
               shipment: { id: shipment.id, status: ShipmentStatus.PENDING },
             },
             data: { status: state.pickupStatus },
@@ -443,8 +472,8 @@ export class OrderFulfillmentService {
               orderId: shipment.orderId,
               tenantId: shipment.order.tenantId,
               event: state.event!,
-              courier: Courier.COLISSIMO,
-              payload: { source: 'colissimo-poll', etat: state.etat, motif: state.motif },
+              courier,
+              payload: { source: pollSource(courier), etat: state.etat, motif: state.motif },
             },
             tx,
           ),
@@ -453,7 +482,7 @@ export class OrderFulfillmentService {
       } catch (err) {
         result.failed += 1;
         this.logger.warn(
-          `Could not sync Colissimo parcel ${shipment.trackingNumber}: ${err instanceof Error ? err.message : 'unknown'}`,
+          `Could not sync ${courier} parcel ${shipment.trackingNumber}: ${err instanceof Error ? err.message : 'unknown'}`,
         );
       }
     }
@@ -462,20 +491,21 @@ export class OrderFulfillmentService {
   }
 
   /**
-   * A parcel deleted in Colissimo's dashboard before pickup leaves the order
+   * A parcel deleted in the carrier's dashboard before pickup leaves the order
    * with a dead barcode. The label is dropped and the order goes back to
    * pending, so the merchant can generate a new one or cancel. Stock is not
    * touched: it stays reserved by the order, as it was before the label.
    *
-   * Only before pickup — a parcel Colissimo already holds being "deleted" is
+   * Only before pickup — a parcel the carrier already holds being "deleted" is
    * not something to resolve automatically, so it is left as it is and logged.
    */
   private async detachDeletedParcel(
     shipment: { id: string; orderId: string; status: ShipmentStatus; trackingNumber: string | null; order: { tenantId: string } },
+    courier: Courier,
     etat: string,
   ): Promise<boolean> {
     if (shipment.status !== ShipmentStatus.PENDING) {
-      this.logger.warn(`Colissimo reports parcel ${shipment.trackingNumber} deleted after pickup; left unchanged`);
+      this.logger.warn(`${courier} reports parcel ${shipment.trackingNumber} deleted after pickup; left unchanged`);
       return false;
     }
 
@@ -496,11 +526,11 @@ export class OrderFulfillmentService {
       // The shipment row is gone, so the barcode lives on in the audit trail.
       await tx.webhookEvent.create({
         data: {
-          courier: Courier.COLISSIMO,
+          courier,
           eventType: 'PARCEL_DELETED',
           tenantId: shipment.order.tenantId,
           payload: {
-            source: 'colissimo-poll',
+            source: pollSource(courier),
             etat,
             trackingNumber: shipment.trackingNumber,
             orderId: shipment.orderId,

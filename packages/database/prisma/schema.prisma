@@ -13,7 +13,7 @@ datasource db {
 
 /// How a carrier is operated. MANUAL is any delivery company without an API: the
 /// merchant enters tracking numbers and moves the order by hand, and the company's
-/// name lives on CourierAccount. FIRST_DELIVERY is reserved, not implemented yet.
+/// name lives on CourierAccount.
 enum Courier {
   ARAMEX
   FIRST_DELIVERY

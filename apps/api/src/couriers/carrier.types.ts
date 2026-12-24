@@ -1,4 +1,5 @@
-import type { CourierAccount, Prisma } from '@mnadhem/database';
+import type { CourierAccount, OrderStatus, Prisma } from '@mnadhem/database';
+import type { WebhookEventType } from '../webhooks/interfaces/courier-webhook-payload.interface';
 
 /** The workspace's pickup address: Aramex's Shipper on every shipment and pickup. */
 export const PICKUP_SELECT = {
@@ -59,9 +60,22 @@ export interface AwbResult {
 }
 
 export interface PickupResult {
-  /** Aramex's pickup GUID. */
+  /** The carrier's own number for the visit. */
   pickupReference: string;
   scheduledAt: Date | null;
+}
+
+/** One parcel's state, read from a carrier that sends no webhooks. */
+export interface ParcelState {
+  /** The carrier's own label, e.g. "En attente". */
+  etat: string;
+  motif: string;
+  /** Null when the state should change nothing on our side. */
+  event: WebhookEventType | null;
+  /** Where the order stands while the parcel waits for collection; null once it is past that. */
+  pickupStatus: OrderStatus | null;
+  /** The merchant deleted the parcel in the carrier's dashboard; its barcode is dead. */
+  deleted: boolean;
 }
 
 /**
@@ -82,4 +96,10 @@ export interface CarrierProvider {
   generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult>;
   /** Left out when the merchant requests pickups on the carrier's own site (`pickupUrl`). */
   requestPickup?(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult>;
+  /** Only for a carrier that sends no webhooks: its open parcels are then polled. */
+  fetchState?(awbNumber: string, creds: CarrierCredentials): Promise<ParcelState>;
+  /** `fetchState` waits its turn, so reading many parcels takes a while. */
+  readonly rateLimited?: boolean;
+  /** Only for a carrier that takes no free-text area: the ones it knows in a governorate. */
+  listAreas?(governorate: string, creds: CarrierCredentials): Promise<string[]>;
 }

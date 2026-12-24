@@ -15,6 +15,7 @@
     "test:office": "node --env-file=apps/api/.env scripts/office-e2e.mjs",
     "test:billing": "node --env-file=apps/api/.env scripts/billing-e2e.mjs",
     "test:colissimo": "node scripts/colissimo-mapping.test.mjs && node --env-file=apps/api/.env scripts/colissimo-e2e.mjs",
+    "test:first-delivery": "node --env-file=apps/api/.env scripts/first-delivery-e2e.mjs",
     "seed:demo": "node --env-file=apps/api/.env scripts/seed-demo.mjs"
   },
   "devDependencies": {

@@ -1,12 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, Search, Trash2, AlertCircle } from 'lucide-react';
-import { createManualOrder } from '../actions';
+import { createManualOrder, loadAreas } from '../actions';
 import { formatTND } from '@/lib/format';
 import { useErrorMessage } from '@/lib/api-error';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -134,6 +134,21 @@ export function CreateOrderSheet({
             items: []
         }
     });
+
+    // Some carriers only accept areas from their own list, so theirs are offered as suggestions.
+    const wilaya = form.watch('wilaya');
+    const [areas, setAreas] = useState<string[]>([]);
+    useEffect(() => {
+        if (!wilaya) return;
+        let current = true;
+        setAreas([]);
+        loadAreas(wilaya)
+            .then((names) => current && setAreas(names))
+            .catch(() => {}); // Only suggestions: any area can still be typed.
+        return () => {
+            current = false;
+        };
+    }, [wilaya]);
 
     const lineItems = form.watch('items');
     const codTotal = lineItems.reduce(
@@ -340,7 +355,7 @@ export function CreateOrderSheet({
                                 )}
                             />
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
                                 <FormField
                                     control={form.control}
                                     name="commune"
@@ -352,9 +367,21 @@ export function CreateOrderSheet({
                                             <FormControl>
                                                 <Input
                                                     placeholder="La Marsa"
+                                                    list="order-areas"
+                                                    autoComplete="off"
                                                     {...field}
                                                 />
                                             </FormControl>
+                                            <datalist id="order-areas">
+                                                {areas.map((area) => (
+                                                    <option key={area} value={area} />
+                                                ))}
+                                            </datalist>
+                                            {areas.length > 0 && (
+                                                <FormDescription>
+                                                    {t('areaHint')}
+                                                </FormDescription>
+                                            )}
                                             <FormMessage />
                                         </FormItem>
                                     )}

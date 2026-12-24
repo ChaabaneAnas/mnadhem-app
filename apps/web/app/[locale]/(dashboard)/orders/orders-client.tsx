@@ -112,8 +112,8 @@ export function OrdersClient({
   const { run, perform, pending, labelFor, labelLinks, clearLabelLinks } =
     useFulfillment(clearSelection);
   const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
-  // Colissimo sends no webhooks; this pulls its states now instead of at the next poll.
-  const hasColissimo = carriers.some((c) => c.courier === 'COLISSIMO');
+  // These send no webhooks; this pulls their states now instead of at the next poll.
+  const canSync = carriers.some((c) => c.courier === 'COLISSIMO' || c.courier === 'FIRST_DELIVERY');
   const [syncing, startSyncing] = useTransition();
   const getError = useErrorMessage();
   const router = useRouter();
@@ -128,7 +128,7 @@ export function OrdersClient({
   }, [searchParams]);
 
   // Carrier updates land in the database without the merchant doing anything
-  // (Colissimo polling, Aramex webhooks). Re-read when they come back to the tab,
+  // (polling, Aramex webhooks). Re-read when they come back to the tab,
   // the moment they are about to act; at most every 30s so quick tab switches
   // stay free. No timer: nobody needs a status within the minute, and rows
   // shifting under the cursor cost more than slightly old data.
@@ -321,7 +321,7 @@ export function OrdersClient({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {hasColissimo && (
+            {canSync && (
               <Button
                 size="sm"
                 variant="outline"
