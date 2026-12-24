@@ -240,6 +240,7 @@
     "colDate": "Date",
     "generateAwb": "Generate AWB",
     "generateAwbs": "Generate AWBs",
+    "awbTitle": "Generate {count, plural, one {# AWB} other {# AWBs}}",
     "printLabel": "Print label",
     "printLabels": "Print labels",
     "requestPickup": "Request pickup",

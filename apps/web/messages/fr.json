@@ -240,6 +240,7 @@
     "colDate": "Date",
     "generateAwb": "Générer le bordereau",
     "generateAwbs": "Générer les bordereaux",
+    "awbTitle": "Générer {count, plural, one {# bordereau} other {# bordereaux}}",
     "printLabel": "Imprimer l’étiquette",
     "printLabels": "Imprimer les étiquettes",
     "requestPickup": "Demander un enlèvement",

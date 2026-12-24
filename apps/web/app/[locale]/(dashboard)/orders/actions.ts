@@ -80,10 +80,11 @@ export interface LabelLink {
   url: string;
 }
 
-export async function generateAwbs(orderIds: string[]): Promise<FulfillmentResult> {
+/** `courierAccountId` is needed only when several automatic carriers are turned on. */
+export async function generateAwbs(orderIds: string[], courierAccountId?: string): Promise<FulfillmentResult> {
   const result = await apiRequest<FulfillmentResult>('/orders/awb', {
     method: 'POST',
-    body: JSON.stringify({ orderIds }),
+    body: JSON.stringify({ orderIds, courierAccountId }),
   });
   revalidatePath('/orders');
   return result;

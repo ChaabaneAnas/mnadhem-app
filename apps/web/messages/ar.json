@@ -240,6 +240,7 @@
     "colDate": "التاريخ",
     "generateAwb": "إنشاء بوليصة الشحن",
     "generateAwbs": "إنشاء بوالص الشحن",
+    "awbTitle": "إنشاء {count, plural, one {بوليصة شحن واحدة} two {بوليصتي شحن} few {# بوالص شحن} other {# بوليصة شحن}}",
     "printLabel": "طباعة الملصق",
     "printLabels": "طباعة الملصقات",
     "requestPickup": "طلب الاستلام",

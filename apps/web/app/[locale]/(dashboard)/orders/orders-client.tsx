@@ -17,11 +17,13 @@ import {
   ORDERS_PAGE,
   orderStatusRank,
   ORDER_STATUS_SEQUENCE,
+  canGenerateAwb,
   type OrderStatus,
 } from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
 import { CreateOrderSheet } from './_components/create-order-sheet';
+import { LabelCarrierModal } from './_components/label-carrier-modal';
 import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
 import { ShipModal } from './_components/ship-modal';
@@ -111,7 +113,12 @@ export function OrdersClient({
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
   const { run, perform, pending, labelFor, labelLinks, clearLabelLinks } =
     useFulfillment(clearSelection);
-  const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
+  const automatic = carriers.filter((c) => c.enabled && !isManual(c));
+  const hasAutomatic = automatic.length > 0;
+  /** Orders waiting for the merchant to say which carrier makes their labels. */
+  const [choosingFor, setChoosingFor] = useState<string[] | null>(null);
+  const startAction: typeof run = (action, orderIds) =>
+    action === 'awb' && automatic.length > 1 ? setChoosingFor(orderIds) : run(action, orderIds);
   // These send no webhooks; this pulls their states now instead of at the next poll.
   const canSync = carriers.some((c) => ['COLISSIMO', 'FIRST_DELIVERY', 'X_DELIVERY'].includes(c.courier));
   const [syncing, startSyncing] = useTransition();
@@ -421,7 +428,7 @@ export function OrdersClient({
                       onToggle={toggle}
                       onToggleAll={toggleAll}
                       onSort={handleSort}
-                      onRun={run}
+                      onRun={startAction}
                       onCancel={setCancellingOrder}
                       onOpen={setDialog}
                       hasAutomatic={hasAutomatic}
@@ -435,7 +442,7 @@ export function OrdersClient({
                       orders={shown}
                       selectedIds={selectedIds}
                       onToggle={toggle}
-                      onRun={run}
+                      onRun={startAction}
                       onCancel={setCancellingOrder}
                       onOpen={setDialog}
                       hasAutomatic={hasAutomatic}
@@ -486,7 +493,7 @@ export function OrdersClient({
 
       <BulkActionsBar
         selected={selected}
-        onRun={run}
+        onRun={startAction}
         onOpen={setDialog}
         hasAutomatic={hasAutomatic}
         onClear={clearSelection}
@@ -496,6 +503,16 @@ export function OrdersClient({
 
       {cancellingOrder && (
         <CancelModal order={cancellingOrder} onClose={() => setCancellingOrder(null)} />
+      )}
+      {choosingFor && (
+        <LabelCarrierModal
+          orderIds={choosingFor}
+          count={choosingFor.filter((id) => canGenerateAwb(known.get(id)?.status ?? 'CANCELLED')).length}
+          carriers={automatic}
+          perform={perform}
+          pending={pending}
+          onClose={() => setChoosingFor(null)}
+        />
       )}
       {dialog?.type === 'ship' && (
         <ShipModal
