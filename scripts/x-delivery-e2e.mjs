@@ -212,22 +212,43 @@ async function main() {
   }
 
   section('An answer that outlives its claim changes nothing');
-  {
-    const v = await newVariant();
-    const order = await newOrder(v);
+  /** Runs `change` while the carrier is slow and the claim has expired, then lets the answer in. */
+  async function answeredLate(order, change) {
     const seen = parcels.size;
     let open;
     gate = new Promise((resolve) => (open = resolve));
     const late = label(order);
     for (let i = 0; i < 100 && parcels.size === seen; i += 1) await new Promise((r) => setTimeout(r, 50));
-    await prisma.order.update({ where: { id: order.id }, data: { labelStartedAt: new Date(Date.now() - 6 * 60_000) } });
-    eq('expired, so it can be cancelled', (await call('PATCH', `/orders/${order.id}/cancel`)).status, 200);
+    const mark = (labelStartedAt) => prisma.order.update({ where: { id: order.id }, data: { labelStartedAt } });
+    const { labelStartedAt: original } = await orderOf(order.id);
+    await mark(new Date(Date.now() - 6 * 60_000));
+    eq('expired, so it can change', (await change()).status, 200);
+    // Only the clock was faked: a mark the change left behind is still the one the late answer holds.
+    if ((await orderOf(order.id)).labelStartedAt) await mark(original);
     open();
     gate = null;
     eq('the merchant is told to check', (await late).body?.skipped?.[0]?.reason, 'AWB_NOT_RECORDED');
-    const after = await orderOf(order.id);
+    return orderOf(order.id);
+  }
+  {
+    const v = await newVariant();
+    const cancelled = await newOrder(v);
+    let after = await answeredLate(cancelled, () => call('PATCH', `/orders/${cancelled.id}/cancel`));
     eq('still cancelled, no shipment', `${after.status} ${after.shipment}`, 'CANCELLED null');
-    await expectStock('stock given back once', v.id, 100, 0, 100);
+
+    const deleted = await newOrder(v);
+    after = await answeredLate(deleted, () => call('DELETE', `/orders/${deleted.id}`));
+    eq('still deleted, no shipment', `${after.status} ${after.shipment}`, 'PENDING_FULFILLMENT null');
+    await expectStock('stock given back once each', v.id, 100, 0, 100);
+
+    const edited = await newOrder(v);
+    after = await answeredLate(edited, async () =>
+      call('PATCH', `/orders/${edited.id}`, {
+        updatedAt: (await orderOf(edited.id)).updatedAt, customerName: 'Autre', customerPhone: '20000000',
+        wilaya: 'Manouba', commune: 'Borj El Amri', items: [{ variantId: v.id, quantity: 2 }],
+      }),
+    );
+    eq('edited, still pending, no shipment', `${after.customerName} ${after.status} ${after.shipment}`, 'Autre PENDING_FULFILLMENT null');
   }
 
   section('Labels and pickups are on its site');

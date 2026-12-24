@@ -246,10 +246,15 @@ export class OrderFulfillmentService {
 
         // Undoes the shipment too: the order may have been edited or cancelled since.
         const { count } = await tx.order.updateMany({
-          where: { id: order.id, labelStartedAt: claimedAt },
+          where: {
+            id: order.id,
+            labelStartedAt: claimedAt,
+            status: OrderStatus.PENDING_FULFILLMENT,
+            deletedAt: null,
+          },
           data: { status: OrderStatus.READY_FOR_SHIPMENT, labelStartedAt: null },
         });
-        if (count !== 1) throw new Error('the answer came after the label claim expired');
+        if (count !== 1) throw new Error('the order changed before the answer came');
       });
       return null;
     } catch (err) {
