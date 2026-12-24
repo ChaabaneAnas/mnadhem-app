@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, Search, Trash2, AlertCircle } from 'lucide-react';
-import { createManualOrder } from '../actions';
+import { createManualOrder, editOrder } from '../actions';
 import { formatTND } from '@/lib/format';
 import { useErrorMessage } from '@/lib/api-error';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -22,9 +22,9 @@ import {
     FormLabel,
     FormMessage
 } from '@/components/ui/form';
-import { AddressFields } from './address-fields';
+import { AddressFields, WILAYAS } from './address-fields';
 import { PhoneField, phoneSchema } from './phone-field';
-import type { LineItem, PickerVariant } from './types';
+import type { LineItem, Order, PickerVariant } from './types';
 
 /** Products listed before anything is typed. */
 const STARTER_COUNT = 8;
@@ -35,12 +35,15 @@ function generateRef() {
   return `ORD-${date}-${rand}`;
 }
 
-// ── Create Order side panel ───────────────────────────────────────────────────
+// ── Order side panel ──────────────────────────────────────────────────────────
 
-export function CreateOrderSheet({
+/** Creates an order, or edits `order` while it has no label yet. */
+export function OrderSheet({
+    order,
     variants,
     onClose
 }: {
+    order?: Order;
     variants: PickerVariant[];
     onClose: () => void;
 }) {
@@ -88,21 +91,36 @@ export function CreateOrderSheet({
     const form = useForm<OrderFormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
-            reference: generateRef(),
-            customerName: '',
-            customerPhone: '',
-            wilaya: '',
-            commune: '',
-            address: '',
-            items: []
+            reference: order?.reference ?? generateRef(),
+            customerName: order?.customerName ?? '',
+            customerPhone: order?.customerPhone ?? '',
+            // One the list does not have would show as blank, so it has to be chosen again.
+            wilaya: order && WILAYAS.includes(order.wilaya) ? order.wilaya : '',
+            commune: order?.commune ?? '',
+            address: order?.address ?? '',
+            items:
+                order?.items.map((line) => ({
+                    variantId: line.variantId,
+                    productName: line.variant.product.name,
+                    variantName: line.variant.name,
+                    sku: line.variant.sku,
+                    price: Number(line.unitPrice),
+                    quantity: line.quantity
+                })) ?? []
         }
     });
 
     const lineItems = form.watch('items');
-    const codTotal = lineItems.reduce(
-        (sum, i) => sum + i.price * i.quantity,
-        0
-    );
+    const soldLine = (variantId: string) =>
+        order?.items.find((line) => line.variantId === variantId);
+    // As the API does: the amount only follows when the products change.
+    const sameItems =
+        order?.items.length === lineItems.length &&
+        lineItems.every((i) => soldLine(i.variantId)?.quantity === i.quantity);
+    const codTotal =
+        order && sameItems
+            ? Number(order.codAmount)
+            : lineItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
     /** Writing through `setValue` keeps the array validated on every change. */
     function setItems(next: LineItem[]) {
@@ -127,7 +145,8 @@ export function CreateOrderSheet({
                           productName: v.productName,
                           variantName: v.name,
                           sku: v.sku,
-                          price: v.price,
+                          // Removed and added back, it keeps the price it was sold at.
+                          price: Number(soldLine(v.id)?.unitPrice ?? v.price),
                           quantity: 1
                       }
                   ]
@@ -153,7 +172,8 @@ export function CreateOrderSheet({
 
     // One order, one store: once an item is in, only that store's products are offered.
     const storeOf = (variantId: string) => variants.find((v) => v.id === variantId)?.storeId;
-    const orderStore = lineItems[0] ? storeOf(lineItems[0].variantId) : undefined;
+    const orderStore =
+        order?.tenant.id ?? (lineItems[0] ? storeOf(lineItems[0].variantId) : undefined);
 
     const offered = orderStore ? variants.filter((v) => v.storeId === orderStore) : variants;
     const query = search.trim().toLowerCase();
@@ -170,20 +190,25 @@ export function CreateOrderSheet({
     async function onSubmit(values: OrderFormValues) {
         setSubmitError(null);
         try {
-            await createManualOrder({
-                reference: values.reference,
+            const details = {
                 customerName: values.customerName,
                 customerPhone: values.customerPhone,
                 wilaya: values.wilaya,
                 commune: values.commune || undefined,
                 address: values.address || undefined,
-                codAmount: codTotal,
                 items: values.items.map((i) => ({
                     variantId: i.variantId,
                     quantity: i.quantity
-                })),
-                storeId: orderStore
-            });
+                }))
+            };
+            if (order) await editOrder(order.id, { ...details, updatedAt: order.updatedAt });
+            else
+                await createManualOrder({
+                    ...details,
+                    reference: values.reference,
+                    codAmount: codTotal,
+                    storeId: orderStore
+                });
             onClose();
         } catch (err) {
             // A rejected save is the server's verdict on the whole order, not a
@@ -192,12 +217,14 @@ export function CreateOrderSheet({
         }
     }
 
+    const title = order ? t('editOrderTitle', { reference: order.reference }) : t('newOrder');
+
     return (
-        <ResponsiveSheet title={t('newOrder')} onClose={onClose}>
+        <ResponsiveSheet title={title} onClose={onClose}>
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
                 <span className="text-sm font-semibold text-foreground">
-                    {t('newOrder')}
+                    {title}
                 </span>
 
                 <Button
@@ -467,25 +494,27 @@ export function CreateOrderSheet({
                                 {t('review')}
                             </p>
                             <div className="rounded-lg border border-border bg-muted p-4 space-y-3">
-                                <FormField
-                                    control={form.control}
-                                    name="reference"
-                                    render={({ field }) => (
-                                        <FormItem className="gap-1">
-                                            <FormLabel>
-                                                {t('orderReference')}
-                                            </FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    placeholder="ORD-20260629-XXXX"
-                                                    {...field}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-center justify-between pt-1 border-t border-border">
+                                {!order && (
+                                    <FormField
+                                        control={form.control}
+                                        name="reference"
+                                        render={({ field }) => (
+                                            <FormItem className="gap-1">
+                                                <FormLabel>
+                                                    {t('orderReference')}
+                                                </FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder="ORD-20260629-XXXX"
+                                                        {...field}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                )}
+                                <div className={`flex items-center justify-between ${order ? '' : 'pt-1 border-t border-border'}`}>
                                     <span className="text-xs font-medium text-muted-foreground">
                                         {t('totalCod')}
                                     </span>
@@ -493,9 +522,11 @@ export function CreateOrderSheet({
                                         {formatTND(codTotal)}
                                     </span>
                                 </div>
-                                <FormDescription className="text-xs">
-                                    {t('codHint')}
-                                </FormDescription>
+                                {!order && (
+                                    <FormDescription className="text-xs">
+                                        {t('codHint')}
+                                    </FormDescription>
+                                )}
                             </div>
                         </div>
                     )}
@@ -530,8 +561,8 @@ export function CreateOrderSheet({
                     className="rounded-md text-xs font-medium disabled:opacity-40 transition-colors"
                 >
                     {form.formState.isSubmitting
-                        ? t('creating')
-                        : t('createOrder')}
+                        ? order ? tc('saving') : t('creating')
+                        : order ? tc('save') : t('createOrder')}
                 </Button>
             </div>
         </ResponsiveSheet>

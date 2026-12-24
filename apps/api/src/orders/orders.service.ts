@@ -4,12 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus, type Prisma } from '@mnadhem/database';
+import { OrderStatus, Prisma } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { labelUrlFor, pickupUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
-import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
+import { InventoryStateMachineService, type LockedOrder } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateAddressDto } from './dto/update-address.dto';
+import type { EditOrderDto } from './dto/edit-order.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
 
 /**
@@ -125,7 +125,7 @@ export class OrdersService {
     const { items, storeId: _store, ...orderData } = dto;
 
     return this.prisma.$transaction(async (tx) => {
-      await this.stateMachine.reserveForManualOrder(
+      await this.stateMachine.changeReservation(
         items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         tenantId,
         tx,
@@ -207,6 +207,8 @@ export class OrdersService {
         items: {
           select: {
             quantity: true,
+            variantId: true,
+            unitPrice: true,
             variant: { select: { name: true, sku: true, product: { select: { name: true } } } },
           },
         },
@@ -332,28 +334,78 @@ export class OrdersService {
     };
   }
 
-  /** Corrects an order's phone and address. Refused once it has a label: the carrier keeps the old ones. */
-  async updateAddress(id: string, dto: UpdateAddressDto, storeIds: string[]) {
+  /**
+   * Edits an order that has no label yet: afterwards the carrier holds the old
+   * details and amount. Lines already on the order keep the price they were sold
+   * at, and the amount to collect only follows when the products change.
+   */
+  async edit(id: string, dto: EditOrderDto, storeIds: string[]) {
     return this.prisma.$transaction(async (tx) => {
       const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
       if (order.status !== OrderStatus.PENDING_FULFILLMENT) {
         throw new BadRequestException({
-          code: 'ORDER_ADDRESS_LOCKED',
-          message: 'The phone and address can only change before the order has a label or is shipped.',
+          code: 'ORDER_NOT_EDITABLE',
+          message: 'An order can only be edited before it has a label or is shipped.',
         });
       }
+      if (order.updatedAt.getTime() !== new Date(dto.updatedAt).getTime()) {
+        throw new ConflictException({
+          code: 'ORDER_CHANGED',
+          message: 'This order was changed since it was opened.',
+        });
+      }
+
+      const { items, updatedAt: _version, ...details } = dto;
+      const codAmount = await this.replaceItems(order, items, tx);
       return tx.order.update({
         where: { id },
         data: {
-          customerPhone: dto.customerPhone,
-          wilaya: dto.wilaya,
+          ...details,
           commune: dto.commune || null,
           address: dto.address || null,
+          codAmount,
         },
       });
     });
+  }
+
+  /** Swaps an order's lines and moves the stock they hold. Returns the amount to collect. */
+  private async replaceItems(order: LockedOrder, items: EditOrderDto['items'], tx: Prisma.TransactionClient) {
+    const before = new Map(order.items.map((item) => [item.variantId, item]));
+    const kept = new Set(items.map((item) => item.variantId));
+    if (kept.size !== items.length) {
+      throw new BadRequestException({ code: 'INVALID_VARIANTS', message: 'A variant is listed twice' });
+    }
+
+    const changes = [
+      ...items.map(({ variantId, quantity }) => ({
+        variantId,
+        quantity: quantity - (before.get(variantId)?.quantity ?? 0),
+      })),
+      ...order.items
+        .filter((item) => !kept.has(item.variantId))
+        .map(({ variantId, quantity }) => ({ variantId, quantity: -quantity })),
+    ].filter((change) => change.quantity !== 0);
+    if (changes.length === 0) return order.codAmount;
+
+    await this.stateMachine.changeReservation(changes, order.tenantId, tx);
+
+    const added = await tx.variant.findMany({
+      where: { id: { in: [...kept].filter((variantId) => !before.has(variantId)) } },
+      select: { id: true, price: true },
+    });
+    const todaysPrice = new Map(added.map((variant) => [variant.id, variant.price]));
+    const lines = items.map(({ variantId, quantity }) => ({
+      orderId: order.id,
+      variantId,
+      quantity,
+      unitPrice: before.get(variantId)?.unitPrice ?? todaysPrice.get(variantId)!,
+    }));
+    await tx.orderItem.deleteMany({ where: { orderId: order.id } });
+    await tx.orderItem.createMany({ data: lines });
+    return lines.reduce((sum, line) => sum.plus(line.unitPrice.times(line.quantity)), new Prisma.Decimal(0));
   }
 
   /**

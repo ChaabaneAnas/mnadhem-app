@@ -45,11 +45,11 @@ export async function loadAreas(governorate: string): Promise<string[]> {
 }
 
 /** Only while the order has no label. */
-export async function updateOrderAddress(
+export async function editOrder(
   id: string,
-  data: { customerPhone: string; wilaya: string; commune: string; address: string },
+  data: Omit<CreateOrderPayload, 'reference' | 'codAmount' | 'storeId'> & { updatedAt: string },
 ) {
-  await apiRequest(`/orders/${id}/address`, { method: 'PATCH', body: JSON.stringify(data) });
+  await apiRequest(`/orders/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
   revalidatePath('/orders');
 }
 

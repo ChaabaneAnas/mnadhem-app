@@ -5,10 +5,10 @@ import { useTranslations } from 'next-intl';
 import {
     ExternalLink,
     FileText,
-    MapPin,
     PanelRight,
     MoreHorizontal,
     PackageCheck,
+    Pencil,
     Printer,
     Send,
     Truck,
@@ -26,7 +26,7 @@ import {
 import { shipmentCarrier } from '@/lib/carriers';
 import {
     canCancel,
-    canFixAddress,
+    canEditOrder,
     canGenerateAwb,
     canPrintLabel,
     canRequestPickup,
@@ -151,13 +151,13 @@ export function OrderRowActions({
                         {t('markShipped')}
                     </DropdownMenuItem>
                 )}
-                {canFixAddress(order.status) && (
+                {canEditOrder(order.status) && (
                     <DropdownMenuItem
                         disabled={disabled}
-                        onSelect={() => onOpen({ type: 'address', order })}
+                        onSelect={() => onOpen({ type: 'edit', order })}
                     >
-                        <MapPin />
-                        {t('fixAddress')}
+                        <Pencil />
+                        {t('editOrder')}
                     </DropdownMenuItem>
                 )}
                 {showSettle && (

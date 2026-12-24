@@ -6,7 +6,7 @@ import { OrdersService } from './orders.service';
 import { OrderFulfillmentService } from './order-fulfillment.service';
 import { ManualFulfillmentService } from './manual-fulfillment.service';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { UpdateAddressDto } from './dto/update-address.dto';
+import { EditOrderDto } from './dto/edit-order.dto';
 import { BulkOrderIdsDto, GenerateAwbsDto } from './dto/fulfillment.dto';
 import { SetOrderStatusDto, ShipOrdersDto } from './dto/manual-fulfillment.dto';
 import { ListOrdersQueryDto } from './dto/list-orders.dto';
@@ -123,9 +123,9 @@ export class OrdersController {
     return this.fulfillment.trackingUrl(id, scope.storeIds);
   }
 
-  @Patch(':id/address')
-  updateAddress(@Param('id') id: string, @Body() dto: UpdateAddressDto, @Scope() scope: RequestScope) {
-    return this.service.updateAddress(id, dto, scope.storeIds);
+  @Patch(':id')
+  edit(@Param('id') id: string, @Body() dto: EditOrderDto, @Scope() scope: RequestScope) {
+    return this.service.edit(id, dto, scope.storeIds);
   }
 
   /** Cancels a PENDING_FULFILLMENT order and releases its stock reservation. */

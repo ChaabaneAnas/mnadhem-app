@@ -22,9 +22,8 @@ import {
 } from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
-import { CreateOrderSheet } from './_components/create-order-sheet';
-import { FixAddressModal } from './_components/fix-address-modal';
 import { LabelCarrierModal } from './_components/label-carrier-modal';
+import { OrderSheet } from './_components/order-sheet';
 import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
 import { ShipModal } from './_components/ship-modal';
@@ -524,8 +523,8 @@ export function OrdersClient({
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.type === 'address' && (
-        <FixAddressModal order={dialog.order} onClose={() => setDialog(null)} />
+      {dialog?.type === 'edit' && (
+        <OrderSheet order={dialog.order} variants={variants} onClose={() => setDialog(null)} />
       )}
       {(dialog?.type === 'DELIVERED' || dialog?.type === 'RETURNED') && (
         <StatusModal
@@ -557,7 +556,7 @@ export function OrdersClient({
         </ResponsiveModal>
       )}
       {createOpen && (
-        <CreateOrderSheet variants={variants} onClose={() => setCreateOpen(false)} />
+        <OrderSheet variants={variants} onClose={() => setCreateOpen(false)} />
       )}
     </>
   );

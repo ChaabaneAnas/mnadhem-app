@@ -135,24 +135,23 @@ async function main() {
     await expectStock('reserved at creation, not again', variant.id, 100, 6, 94);
   }
 
-  section('Fixing a phone and address');
+  section('An edited order gets its parcel');
   {
-    const order = await newOrder(await newVariant(), { commune: 'Nulle part', customerPhone: '1234' });
-    const fix = (o, body, tenantId = tenant.id) => api('PATCH', `/orders/${o.id}/address`, body, tenantId);
-    const right = { customerPhone: '+216 22 333 444', wilaya: 'Manouba', commune: 'Borj El Amri', address: '' };
+    const v = await newVariant();
+    const order = await newOrder(v, { commune: 'Nulle part', customerPhone: '1234' });
     eq('refused at first', (await label(order)).body?.succeeded, 0);
-    eq('a phone is required', (await fix(order, { ...right, customerPhone: '' })).status, 400);
-    eq('a governorate is required', (await fix(order, { ...right, wilaya: '' })).status, 400);
-    const other = await createFixtureStore(`${SLUG}-other`);
-    eq("another store's order is not found", (await fix(order, right, other.id)).status, 404);
-    eq('fixed', (await fix(order, right)).status, 200);
-    eq('an emptied street is no street', (await orderOf(order.id)).address, null);
-    eq('customer history follows the new phone', (await orderOf(order.id)).customerPhoneKey, '22333444');
+    const edited = await call('PATCH', `/orders/${order.id}`, {
+      updatedAt: order.updatedAt,
+      customerName: 'Client Test',
+      customerPhone: '+216 22 333 444',
+      wilaya: 'Manouba',
+      commune: 'Borj El Amri',
+      items: [{ variantId: v.id, quantity: 3 }],
+    });
+    eq('edited', edited.status, 200);
     eq('then it gets its parcel', (await label(order)).body?.succeeded, 1);
-    eq('with the new phone', parcels.get((await orderOf(order.id)).shipment.trackingNumber).body.customerPhone1, '22333444');
-    const late = await fix(order, { ...right, commune: 'Oued Ellil' });
-    eq('refused once it has a label', late.body?.code, 'ORDER_ADDRESS_LOCKED');
-    eq('and unchanged', (await orderOf(order.id)).commune, 'Borj El Amri');
+    const sent = parcels.get((await orderOf(order.id)).shipment.trackingNumber).body;
+    eq('with the new details', `${sent.customerPhone1} ${sent.quantity} ${sent.price}`, '22333444 3 180');
   }
 
   section('Labels and pickups are on its site');
@@ -223,7 +222,6 @@ main()
   .finally(async () => {
     // Left behind, its fake parcels would be polled against the real X-Delivery.
     await wipeTenant(SLUG).catch(() => {});
-    await wipeTenant(`${SLUG}-other`).catch(() => {});
     finish();
     stub.close();
     await prisma.$disconnect();

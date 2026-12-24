@@ -10,7 +10,7 @@ assert.equal(xDeliveryArea('Sousse', 'Borj El Amri'), null, 'only this governora
 assert.equal(xDeliveryArea('Sousse', null), null);
 
 // Every governorate the order form offers must be one of theirs, and only one.
-const form = readFileSync('../web/app/[locale]/(dashboard)/orders/_components/create-order-sheet.tsx', 'utf8');
+const form = readFileSync('../web/app/[locale]/(dashboard)/orders/_components/address-fields.tsx', 'utf8');
 const ours = [...form.match(/const WILAYAS = \[([^\]]+)\]/)![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
 assert.equal(ours.length, 24);
 for (const wilaya of ours)

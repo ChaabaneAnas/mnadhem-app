@@ -70,37 +70,49 @@ export class InventoryStateMachineService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Reserves stock for a manually created order. Must be called inside an
-   * existing $transaction from OrdersService so the stock mutation and order
-   * creation are atomic.
+   * Reserves stock for a manual order, or gives it back where `quantity` is
+   * negative. Must be called inside an existing $transaction from OrdersService
+   * so the stock mutation and the order's change are atomic.
    *
-   * Moves units: stockAvailable--, stockReserved++ for each item.
+   * Moves units: stockAvailable -= quantity, stockReserved += quantity.
    * Throws BadRequestException if any item has insufficient available stock.
    */
-  async reserveForManualOrder(
+  async changeReservation(
     items: { variantId: string; quantity: number }[],
     tenantId: string,
     tx: Tx,
   ): Promise<void> {
-    for (const item of items) {
-      const variant = await tx.variant.findFirst({
-        where: { id: item.variantId, product: { tenantId }, deletedAt: null },
-      });
+    // Held until the transaction ends, so two orders cannot both take the last
+    // unit. Always in the same order, so they cannot block each other either.
+    await tx.$queryRaw`
+      SELECT "id" FROM "Variant"
+      WHERE "id" = ANY(${items.map((item) => item.variantId)})
+      ORDER BY "id" FOR UPDATE`;
 
-      if (!variant) {
-        throw new BadRequestException(`Variant "${item.variantId}" not found in this store`);
-      }
-      if (variant.stockAvailable < item.quantity) {
-        throw new BadRequestException(
-          `Not enough stock for "${variant.name}": ${variant.stockAvailable} ready to sell, ${item.quantity} requested`,
-        );
+    for (const { variantId, quantity } of items) {
+      if (quantity > 0) {
+        const variant = await tx.variant.findFirst({
+          where: { id: variantId, product: { tenantId }, deletedAt: null },
+        });
+        if (!variant) {
+          throw new BadRequestException({
+            code: 'INVALID_VARIANTS',
+            message: `Variant "${variantId}" not found in this store`,
+          });
+        }
+        if (variant.stockAvailable < quantity) {
+          throw new BadRequestException({
+            code: 'NOT_ENOUGH_STOCK',
+            message: `Not enough stock for "${variant.name}": ${variant.stockAvailable} ready to sell, ${quantity} more needed`,
+          });
+        }
       }
 
       await tx.variant.update({
-        where: { id: item.variantId },
+        where: { id: variantId },
         data: {
-          stockAvailable: { decrement: item.quantity },
-          stockReserved: { increment: item.quantity },
+          stockAvailable: { decrement: quantity },
+          stockReserved: { increment: quantity },
         },
       });
     }

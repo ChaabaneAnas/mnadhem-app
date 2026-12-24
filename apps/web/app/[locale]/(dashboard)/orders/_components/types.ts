@@ -30,6 +30,7 @@ export interface Order {
   /** When the status last changed. */
   statusChangedAt: string;
   createdAt: string;
+  updatedAt: string;
   shipment: ShipmentInfo | null;
   /** Every order with this phone in this store, this one included. */
   customer: CustomerHistory;
@@ -44,8 +45,7 @@ export interface CustomerHistory {
 }
 
 /** Everything about one order, for its details panel. */
-export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
-  items: (OrderLine & { unitPrice: string | number })[];
+export interface OrderDetail extends Omit<Order, 'shipment'> {
   shipment:
     | (Omit<ShipmentInfo, 'pickupUrl' | 'labelUrl'> & {
         pickupReference: string | null;
@@ -62,7 +62,10 @@ export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
 
 /** One line of an order, as the list shows it. */
 export interface OrderLine {
+  variantId: string;
   quantity: number;
+  /** What it was sold at, whatever the product costs today. */
+  unitPrice: string | number;
   variant: { name: string; sku: string | null; product: { name: string } };
 }
 
@@ -76,7 +79,7 @@ export interface OrderCount {
 /** A dialog acting on one or more orders. */
 export type OrderDialog =
   | { type: 'ship'; orders: Order[] }
-  | { type: 'address'; order: Order }
+  | { type: 'edit'; order: Order }
   | { type: 'DELIVERED' | 'RETURNED'; orders: Order[] };
 
 export interface PickerVariant {
