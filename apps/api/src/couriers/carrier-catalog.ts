@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Courier, type CourierAccount } from '@mnadhem/database';
 
 /** Carriers with an API. Each one also needs a provider: `CourierRegistryService` will not compile without it. */
-export type AutomaticCourier = 'ARAMEX' | 'COLISSIMO';
+export type AutomaticCourier = 'ARAMEX' | 'COLISSIMO' | 'FIRST_DELIVERY' | 'X_DELIVERY';
 
 /**
  * One value a merchant gives us to connect a carrier. `label` and `hint` name a text in
@@ -36,6 +36,8 @@ export interface AutomaticCarrier extends CarrierDefinition {
   courier: AutomaticCourier;
   /** The carrier's own page for requesting a pickup, or null when its API books one. */
   pickupUrl: string | null;
+  /** The carrier's own page for printing labels, or null when it gives us them. */
+  labelUrl: string | null;
   /** Labels print the workspace's pickup address, so it must be filled in. */
   needsPickupAddress: boolean;
   hint: string;
@@ -54,6 +56,7 @@ export const AUTOMATIC_CARRIERS: Record<AutomaticCourier, AutomaticCarrier> = {
     name: 'Aramex',
     trackingUrl: 'https://www.aramex.com/track/results?ShipmentNumber={number}',
     pickupUrl: null,
+    labelUrl: null,
     needsPickupAddress: true,
     hint: 'aramexCredentialsHint',
     advancedHint: 'shippingDefaultsWarning',
@@ -78,11 +81,35 @@ export const AUTOMATIC_CARRIERS: Record<AutomaticCourier, AutomaticCarrier> = {
     // It publishes no tracking page to link to.
     trackingUrl: null,
     pickupUrl: 'https://colissimodelivery.tn/expediteur/manifeste.php',
+    labelUrl: null,
     needsPickupAddress: false,
     hint: 'colissimoHint',
     fields: [
       { key: 'addToken', column: 'apiTokenCipher', label: 'colissimoAddToken', secret: true, required: true },
       { key: 'trackingToken', column: 'trackingTokenCipher', label: 'colissimoTrackingToken', secret: true, required: true },
+    ],
+  },
+  FIRST_DELIVERY: {
+    courier: Courier.FIRST_DELIVERY,
+    name: 'First Delivery',
+    trackingUrl: null,
+    pickupUrl: null,
+    labelUrl: null,
+    needsPickupAddress: false,
+    hint: 'firstDeliveryHint',
+    fields: [{ key: 'token', column: 'apiTokenCipher', label: 'firstDeliveryToken', secret: true, required: true }],
+  },
+  X_DELIVERY: {
+    courier: Courier.X_DELIVERY,
+    name: 'X-Delivery',
+    trackingUrl: null,
+    pickupUrl: 'https://app.x-delivery.io/',
+    labelUrl: 'https://app.x-delivery.io/',
+    needsPickupAddress: false,
+    hint: 'xDeliveryHint',
+    fields: [
+      { key: 'uniqueIdentifier', column: 'accountNumber', label: 'xDeliveryIdentifier', required: true },
+      { key: 'apiKey', column: 'apiTokenCipher', label: 'xDeliveryApiKey', secret: true, required: true },
     ],
   },
 };
@@ -95,10 +122,8 @@ const byHand = (name: string, trackingUrl: string | null = null): CarrierDefinit
 
 /** Null links were looked for on 2026-12-24 and not found: no page that takes the number in its address. */
 export const BY_HAND: CarrierDefinition[] = [
-  byHand('First Delivery'),
   byHand('Navex', 'https://app.navex.tn/track.php?track={number}'),
   byHand('Intigo', 'https://intigo.net/?nid={number}'),
-  byHand('X-Delivery'),
   byHand('Adex'),
   byHand('Best Delivery'),
   byHand('JAX'),
@@ -115,6 +140,8 @@ export const automaticCarrier = (courier: string): AutomaticCarrier | undefined 
     : undefined;
 
 export const pickupUrlFor = (courier: Courier): string | null => automaticCarrier(courier)?.pickupUrl ?? null;
+
+export const labelUrlFor = (courier: Courier): string | null => automaticCarrier(courier)?.labelUrl ?? null;
 
 export const isCarrier = (definition: CarrierDefinition, account: { courier: Courier; name: string }): boolean =>
   definition.courier === account.courier &&

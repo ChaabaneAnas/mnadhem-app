@@ -36,6 +36,8 @@ export interface CarrierConnection {
   advancedHint: string | null;
   /** Where pickups are requested; null when the API books them. */
   pickupUrl: string | null;
+  /** Where labels are printed; null when Mnadhem prints them. */
+  labelUrl: string | null;
   needsPickupAddress: boolean;
   webhookPath: string | null;
   lastTestError: string | null;

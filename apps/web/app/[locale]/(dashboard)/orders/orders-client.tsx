@@ -17,11 +17,13 @@ import {
   ORDERS_PAGE,
   orderStatusRank,
   ORDER_STATUS_SEQUENCE,
+  canGenerateAwb,
   type OrderStatus,
 } from '@/lib/order-status';
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
-import { CreateOrderSheet } from './_components/create-order-sheet';
+import { LabelCarrierModal } from './_components/label-carrier-modal';
+import { OrderSheet } from './_components/order-sheet';
 import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
 import { ShipModal } from './_components/ship-modal';
@@ -111,9 +113,14 @@ export function OrdersClient({
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
   const { run, perform, pending, labelFor, labelLinks, clearLabelLinks } =
     useFulfillment(clearSelection);
-  const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
-  // Colissimo sends no webhooks; this pulls its states now instead of at the next poll.
-  const hasColissimo = carriers.some((c) => c.courier === 'COLISSIMO');
+  const automatic = carriers.filter((c) => c.enabled && !isManual(c));
+  const hasAutomatic = automatic.length > 0;
+  /** Orders waiting for the merchant to say which carrier makes their labels. */
+  const [choosingFor, setChoosingFor] = useState<string[] | null>(null);
+  const startAction: typeof run = (action, orderIds) =>
+    action === 'awb' && automatic.length > 1 ? setChoosingFor(orderIds) : run(action, orderIds);
+  // These send no webhooks; this pulls their states now instead of at the next poll.
+  const canSync = carriers.some((c) => ['COLISSIMO', 'FIRST_DELIVERY', 'X_DELIVERY'].includes(c.courier));
   const [syncing, startSyncing] = useTransition();
   const getError = useErrorMessage();
   const router = useRouter();
@@ -128,7 +135,7 @@ export function OrdersClient({
   }, [searchParams]);
 
   // Carrier updates land in the database without the merchant doing anything
-  // (Colissimo polling, Aramex webhooks). Re-read when they come back to the tab,
+  // (polling, Aramex webhooks). Re-read when they come back to the tab,
   // the moment they are about to act; at most every 30s so quick tab switches
   // stay free. No timer: nobody needs a status within the minute, and rows
   // shifting under the cursor cost more than slightly old data.
@@ -321,7 +328,7 @@ export function OrdersClient({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {hasColissimo && (
+            {canSync && (
               <Button
                 size="sm"
                 variant="outline"
@@ -421,7 +428,7 @@ export function OrdersClient({
                       onToggle={toggle}
                       onToggleAll={toggleAll}
                       onSort={handleSort}
-                      onRun={run}
+                      onRun={startAction}
                       onCancel={setCancellingOrder}
                       onOpen={setDialog}
                       hasAutomatic={hasAutomatic}
@@ -435,7 +442,7 @@ export function OrdersClient({
                       orders={shown}
                       selectedIds={selectedIds}
                       onToggle={toggle}
-                      onRun={run}
+                      onRun={startAction}
                       onCancel={setCancellingOrder}
                       onOpen={setDialog}
                       hasAutomatic={hasAutomatic}
@@ -486,7 +493,7 @@ export function OrdersClient({
 
       <BulkActionsBar
         selected={selected}
-        onRun={run}
+        onRun={startAction}
         onOpen={setDialog}
         hasAutomatic={hasAutomatic}
         onClear={clearSelection}
@@ -497,6 +504,16 @@ export function OrdersClient({
       {cancellingOrder && (
         <CancelModal order={cancellingOrder} onClose={() => setCancellingOrder(null)} />
       )}
+      {choosingFor && (
+        <LabelCarrierModal
+          orderIds={choosingFor}
+          count={choosingFor.filter((id) => canGenerateAwb(known.get(id)?.status ?? 'CANCELLED')).length}
+          carriers={automatic}
+          perform={perform}
+          pending={pending}
+          onClose={() => setChoosingFor(null)}
+        />
+      )}
       {dialog?.type === 'ship' && (
         <ShipModal
           orders={dialog.orders}
@@ -506,7 +523,10 @@ export function OrdersClient({
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog && dialog.type !== 'ship' && (
+      {dialog?.type === 'edit' && (
+        <OrderSheet order={dialog.order} variants={variants} onClose={() => setDialog(null)} />
+      )}
+      {(dialog?.type === 'DELIVERED' || dialog?.type === 'RETURNED') && (
         <StatusModal
           orders={dialog.orders}
           event={dialog.type}
@@ -536,7 +556,7 @@ export function OrdersClient({
         </ResponsiveModal>
       )}
       {createOpen && (
-        <CreateOrderSheet variants={variants} onClose={() => setCreateOpen(false)} />
+        <OrderSheet variants={variants} onClose={() => setCreateOpen(false)} />
       )}
     </>
   );

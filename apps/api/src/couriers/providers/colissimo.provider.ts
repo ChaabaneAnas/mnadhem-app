@@ -2,7 +2,8 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OrderStatus } from '@mnadhem/database';
 import type { WebhookEventType } from '../../webhooks/interfaces/courier-webhook-payload.interface';
 import { CourierApiError, courierFetch } from '../courier-http';
-import type { AwbRequest, AwbResult, CarrierCredentials, CarrierProvider } from '../carrier.types';
+import type { AwbRequest, AwbResult, CarrierCredentials, CarrierProvider, ParcelState } from '../carrier.types';
+import { foldText, parcelDescription, pieceCount, tunisianPhone } from '../parcel-text';
 
 /**
  * Colissimo Tunisia (colissimodelivery.tn), from the merchant API PDF in
@@ -33,7 +34,7 @@ const GOVERNORATE_ALIASES: Record<string, string> = {
  * Colissimo states, accent- and case-folded, to our events. A state left out
  * moves no stock: pre-pickup stages (see `PICKUP_STATES`), returns still travelling back (stock only
  * becomes sellable once the return has arrived), `Echange`, `Inconnu`.
- * `Supprime` is not an event either: see `ColissimoState.deleted`. The PDF lists the names without defining them, so this is a
+ * `Supprime` is not an event either: see `ParcelState.deleted`. The PDF lists the names without defining them, so this is a
  * reading of the French and needs confirming against real parcels.
  */
 const STATE_EVENTS: Record<string, WebhookEventType> = {
@@ -65,43 +66,12 @@ interface ColissimoReply {
   motif?: string;
 }
 
-export interface ColissimoState {
-  /** Colissimo's own label, e.g. "En attente". */
-  etat: string;
-  motif: string;
-  /** Null when the state should change nothing on our side. */
-  event: WebhookEventType | null;
-  /** Where the order stands while the parcel waits for collection; null once it is past that. */
-  pickupStatus: OrderStatus | null;
-  /** The merchant deleted the parcel in Colissimo's dashboard; its barcode is dead. */
-  deleted: boolean;
-}
-
-/** "Livré " → "livre", so the map survives accents or stray spacing in replies. */
-export function foldState(etat: string): string {
-  return etat
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 export function colissimoEvent(etat: string): WebhookEventType | null {
-  return STATE_EVENTS[foldState(etat)] ?? null;
+  return STATE_EVENTS[foldText(etat)] ?? null;
 }
 
 export function colissimoPickupStatus(etat: string): OrderStatus | null {
-  return PICKUP_STATES[foldState(etat)] ?? null;
-}
-
-/**
- * Colissimo wants exactly 8 digits. Accepts the usual ways a Tunisian number is
- * typed (spaces, dashes, a +216 / 00216 prefix); null when it cannot be one.
- */
-export function colissimoPhone(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '').replace(/^(00)?216(?=\d{8}$)/, '');
-  return /^\d{8}$/.test(digits) ? digits : null;
+  return PICKUP_STATES[foldText(etat)] ?? null;
 }
 
 @Injectable()
@@ -139,7 +109,7 @@ export class ColissimoProvider implements CarrierProvider {
   }
 
   async generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult> {
-    const tel = colissimoPhone(request.customerPhone);
+    const tel = tunisianPhone(request.customerPhone);
     if (!tel) {
       throw new BadRequestException({
         code: 'PHONE_NOT_8_DIGITS',
@@ -147,7 +117,6 @@ export class ColissimoProvider implements CarrierProvider {
       });
     }
 
-    const pieces = request.items.reduce((sum, item) => sum + item.quantity, 0) || 1;
     const city = request.commune?.trim() || request.wilaya;
 
     const reply = await this.call('post.php', {
@@ -158,13 +127,9 @@ export class ColissimoProvider implements CarrierProvider {
       adresse: request.address?.trim() || city,
       tel,
       tel2: '',
-      // An office prints as sender; the store name in front tells the customer whose parcel it is.
-      designation: [request.brand, request.items.map((i) => `${i.quantity}x ${i.name}`).join(', ') || 'Articles']
-        .filter(Boolean)
-        .join(' · ')
-        .slice(0, 200),
+      designation: parcelDescription(request),
       prix: String(request.codAmount),
-      nb_article: String(pieces),
+      nb_article: String(pieceCount(request)),
       // There is no cancel or lookup-by-reference call, so the reference on the
       // delivery note is how a parcel gets matched by hand.
       msg: `Ref ${request.reference}`,
@@ -193,7 +158,7 @@ export class ColissimoProvider implements CarrierProvider {
     return { awbNumber: barcode, labelPdf: null, labelPdfUrl: reply.lien ?? null };
   }
 
-  async fetchState(barcode: string, creds: CarrierCredentials): Promise<ColissimoState> {
+  async fetchState(barcode: string, creds: CarrierCredentials): Promise<ParcelState> {
     const reply = await this.call('etat.php', { token: creds.secrets['trackingToken']!, code: barcode });
     if (!this.ok(reply) || !reply.etat) {
       throw new CourierApiError(
@@ -205,7 +170,7 @@ export class ColissimoProvider implements CarrierProvider {
       motif: reply.motif ?? '',
       event: colissimoEvent(reply.etat),
       pickupStatus: colissimoPickupStatus(reply.etat),
-      deleted: foldState(reply.etat) === 'supprime',
+      deleted: foldText(reply.etat) === 'supprime',
     };
   }
 }

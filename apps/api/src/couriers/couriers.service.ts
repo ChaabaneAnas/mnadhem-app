@@ -48,6 +48,7 @@ export interface CarrierConnectionView {
   hint: string;
   advancedHint: string | null;
   pickupUrl: string | null;
+  labelUrl: string | null;
   needsPickupAddress: boolean;
   /** Paste target for the carrier's portal, when it calls us back. */
   webhookPath: string | null;
@@ -229,6 +230,7 @@ function toConnection(
     hint: carrier.hint,
     advancedHint: carrier.advancedHint ?? null,
     pickupUrl: carrier.pickupUrl,
+    labelUrl: carrier.labelUrl,
     needsPickupAddress: carrier.needsPickupAddress,
     webhookPath: carrier.fields.some((field) => field.key === 'webhookSecret')
       ? `/api/v1/webhooks/${workspaceSlug}/${carrier.courier.toLowerCase()}`

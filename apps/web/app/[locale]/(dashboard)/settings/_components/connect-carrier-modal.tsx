@@ -128,7 +128,7 @@ export function ConnectCarrierModal({
       <form onSubmit={connect} noValidate className="space-y-4">
         <dl className="grid grid-cols-3 gap-3 border-b border-border pb-4 text-xs">
           {[
-            [t('summaryLabels'), t('carrierAutomatic')],
+            [t('summaryLabels'), connection.labelUrl ? t('pickupOnSite') : t('carrierAutomatic')],
             [t('summaryPickups'), connection.pickupUrl ? t('pickupOnSite') : t('pickupFromApp')],
             [t('summaryStatuses'), t('carrierAutomatic')],
           ].map(([term, detail]) => (

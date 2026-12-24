@@ -13,11 +13,12 @@ datasource db {
 
 /// How a carrier is operated. MANUAL is any delivery company without an API: the
 /// merchant enters tracking numbers and moves the order by hand, and the company's
-/// name lives on CourierAccount. FIRST_DELIVERY is reserved, not implemented yet.
+/// name lives on CourierAccount.
 enum Courier {
   ARAMEX
   FIRST_DELIVERY
   COLISSIMO
+  X_DELIVERY
   MANUAL
 }
 
@@ -447,6 +448,9 @@ model Order {
   /// typed ("+216 20 000 006", "20000006"). Kept by the same trigger.
   /// shortcut: assumes Tunisian 8-digit numbers; revisit for another market.
   customerPhoneKey String      @default("")
+  /// Set while a carrier is being asked for this order's label; nothing else may
+  /// change the order meanwhile. Expires, so a crash cannot leave it stuck.
+  labelStartedAt   DateTime?
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

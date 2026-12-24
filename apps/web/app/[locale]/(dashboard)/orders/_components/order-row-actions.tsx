@@ -8,6 +8,7 @@ import {
     PanelRight,
     MoreHorizontal,
     PackageCheck,
+    Pencil,
     Printer,
     Send,
     Truck,
@@ -25,6 +26,7 @@ import {
 import { shipmentCarrier } from '@/lib/carriers';
 import {
     canCancel,
+    canEditOrder,
     canGenerateAwb,
     canPrintLabel,
     canRequestPickup,
@@ -64,7 +66,9 @@ export function OrderRowActions({
     const [open, setOpen] = useState(false);
 
     const showAwb = hasAutomatic && canGenerateAwb(order.status);
-    const showPrint = canPrintLabel(order.status) && !!order.shipment?.awbGeneratedAt;
+    const hasLabel = canPrintLabel(order.status) && !!order.shipment?.awbGeneratedAt;
+    const labelUrl = hasLabel && order.shipment?.labelUrl;
+    const showPrint = hasLabel && !labelUrl;
     const pickupUrl = externalPickupUrl(order);
     const showPickup = hasAutomatic && canRequestPickup(order.status) && !pickupUrl;
     const showShip = canShip(order.status);
@@ -111,6 +115,15 @@ export function OrderRowActions({
                         {t('printLabel')}
                     </DropdownMenuItem>
                 )}
+                {labelUrl && (
+                    <DropdownMenuItem asChild>
+                        <a href={labelUrl} target="_blank" rel="noopener noreferrer">
+                            <Printer />
+                            {t('printLabelOnCarrier', { carrier: shipmentCarrier(order.shipment) })}
+                            <ExternalLink className="ms-auto text-muted-foreground" aria-hidden />
+                        </a>
+                    </DropdownMenuItem>
+                )}
                 {showPickup && (
                     <DropdownMenuItem
                         disabled={disabled}
@@ -136,6 +149,15 @@ export function OrderRowActions({
                     >
                         <Send />
                         {t('markShipped')}
+                    </DropdownMenuItem>
+                )}
+                {canEditOrder(order.status) && (
+                    <DropdownMenuItem
+                        disabled={disabled}
+                        onSelect={() => onOpen({ type: 'edit', order })}
+                    >
+                        <Pencil />
+                        {t('editOrder')}
                     </DropdownMenuItem>
                 )}
                 {showSettle && (

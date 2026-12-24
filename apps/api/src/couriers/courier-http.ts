@@ -37,6 +37,13 @@ export class CourierApiError extends BadGatewayException {
   }
 }
 
+/** Whether a failed request may still have been carried out: no answer, an unreadable one, or their server failing. */
+export function mayHaveGoneThrough(err: unknown): boolean {
+  if (!(err instanceof CourierApiError)) return false;
+  const { code } = err.getResponse() as { code: string };
+  return code === 'COURIER_UNREACHABLE' || code === 'COURIER_BAD_RESPONSE' || /^Carrier returned 5/.test(err.detail);
+}
+
 function toFormData(fields: Record<string, string>): FormData {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.append(key, value);
@@ -58,6 +65,7 @@ export async function courierFetch(request: CourierRequest): Promise<unknown> {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
+  let text: string;
   try {
     response = await fetch(url, {
       method,
@@ -71,10 +79,12 @@ export async function courierFetch(request: CourierRequest): Promise<unknown> {
       ...(form === undefined ? {} : { body: toFormData(form) }),
       signal: controller.signal,
     });
+    // Read under the same limit: a carrier can also stall halfway through its answer.
+    text = await response.text();
   } catch (err) {
     const reason =
       err instanceof Error && err.name === 'AbortError'
-        ? `no response within ${timeoutMs}ms`
+        ? `no complete response within ${timeoutMs}ms`
         : err instanceof Error
           ? err.message
           : 'unknown network failure';
@@ -83,8 +93,6 @@ export async function courierFetch(request: CourierRequest): Promise<unknown> {
   } finally {
     clearTimeout(timer);
   }
-
-  const text = await response.text();
 
   if (!response.ok) {
     logger.warn(`${method} ${url} → ${response.status}: ${summarize(text)}`);

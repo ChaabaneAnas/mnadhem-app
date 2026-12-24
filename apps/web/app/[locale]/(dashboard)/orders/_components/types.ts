@@ -9,6 +9,8 @@ export interface ShipmentInfo {
   awbGeneratedAt: string | null;
   /** The carrier's own page for requesting a pickup; null when its API books one. */
   pickupUrl: string | null;
+  /** The carrier's own page for printing the label; null when we have it. */
+  labelUrl: string | null;
   /** Public page for this parcel; null when the carrier has none. */
   trackingUrl: string | null;
 }
@@ -21,12 +23,14 @@ export interface Order {
   wilaya: string;
   /** Delegation within the governorate. */
   commune: string | null;
+  address: string | null;
   codAmount: string | number;
   items: OrderLine[];
   status: OrderStatus;
   /** When the status last changed. */
   statusChangedAt: string;
   createdAt: string;
+  updatedAt: string;
   shipment: ShipmentInfo | null;
   /** Every order with this phone in this store, this one included. */
   customer: CustomerHistory;
@@ -41,11 +45,9 @@ export interface CustomerHistory {
 }
 
 /** Everything about one order, for its details panel. */
-export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
-  address: string | null;
-  items: (OrderLine & { unitPrice: string | number })[];
+export interface OrderDetail extends Omit<Order, 'shipment'> {
   shipment:
-    | (Omit<ShipmentInfo, 'pickupUrl'> & {
+    | (Omit<ShipmentInfo, 'pickupUrl' | 'labelUrl'> & {
         pickupReference: string | null;
         pickupScheduledAt: string | null;
         collectedCash: string | number | null;
@@ -60,7 +62,10 @@ export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
 
 /** One line of an order, as the list shows it. */
 export interface OrderLine {
+  variantId: string;
   quantity: number;
+  /** What it was sold at, whatever the product costs today. */
+  unitPrice: string | number;
   variant: { name: string; sku: string | null; product: { name: string } };
 }
 
@@ -74,6 +79,7 @@ export interface OrderCount {
 /** A dialog acting on one or more orders. */
 export type OrderDialog =
   | { type: 'ship'; orders: Order[] }
+  | { type: 'edit'; order: Order }
   | { type: 'DELIVERED' | 'RETURNED'; orders: Order[] };
 
 export interface PickerVariant {

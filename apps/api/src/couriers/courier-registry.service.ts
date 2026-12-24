@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import type { CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
 import { ColissimoProvider } from './providers/colissimo.provider';
+import { FirstDeliveryProvider } from './providers/first-delivery.provider';
+import { XDeliveryProvider } from './providers/x-delivery.provider';
 import {
   AUTOMATIC_COURIERS,
   automaticCarrier,
@@ -16,6 +18,7 @@ import {
   type AwbResult,
   type CarrierCredentials,
   type CarrierProvider,
+  type ParcelState,
   type PickupResult,
 } from './carrier.types';
 
@@ -26,16 +29,18 @@ import {
  */
 @Injectable()
 export class CourierRegistryService {
+  private readonly logger = new Logger(CourierRegistryService.name);
   private readonly providers: Record<AutomaticCourier, CarrierProvider>;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly cipher: SecretCipherService,
     aramex: AramexProvider,
-    /** Public for its status polling, which no other carrier needs yet. */
-    readonly colissimo: ColissimoProvider,
+    colissimo: ColissimoProvider,
+    firstDelivery: FirstDeliveryProvider,
+    xDelivery: XDeliveryProvider,
   ) {
-    this.providers = { ARAMEX: aramex, COLISSIMO: colissimo };
+    this.providers = { ARAMEX: aramex, COLISSIMO: colissimo, FIRST_DELIVERY: firstDelivery, X_DELIVERY: xDelivery };
   }
 
   /**
@@ -131,6 +136,46 @@ export class CourierRegistryService {
       });
     }
     return provider.requestPickup(awbNumbers, creds);
+  }
+
+  /** The carriers whose parcels are polled, because they send no webhooks. */
+  polledCouriers(): { courier: AutomaticCourier; rateLimited: boolean }[] {
+    return AUTOMATIC_COURIERS.filter((courier) => this.providers[courier].fetchState).map((courier) => ({
+      courier,
+      rateLimited: this.providers[courier].rateLimited ?? false,
+    }));
+  }
+
+  /** One parcel's state. Only for `polledCouriers`. */
+  fetchState(awbNumber: string, creds: CarrierCredentials): Promise<ParcelState> {
+    return this.providerFor(creds).fetchState!(awbNumber, creds);
+  }
+
+  /**
+   * The areas to suggest in a governorate, from the workspace's carriers that need an exact
+   * one. They are only suggestions, so a carrier that cannot answer gives none.
+   */
+  async areas(workspaceId: string, governorate: string): Promise<string[]> {
+    const accounts = await this.prisma.courierAccount.findMany({
+      where: {
+        workspaceId,
+        enabled: true,
+        courier: { in: AUTOMATIC_COURIERS.filter((courier) => this.providers[courier].listAreas) },
+      },
+      include: WITH_PICKUP,
+    });
+    const lists = await Promise.all(
+      accounts.map(async (account) => {
+        try {
+          const creds = this.credentialsFor(account);
+          return await this.providerFor(creds).listAreas!(governorate, creds);
+        } catch (err) {
+          this.logger.warn(`No areas from ${account.courier}: ${err instanceof Error ? err.message : 'unknown'}`);
+          return [];
+        }
+      }),
+    );
+    return [...new Set(lists.flat())].sort((a, b) => a.localeCompare(b, 'fr'));
   }
 
   /**

@@ -39,6 +39,20 @@ export async function createManualOrder(data: CreateOrderPayload) {
   revalidatePath('/orders');
 }
 
+/** Delivery areas to suggest in a governorate. Empty when no carrier in use needs an exact one. */
+export async function loadAreas(governorate: string): Promise<string[]> {
+  return apiRequest<string[]>(`/couriers/areas?${new URLSearchParams({ governorate })}`);
+}
+
+/** Only while the order has no label. */
+export async function editOrder(
+  id: string,
+  data: Omit<CreateOrderPayload, 'reference' | 'codAmount' | 'storeId'> & { updatedAt: string },
+) {
+  await apiRequest(`/orders/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  revalidatePath('/orders');
+}
+
 export async function cancelOrder(id: string) {
   await apiRequest(`/orders/${id}/cancel`, { method: 'PATCH' });
   revalidatePath('/orders');
@@ -65,7 +79,7 @@ export interface FulfillmentResult {
 
 export interface PrintLabelsResult extends FulfillmentResult {
   pdfBase64: string | null;
-  /** Labels the carrier only serves as a page to open and print (Colissimo). */
+  /** Labels the carrier only serves as a page to open and print. */
   labelLinks: LabelLink[];
 }
 
@@ -75,10 +89,11 @@ export interface LabelLink {
   url: string;
 }
 
-export async function generateAwbs(orderIds: string[]): Promise<FulfillmentResult> {
+/** `courierAccountId` is needed only when several automatic carriers are turned on. */
+export async function generateAwbs(orderIds: string[], courierAccountId?: string): Promise<FulfillmentResult> {
   const result = await apiRequest<FulfillmentResult>('/orders/awb', {
     method: 'POST',
-    body: JSON.stringify({ orderIds }),
+    body: JSON.stringify({ orderIds, courierAccountId }),
   });
   revalidatePath('/orders');
   return result;
@@ -132,7 +147,7 @@ export async function printLabels(orderIds: string[]): Promise<PrintLabelsResult
   });
 }
 
-/** Reads Colissimo's state for this store's open parcels now, rather than at the next half-hourly poll. */
+/** Reads the carriers' state for this store's open parcels now, rather than at the next half-hourly poll. */
 export async function syncStatuses(): Promise<{ checked: number; updated: number; failed: number }> {
   const result = await apiRequest<{ checked: number; updated: number; failed: number }>(
     '/orders/sync-status',
