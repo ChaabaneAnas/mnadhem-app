@@ -23,6 +23,7 @@ import {
 import { BulkActionsBar } from './_components/bulk-actions-bar';
 import { CancelModal } from './_components/cancel-modal';
 import { CreateOrderSheet } from './_components/create-order-sheet';
+import { FixAddressModal } from './_components/fix-address-modal';
 import { LabelCarrierModal } from './_components/label-carrier-modal';
 import { OrdersCardList } from './_components/orders-card-list';
 import { OrdersTable } from './_components/orders-table';
@@ -523,7 +524,10 @@ export function OrdersClient({
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog && dialog.type !== 'ship' && (
+      {dialog?.type === 'address' && (
+        <FixAddressModal order={dialog.order} onClose={() => setDialog(null)} />
+      )}
+      {(dialog?.type === 'DELIVERED' || dialog?.type === 'RETURNED') && (
         <StatusModal
           orders={dialog.orders}
           event={dialog.type}

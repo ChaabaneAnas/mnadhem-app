@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { labelUrlFor, pickupUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateAddressDto } from './dto/update-address.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
 
 /**
@@ -329,6 +330,25 @@ export class OrdersService {
       shipment: order.shipment && { ...order.shipment, trackingUrl: trackingUrlFor(order.shipment) },
       otherOrders,
     };
+  }
+
+  /** Corrects where an order goes. Refused once it has a label: the carrier keeps the old address. */
+  async updateAddress(id: string, dto: UpdateAddressDto, storeIds: string[]) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await this.stateMachine.lockOrder(id, storeIds, tx);
+      if (!order)
+        throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      if (order.status !== OrderStatus.PENDING_FULFILLMENT) {
+        throw new BadRequestException({
+          code: 'ORDER_ADDRESS_LOCKED',
+          message: 'The address can only change before the order has a label or is shipped.',
+        });
+      }
+      return tx.order.update({
+        where: { id },
+        data: { wilaya: dto.wilaya, commune: dto.commune || null, address: dto.address || null },
+      });
+    });
   }
 
   /**

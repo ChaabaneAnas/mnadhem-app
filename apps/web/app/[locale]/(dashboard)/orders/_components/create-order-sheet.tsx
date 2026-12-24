@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, Search, Trash2, AlertCircle } from 'lucide-react';
-import { createManualOrder, loadAreas } from '../actions';
+import { createManualOrder } from '../actions';
 import { formatTND } from '@/lib/format';
 import { useErrorMessage } from '@/lib/api-error';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -22,37 +22,8 @@ import {
     FormLabel,
     FormMessage
 } from '@/components/ui/form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AddressFields } from './address-fields';
 import type { LineItem, PickerVariant } from './types';
-
-// ── Governorates ──────────────────────────────────────────────────────────────
-
-const WILAYAS = [
-    'Ariana',
-    'Beja',
-    'Ben Arous',
-    'Bizerte',
-    'Gabes',
-    'Gafsa',
-    'Jendouba',
-    'Kairouan',
-    'Kasserine',
-    'Kebili',
-    'Kef',
-    'Mahdia',
-    'Manouba',
-    'Medenine',
-    'Monastir',
-    'Nabeul',
-    'Sfax',
-    'Sidi Bouzid',
-    'Siliana',
-    'Sousse',
-    'Tataouine',
-    'Tozeur',
-    'Tunis',
-    'Zaghouan'
-];
 
 /** Products listed before anything is typed. */
 const STARTER_COUNT = 8;
@@ -134,21 +105,6 @@ export function CreateOrderSheet({
             items: []
         }
     });
-
-    // Some carriers only accept areas from their own list, so theirs are offered as suggestions.
-    const wilaya = form.watch('wilaya');
-    const [areas, setAreas] = useState<string[]>([]);
-    useEffect(() => {
-        if (!wilaya) return;
-        let current = true;
-        setAreas([]);
-        loadAreas(wilaya)
-            .then((names) => current && setAreas(names))
-            .catch(() => {}); // Only suggestions: any area can still be typed.
-        return () => {
-            current = false;
-        };
-    }, [wilaya]);
 
     const lineItems = form.watch('items');
     const codTotal = lineItems.reduce(
@@ -318,93 +274,7 @@ export function CreateOrderSheet({
                                 />
                             </div>
 
-                            <FormField
-                                control={form.control}
-                                name="wilaya"
-                                render={({ field }) => (
-                                    <FormItem className="gap-1">
-                                        <FormLabel>
-                                            {t('wilayaLabel')}
-                                        </FormLabel>
-                                        <Select
-                                            onValueChange={field.onChange}
-                                            value={field.value}
-                                        >
-                                            <FormControl>
-                                                <SelectTrigger ref={field.ref} className="w-full">
-                                                    <SelectValue
-                                                        placeholder={t(
-                                                            'selectWilaya'
-                                                        )}
-                                                    />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                {WILAYAS.map((w) => (
-                                                    <SelectItem
-                                                        key={w}
-                                                        value={w}
-                                                    >
-                                                        {w}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
-                                <FormField
-                                    control={form.control}
-                                    name="commune"
-                                    render={({ field }) => (
-                                        <FormItem className="gap-1">
-                                            <FormLabel>
-                                                {t('commune')}
-                                            </FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    placeholder="La Marsa"
-                                                    list="order-areas"
-                                                    autoComplete="off"
-                                                    {...field}
-                                                />
-                                            </FormControl>
-                                            <datalist id="order-areas">
-                                                {areas.map((area) => (
-                                                    <option key={area} value={area} />
-                                                ))}
-                                            </datalist>
-                                            {areas.length > 0 && (
-                                                <FormDescription>
-                                                    {t('areaHint')}
-                                                </FormDescription>
-                                            )}
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="address"
-                                    render={({ field }) => (
-                                        <FormItem className="gap-1">
-                                            <FormLabel>
-                                                {t('address')}
-                                            </FormLabel>
-                                            <FormControl>
-                                                <Input
-                                                    placeholder="Rue Ibn Khaldoun"
-                                                    {...field}
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
+                            <AddressFields />
                         </div>
                     </div>
 

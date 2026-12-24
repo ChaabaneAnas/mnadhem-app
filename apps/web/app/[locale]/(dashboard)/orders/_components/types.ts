@@ -23,6 +23,7 @@ export interface Order {
   wilaya: string;
   /** Delegation within the governorate. */
   commune: string | null;
+  address: string | null;
   codAmount: string | number;
   items: OrderLine[];
   status: OrderStatus;
@@ -44,7 +45,6 @@ export interface CustomerHistory {
 
 /** Everything about one order, for its details panel. */
 export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
-  address: string | null;
   items: (OrderLine & { unitPrice: string | number })[];
   shipment:
     | (Omit<ShipmentInfo, 'pickupUrl' | 'labelUrl'> & {
@@ -76,6 +76,7 @@ export interface OrderCount {
 /** A dialog acting on one or more orders. */
 export type OrderDialog =
   | { type: 'ship'; orders: Order[] }
+  | { type: 'address'; order: Order }
   | { type: 'DELIVERED' | 'RETURNED'; orders: Order[] };
 
 export interface PickerVariant {

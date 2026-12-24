@@ -44,6 +44,12 @@ export async function loadAreas(governorate: string): Promise<string[]> {
   return apiRequest<string[]>(`/couriers/areas?${new URLSearchParams({ governorate })}`);
 }
 
+/** Only while the order has no label. */
+export async function updateOrderAddress(id: string, data: { wilaya: string; commune: string; address: string }) {
+  await apiRequest(`/orders/${id}/address`, { method: 'PATCH', body: JSON.stringify(data) });
+  revalidatePath('/orders');
+}
+
 export async function cancelOrder(id: string) {
   await apiRequest(`/orders/${id}/cancel`, { method: 'PATCH' });
   revalidatePath('/orders');

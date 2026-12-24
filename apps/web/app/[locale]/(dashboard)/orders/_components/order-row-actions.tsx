@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
     ExternalLink,
     FileText,
+    MapPin,
     PanelRight,
     MoreHorizontal,
     PackageCheck,
@@ -25,6 +26,7 @@ import {
 import { shipmentCarrier } from '@/lib/carriers';
 import {
     canCancel,
+    canFixAddress,
     canGenerateAwb,
     canPrintLabel,
     canRequestPickup,
@@ -147,6 +149,15 @@ export function OrderRowActions({
                     >
                         <Send />
                         {t('markShipped')}
+                    </DropdownMenuItem>
+                )}
+                {canFixAddress(order.status) && (
+                    <DropdownMenuItem
+                        disabled={disabled}
+                        onSelect={() => onOpen({ type: 'address', order })}
+                    >
+                        <MapPin />
+                        {t('fixAddress')}
                     </DropdownMenuItem>
                 )}
                 {showSettle && (

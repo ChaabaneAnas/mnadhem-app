@@ -153,10 +153,14 @@ export class OrderFulfillmentService {
     const courier = await this.registry.resolveForWorkspace(workspaceId, courierAccountId);
 
     let succeeded = 0;
-    for (const order of eligible) {
-      const outcome = await this.generateOne(order, courier);
+    for (const { id, reference } of eligible) {
+      // Read again: a long batch leaves time to cancel an order or fix its address.
+      const [order] = await this.load([id], storeIds);
+      const outcome = order
+        ? (this.awbIneligibility(order) ?? (await this.generateOne(order, courier)))
+        : 'ORDER_NOT_FOUND';
       if (outcome === null) succeeded += 1;
-      else skipped.push({ orderId: order.id, reference: order.reference, reason: outcome });
+      else skipped.push({ orderId: id, reference, reason: outcome });
     }
 
     return { succeeded, skipped };

@@ -71,6 +71,11 @@ export function canGenerateAwb(status: OrderStatus): boolean {
   return status === 'PENDING_FULFILLMENT';
 }
 
+/** Once a label exists, the carrier keeps the address it was given. */
+export function canFixAddress(status: OrderStatus): boolean {
+  return status === 'PENDING_FULFILLMENT';
+}
+
 /** A pickup can be requested only once a label exists. Spec section 4.D. */
 export function canRequestPickup(status: OrderStatus): boolean {
   return status === 'READY_FOR_SHIPMENT';
