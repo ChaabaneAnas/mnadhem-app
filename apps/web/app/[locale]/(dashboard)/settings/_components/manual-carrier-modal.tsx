@@ -26,15 +26,21 @@ import { createManualCarrier, updateManualCarrier } from '../actions';
 /** Same rule as the API's `manual-carrier.dto.ts`. */
 const TRACKING_URL = /^(https:\/\/[^\s{}/?#]+[/?#]\S*\{number\}\S*)?$/;
 
-/** Edits a manual carrier, or adds one that is not in the picker's list. */
+/** Edits a carrier updated by hand, or adds one that is not ready-made. */
 export function ManualCarrierModal({
   carrier,
   initialName = '',
+  readyMade = false,
+  defaultLink = null,
   onClose,
 }: {
   /** Null when adding. */
   carrier: Carrier | null;
   initialName?: string;
+  /** Its name is ours, and is how its card finds it, so it cannot be renamed. */
+  readyMade?: boolean;
+  /** Our tracking link, used while the merchant's is blank. */
+  defaultLink?: string | null;
   onClose: () => void;
 }) {
   const t = useTranslations('settings');
@@ -85,10 +91,10 @@ export function ManualCarrierModal({
   }
 
   return (
-    <ResponsiveModal title={carrier ? t('editCarrier') : t('carrierOther')} onClose={onClose}>
+    <ResponsiveModal title={readyMade && carrier ? carrier.name : carrier ? t('editCarrier') : t('carrierOther')} onClose={onClose}>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
+            {!readyMade && <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
@@ -100,7 +106,7 @@ export function ManualCarrierModal({
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            />}
             <FormField
               control={form.control}
               name="trackingUrlTemplate"
@@ -110,12 +116,12 @@ export function ManualCarrierModal({
                   <FormControl>
                     <Input
                       dir="ltr"
-                      placeholder="https://example.tn/track/{number}"
+                      placeholder={defaultLink ?? 'https://example.tn/track/{number}'}
                       className="font-mono text-sm"
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription className="text-xs">{t('trackingLinkHint')}</FormDescription>
+                  <FormDescription className="text-xs">{t('trackingLinkHint')} {defaultLink && t('trackingLinkDefault')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

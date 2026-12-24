@@ -104,7 +104,8 @@ async function main() {
   section('STAFF role cannot change carriers');
   eq('STAFF reads orders', (await api('GET', '/orders', undefined, all(), CLERK)).status, 200);
   eq('STAFF lists carriers', (await api('GET', '/couriers', undefined, all(), CLERK)).status, 200);
-  eq('STAFF cannot save Aramex', (await api('PUT', '/couriers/aramex', { enabled: false }, all(), CLERK)).status, 403);
+  eq('STAFF cannot connect Aramex', (await api('POST', '/couriers/ARAMEX/connect', {}, all(), CLERK)).status, 403);
+  eq('STAFF cannot turn Aramex off', (await api('POST', '/couriers/ARAMEX/turn-off', undefined, all(), CLERK)).status, 403);
   eq('STAFF cannot add a carrier', (await api('POST', '/couriers/manual', { name: 'Nope' }, all(), CLERK)).body?.code, 'INSUFFICIENT_PERMISSIONS');
 
   section('Stores of an office');
@@ -131,7 +132,7 @@ async function main() {
   section('Workspace settings');
   const renamedWs = await api('PATCH', '/workspace', { name: 'Office E2E', slug: `${OFFICE}-renamed` }, all());
   eq('workspace renamed', renamedWs.body?.slug, `${OFFICE}-renamed`);
-  eq('webhook path follows', (await api('GET', '/couriers/aramex', undefined, all())).body?.webhookPath, `/api/v1/webhooks/${OFFICE}-renamed/aramex`);
+  eq('webhook path follows', (await api('GET', '/couriers/catalog', undefined, all())).body?.find((c) => c.courier === 'ARAMEX')?.connection.webhookPath, `/api/v1/webhooks/${OFFICE}-renamed/aramex`);
   await api('PATCH', '/workspace', { slug: OFFICE }, all());
   const merchantWs = await api('PATCH', '/workspace', { name: 'Other Renamed' }, other.id);
   const otherNow = await prisma.tenant.findUnique({ where: { id: other.id } });

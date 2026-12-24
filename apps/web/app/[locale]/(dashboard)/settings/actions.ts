@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { auth, unstable_update } from '@/auth';
 import { apiRequest } from '@/lib/api';
-import type { Carrier } from '@/lib/carriers';
+import type { Carrier, CatalogCarrier } from '@/lib/carriers';
 
 /**
  * Replaces the client-side `fetch('/api/settings/tenant')` hop this page used
@@ -12,120 +12,33 @@ import type { Carrier } from '@/lib/carriers';
  * intact instead of being flattened into a 500.
  */
 
-/** Secrets are represented by a boolean; the API never returns their values. */
-export interface AramexAccountView {
-  /** Null before anything has been saved. */
-  id: string | null;
-  enabled: boolean;
-  testMode: boolean;
-
-  username: string | null;
-  hasPassword: boolean;
-  accountNumber: string | null;
-  hasAccountPin: boolean;
-  accountEntity: string | null;
-  accountCountryCode: string | null;
-  version: string;
-
-  productGroup: string;
-  productType: string;
-  codCurrency: string;
-
-  hasWebhookSecret: boolean;
-  webhookPath: string;
-
-  lastTestedAt: string | null;
-  lastTestOk: boolean | null;
-  lastTestError: string | null;
-}
-
-/** Omitted secrets keep their stored value — the form never receives them. */
-export type AramexAccountInput = Partial<
-  Omit<
-    AramexAccountView,
-    | 'id'
-    | 'hasPassword'
-    | 'hasAccountPin'
-    | 'hasWebhookSecret'
-    | 'webhookPath'
-    | 'lastTestedAt'
-    | 'lastTestOk'
-    | 'lastTestError'
-  >
-> & {
-  password?: string;
-  accountPin?: string;
-  webhookSecret?: string;
-};
-
-export async function getAramexAccount(): Promise<AramexAccountView> {
-  return apiRequest<AramexAccountView>('/couriers/aramex');
-}
-
-export async function saveAramexAccount(
-  data: AramexAccountInput,
-): Promise<AramexAccountView> {
-  const result = await apiRequest<AramexAccountView>('/couriers/aramex', {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
-  revalidatePath('/settings', 'layout');
-  return result;
-}
-
-/** Runs a real authenticated call against Aramex and records the outcome. */
-export async function testAramexAccount(): Promise<AramexAccountView> {
-  const result = await apiRequest<AramexAccountView>('/couriers/aramex/test', {
-    method: 'POST',
-  });
-  revalidatePath('/settings', 'layout');
-  return result;
-}
-
-// ── Colissimo ───────────────────────────────────────────────────────────────
-
-/** The two tokens are represented by booleans; the API never returns them. */
-export interface ColissimoAccountView {
-  id: string | null;
-  enabled: boolean;
-  hasAddToken: boolean;
-  hasTrackingToken: boolean;
-  lastTestedAt: string | null;
-  lastTestOk: boolean | null;
-  lastTestError: string | null;
-}
-
-export async function getColissimoAccount(): Promise<ColissimoAccountView> {
-  return apiRequest<ColissimoAccountView>('/couriers/colissimo');
-}
-
-/** Omitted tokens keep their stored value. */
-export async function saveColissimoAccount(data: {
-  enabled?: boolean;
-  addToken?: string;
-  trackingToken?: string;
-}): Promise<ColissimoAccountView> {
-  const result = await apiRequest<ColissimoAccountView>('/couriers/colissimo', {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
-  revalidatePath('/settings', 'layout');
-  return result;
-}
-
-/** Checks the tracking token against Colissimo and records the outcome. */
-export async function testColissimoAccount(): Promise<ColissimoAccountView> {
-  const result = await apiRequest<ColissimoAccountView>('/couriers/colissimo/test', {
-    method: 'POST',
-  });
-  revalidatePath('/settings', 'layout');
-  return result;
-}
-
 // ── Carriers ────────────────────────────────────────────────────────────────
 
 export async function getCarriers(): Promise<Carrier[]> {
   return apiRequest<Carrier[]>('/couriers');
+}
+
+/** The ready-made carriers, each with the workspace's own account if it has one. */
+export async function getCarrierCatalog(): Promise<CatalogCarrier[]> {
+  return apiRequest<CatalogCarrier[]>('/couriers/catalog');
+}
+
+/** Tests the details with the carrier, and saves and turns it on only if they work. */
+export async function connectCarrier(
+  courier: string,
+  values: Record<string, string | boolean>,
+): Promise<{ ok: boolean; error: string | null }> {
+  const result = await apiRequest<{ ok: boolean; error: string | null }>(`/couriers/${courier}/connect`, {
+    method: 'POST',
+    body: JSON.stringify(values),
+  });
+  revalidatePath('/settings', 'layout');
+  return result;
+}
+
+export async function turnOffCarrier(courier: string): Promise<void> {
+  await apiRequest(`/couriers/${courier}/turn-off`, { method: 'POST' });
+  revalidatePath('/settings', 'layout');
 }
 
 export async function createManualCarrier(data: {

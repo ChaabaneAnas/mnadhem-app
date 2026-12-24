@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, type Prisma } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
-import { pickupUrlFor } from '../couriers/courier-registry.service';
+import { pickupUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
@@ -216,7 +216,7 @@ export class OrdersService {
             courier: true,
             // Set only when a carrier issued a label, so null means nothing to print.
             awbGeneratedAt: true,
-            courierAccount: { select: { name: true } },
+            courierAccount: { select: { name: true, courier: true, trackingUrlTemplate: true } },
           },
         },
       },
@@ -233,6 +233,7 @@ export class OrdersService {
       shipment: order.shipment && {
         ...order.shipment,
         pickupUrl: pickupUrlFor(order.shipment.courier),
+        trackingUrl: trackingUrlFor(order.shipment),
       },
     }));
   }
@@ -296,7 +297,7 @@ export class OrdersService {
         shipment: {
           omit: { labelPdf: true },
           include: {
-            courierAccount: { select: { name: true } },
+            courierAccount: { select: { name: true, courier: true, trackingUrlTemplate: true } },
             webhookEvents: { orderBy: { processedAt: 'asc' } },
           },
         },
@@ -322,7 +323,11 @@ export class OrdersService {
           })
         : [],
     ]);
-    return { ...withHistory!, otherOrders };
+    return {
+      ...withHistory!,
+      shipment: order.shipment && { ...order.shipment, trackingUrl: trackingUrlFor(order.shipment) },
+      otherOrders,
+    };
   }
 
   /**

@@ -16,18 +16,38 @@ export const shipmentCarrier = (
   shipment: { courier: string; courierAccount: { name: string } | null } | null,
 ) => shipment?.courierAccount?.name ?? shipment?.courier ?? '—';
 
-/**
- * Tunisian delivery companies offered as shortcuts when adding a carrier. They only
- * fill in the name: each one is run by hand until it has a real integration.
- */
-export const KNOWN_CARRIERS = [
-  'First Delivery',
-  'Navex',
-  'Intigo',
-  'X-Delivery',
-  'Adex',
-  'Best Delivery',
-  'JAX',
-  'Droppex',
-  'Ciblex',
-];
+/** One value the merchant gives to connect a carrier; its texts are message keys. */
+export interface CarrierFieldInfo {
+  key: string;
+  label: string;
+  hint: string | null;
+  type: 'text' | 'boolean';
+  secret: boolean;
+  required: boolean;
+  advanced: boolean;
+  length: { min: number; max: number; error: string } | null;
+  /** Null for a secret: the API never returns one. */
+  value: string | boolean | null;
+  stored: boolean;
+}
+
+export interface CarrierConnection {
+  hint: string;
+  advancedHint: string | null;
+  /** Where pickups are requested; null when the API books them. */
+  pickupUrl: string | null;
+  needsPickupAddress: boolean;
+  webhookPath: string | null;
+  lastTestError: string | null;
+  fields: CarrierFieldInfo[];
+}
+
+/** A ready-made carrier, as `GET /couriers/catalog` returns it. */
+export interface CatalogCarrier {
+  courier: string;
+  name: string;
+  trackingUrl: string | null;
+  account: Carrier | null;
+  /** Null when its orders are updated by hand. */
+  connection: CarrierConnection | null;
+}

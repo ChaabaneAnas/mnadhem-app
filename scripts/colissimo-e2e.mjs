@@ -7,7 +7,7 @@
  *   npm run test:colissimo
  *
  * Covers: token test -> labels (phone and governorate rules) -> label links ->
- * pickup without a carrier call -> polled states moving stock -> carrier choice.
+ * pickup on the carrier's site -> polled states moving stock -> carrier choice.
  */
 import { createServer } from 'node:http';
 import pkg from '@mnadhem/database';
@@ -100,12 +100,34 @@ async function main() {
 
   section('Settings and connection test');
   {
-    const saved = await call('PUT', '/couriers/colissimo', { addToken: ADD_TOKEN, trackingToken: 'wrong' });
-    eq('saved', saved.status, 200);
-    check('tokens never returned', !saved.text.includes(ADD_TOKEN) && saved.body?.hasAddToken === true);
-    eq('wrong tracking token fails the test', (await call('POST', '/couriers/colissimo/test')).body?.lastTestOk, false);
-    await call('PUT', '/couriers/colissimo', { trackingToken: TRACKING_TOKEN, enabled: true });
-    eq('right tracking token passes', (await call('POST', '/couriers/colissimo/test')).body?.lastTestOk, true);
+    const account = () => prisma.courierAccount.findFirst({ where: { workspaceId: tenant.workspaceId, courier: 'COLISSIMO' } });
+    const connect = (body) => call('POST', '/couriers/COLISSIMO/connect', body);
+    eq('a missing token is refused', (await connect({ addToken: ADD_TOKEN })).body?.code, 'COURIER_CREDENTIAL_MISSING');
+    eq('wrong tracking token fails the test', (await connect({ addToken: ADD_TOKEN, trackingToken: 'wrong' })).body?.ok, false);
+    eq('and nothing is saved', await account(), null);
+    eq('right tracking token passes', (await connect({ addToken: ADD_TOKEN, trackingToken: TRACKING_TOKEN })).body?.ok, true);
+    const saved = await account();
+    eq('turned on', saved.enabled, true);
+    check('tokens encrypted at rest', saved.apiTokenCipher.startsWith('v1:') && saved.trackingTokenCipher.startsWith('v1:'));
+    const catalog = await call('GET', '/couriers/catalog');
+    check('tokens never returned', !catalog.text.includes(ADD_TOKEN) && !catalog.text.includes('v1:'));
+
+    eq('a later wrong token fails', (await connect({ trackingToken: 'wrong' })).body?.ok, false);
+    const kept = await account();
+    check('and leaves the working one on', kept.enabled && kept.lastTestOk && kept.trackingTokenCipher === saved.trackingTokenCipher);
+    eq('blank tokens keep the saved ones', (await connect({ addToken: '', trackingToken: ' ' })).body?.ok, true);
+
+    eq('turn off', (await call('POST', '/couriers/COLISSIMO/turn-off')).status, 200);
+    eq('it is off', (await account()).enabled, false);
+    eq('back on with what was saved', (await connect({})).body?.ok, true);
+
+    // Credentials the carrier has since revoked: the card must say so.
+    await prisma.courierAccount.update({ where: { id: saved.id }, data: { trackingTokenCipher: 'revoked' } });
+    eq('saved token no longer works', (await connect({})).body?.ok, false);
+    const broken = await account();
+    check('recorded as failing, still on', broken.enabled && broken.lastTestOk === false);
+    await connect({ trackingToken: TRACKING_TOKEN });
+    eq('a carrier without an API cannot be connected', (await call('POST', '/couriers/MANUAL/connect', {})).status, 404);
   }
 
   section('Labels');
@@ -137,7 +159,7 @@ async function main() {
   {
     const { workspace, stores } = await createFixtureOffice(OFFICE, [`${OFFICE}-bijoux`]);
     const all = { workspaceId: workspace.id, storeId: null };
-    await api('PUT', '/couriers/colissimo', { addToken: ADD_TOKEN, trackingToken: TRACKING_TOKEN, enabled: true }, all);
+    await api('POST', '/couriers/COLISSIMO/connect', { addToken: ADD_TOKEN, trackingToken: TRACKING_TOKEN }, all);
     const item = await prisma.variant.create({
       data: {
         name: 'Bracelet',
@@ -156,11 +178,13 @@ async function main() {
     eq('designation starts with the store name', sentByOffice?.designation, `${OFFICE}-bijoux · 1x Bracelet`);
   }
 
-  section('Pickup needs no carrier call');
+  section('Pickup is requested on the carrier site');
   {
     const res = await call('POST', '/orders/pickup', { orderIds: [good.id] });
-    eq('accepted', res.body?.succeeded, 1);
-    eq('pickup requested', (await orderOf(good.id)).status, OrderStatus.PICKUP_REQUESTED);
+    eq('sent to its site', res.body?.skipped?.[0]?.reason, 'PICKUP_ON_CARRIER_SITE');
+    const listed = (await call('GET', '/orders')).body?.find((o) => o.id === good.id);
+    check('the list links there', listed?.shipment.pickupUrl?.startsWith('https://colissimodelivery.tn/'));
+    eq('no tracking page to link to', listed?.shipment.trackingUrl, null);
   }
 
   section('Polled states');
@@ -235,7 +259,8 @@ async function main() {
 
   section('A wrong add token is reported, not recorded');
   {
-    await call('PUT', '/couriers/colissimo', { addToken: 'wrong' });
+    // Only a real parcel can reveal it, so the connection test passes.
+    await call('POST', '/couriers/COLISSIMO/connect', { addToken: 'wrong' });
     const order = await newOrder(await newVariant());
     const colissimo = await prisma.courierAccount.findFirst({ where: { workspaceId: tenant.workspaceId, courier: 'COLISSIMO' } });
     const res = await call('POST', '/orders/awb', { orderIds: [order.id], courierAccountId: colissimo.id });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
     ExternalLink,
@@ -22,8 +22,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { toast } from '@/hooks/use-toast';
-import { useErrorMessage } from '@/lib/api-error';
 import { shipmentCarrier } from '@/lib/carriers';
 import {
     canCancel,
@@ -36,7 +34,6 @@ import {
     externalPickupUrl
 } from '@/lib/order-status';
 import { Link } from '@/i18n/navigation';
-import { getTrackingUrl } from '../actions';
 import type { Order, OrderDialog } from './types';
 
 /**
@@ -64,8 +61,6 @@ export function OrderRowActions({
     disabled: boolean;
 }) {
     const t = useTranslations('orders');
-    const getError = useErrorMessage();
-    const [tracking, startTracking] = useTransition();
     const [open, setOpen] = useState(false);
 
     const showAwb = hasAutomatic && canGenerateAwb(order.status);
@@ -74,25 +69,8 @@ export function OrderRowActions({
     const showPickup = hasAutomatic && canRequestPickup(order.status) && !pickupUrl;
     const showShip = canShip(order.status);
     const showSettle = canSettle(order.status);
-    const showTrack = canTrack(order.status) && !!order.shipment?.trackingNumber;
+    const trackingUrl = canTrack(order.status) && order.shipment?.trackingUrl;
     const showCancel = canCancel(order.status);
-
-    /**
-     * Resolved on demand rather than embedded in every row: the URL comes from
-     * the carrier provider, and fetching one per row would mean a query per order
-     * on every page load.
-     */
-    function openTracking() {
-        startTracking(async () => {
-            try {
-                const { url } = await getTrackingUrl(order.id);
-                if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                else toast({ variant: 'default', title: t('noTrackingUrl') });
-            } catch (err) {
-                toast({ variant: 'destructive', title: getError(err) });
-            }
-        });
-    }
 
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -178,13 +156,12 @@ export function OrderRowActions({
                         </DropdownMenuItem>
                     </>
                 )}
-                {showTrack && (
-                    <DropdownMenuItem
-                        disabled={tracking}
-                        onSelect={openTracking}
-                    >
-                        <ExternalLink />
-                        {t('trackPackage')}
+                {trackingUrl && (
+                    <DropdownMenuItem asChild>
+                        <a href={trackingUrl} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink />
+                            {t('trackPackage')}
+                        </a>
                     </DropdownMenuItem>
                 )}
 

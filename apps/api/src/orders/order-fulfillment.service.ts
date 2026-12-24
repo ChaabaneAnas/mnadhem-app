@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Courier, OrderStatus, ShipmentStatus, type Prisma, WorkspaceKind } from '@mnadhem/database';
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
+import { trackingUrlFor } from '../couriers/carrier-catalog';
 import { CourierRegistryService } from '../couriers/courier-registry.service';
 import { WITH_PICKUP, type AwbRequest, type AwbResult, type CarrierCredentials } from '../couriers/carrier.types';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
@@ -405,7 +406,6 @@ export class OrderFulfillmentService {
           creds = this.registry.credentialsFor(account);
           credentials.set(account.id, creds);
         }
-        if (creds.kind !== 'COLISSIMO') continue;
 
         const state = await this.registry.colissimo.fetchState(shipment.trackingNumber!, creds);
         result.checked += 1;
@@ -514,6 +514,7 @@ export class OrderFulfillmentService {
 
   // ── Tracking ──────────────────────────────────────────────────────────────
 
+  // shortcut: orders carry their own `trackingUrl` now; delete this and its route once the web app that calls it is replaced.
   /** Public tracking page for one order's parcel, or null if unavailable. */
   async trackingUrl(orderId: string, storeIds: string[]): Promise<{ url: string | null }> {
     const order = await this.prisma.order.findFirst({
@@ -522,7 +523,8 @@ export class OrderFulfillmentService {
         shipment: {
           select: {
             trackingNumber: true,
-            courierAccount: { select: { courier: true, trackingUrlTemplate: true } },
+            courier: true,
+            courierAccount: { select: { courier: true, name: true, trackingUrlTemplate: true } },
           },
         },
       },
@@ -531,7 +533,7 @@ export class OrderFulfillmentService {
     if (!order)
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
 
-    return { url: order.shipment && this.registry.trackingUrl(order.shipment) };
+    return { url: order.shipment && trackingUrlFor(order.shipment) };
   }
 
   /**

@@ -65,8 +65,10 @@ async function main() {
   eq('A lists only its carriers', Array.isArray(listed) && !listed.some((c) => c.id === bCarrier?.id), true);
 
   section('Webhooks are matched within the workspace');
-  await api('PUT', '/couriers/aramex', { webhookSecret: 'secret-a' }, a.id);
-  await api('PUT', '/couriers/aramex', { webhookSecret: 'secret-b' }, b.id);
+  for (const [store, secret] of [[a, 'secret-a'], [b, 'secret-b']])
+    await prisma.courierAccount.create({
+      data: { workspaceId: store.workspaceId, courier: Courier.ARAMEX, name: 'Aramex', webhookSecretCipher: secret },
+    });
   const aramexA = await prisma.courierAccount.findFirst({ where: { workspaceId: a.workspaceId, courier: Courier.ARAMEX } });
   const labelled = await newOrder(a);
   const tracking = `WS-${Date.now()}`;
@@ -86,7 +88,7 @@ async function main() {
   const renamed = await api('PATCH', `/tenants/${a.id}`, { slug: `${A}-new` }, a.id);
   eq('slug changed', renamed.status, 200);
   if (renamed.status === 200) slugA = `${A}-new`;
-  eq('path follows', (await api('GET', '/couriers/aramex', undefined, a.id)).body?.webhookPath, `/api/v1/webhooks/${A}-new/aramex`);
+  eq('path follows', (await api('GET', '/couriers/catalog', undefined, a.id)).body?.find((c) => c.courier === 'ARAMEX')?.connection.webhookPath, `/api/v1/webhooks/${A}-new/aramex`);
   eq('old path refused', (await hook(A, 'secret-a', tracking, 'DELIVERED')).status, 404);
   eq('new path accepted', (await hook(`${A}-new`, 'secret-a', tracking, 'DELIVERED')).status, 200);
   eq("a store slug held by another workspace is refused", (await api('PATCH', `/tenants/${a.id}`, { slug: B }, a.id)).body?.code, 'SLUG_TAKEN');

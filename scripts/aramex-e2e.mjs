@@ -138,12 +138,11 @@ async function main() {
   eq('pickup city stored', pickupSaved.body?.pickupCity, 'Sousse');
   eq('bad email refused', (await api('PUT', '/workspace/pickup', { pickupEmail: 'nope' }, tenant.id)).status, 400);
 
-  section('1b. Save the Aramex account');
+  section('1b. Connect the Aramex account (PrintLabel probe -> ERR40)');
   const saved = await api(
-    'PUT',
-    '/couriers/aramex',
+    'POST',
+    '/couriers/ARAMEX/connect',
     {
-      enabled: true,
       testMode: true, // irrelevant while ARAMEX_BASE_URL overrides the host
       ...STUB_ACCOUNT,
       accountEntity: 'TUN',
@@ -156,10 +155,22 @@ async function main() {
     },
     tenant.id,
   );
-  eq('PUT /couriers/aramex -> 200', saved.status, 200);
-  check('account enabled', saved.body?.enabled === true);
-  check('secrets reported as stored', saved.body?.hasPassword && saved.body?.hasAccountPin);
-  check('password never echoed', !saved.text.includes(STUB_ACCOUNT.password));
+  if (saved.body?.ok !== true && /aramex\.net/.test(saved.body?.error ?? '')) {
+    throw new Error(
+      'The API reached the real Aramex, not the stub. Restart it with ' +
+        'ARAMEX_BASE_URL=http://127.0.0.1:4010 set.',
+    );
+  }
+  eq('POST /couriers/ARAMEX/connect -> 200', saved.status, 200);
+  check('the test passed', saved.body?.ok === true, saved.body?.error ?? saved.text);
+
+  const catalog = await api('GET', '/couriers/catalog', undefined, tenant.id);
+  const card = catalog.body?.find((c) => c.courier === 'ARAMEX');
+  const field = (key) => card?.connection.fields.find((f) => f.key === key);
+  check('account enabled', card?.account?.enabled === true);
+  check('secrets reported as stored', field('password')?.stored && field('accountPin')?.stored);
+  eq('other values returned', field('codCurrency')?.value, 'TND');
+  check('password never echoed', !catalog.text.includes(STUB_ACCOUNT.password) && !catalog.text.includes('v1:'));
 
   const stored = await prisma.courierAccount.findFirst({
     where: { workspaceId: tenant.workspaceId, courier: Courier.ARAMEX },
@@ -169,18 +180,6 @@ async function main() {
     'plaintext absent from the column',
     !stored?.passwordCipher?.includes(STUB_ACCOUNT.password),
   );
-
-  // 2 ─ Connection test
-  section('2. Test connection (PrintLabel probe -> ERR40)');
-  const tested = await api('POST', '/couriers/aramex/test', undefined, tenant.id);
-  eq('POST /couriers/aramex/test -> 201', tested.status, 201);
-  if (tested.body?.lastTestOk !== true && /aramex\.net/.test(tested.body?.lastTestError ?? '')) {
-    throw new Error(
-      'The API reached the real Aramex, not the stub. Restart it with ' +
-        'ARAMEX_BASE_URL=http://127.0.0.1:4010 set.',
-    );
-  }
-  check('lastTestOk', tested.body?.lastTestOk === true, tested.body?.lastTestError ?? '');
 
   // 3 ─ AWBs
   section('3. Generate AWBs');

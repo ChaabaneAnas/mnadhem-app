@@ -131,12 +131,12 @@ The element names, nesting and types come instead from Aramex's published schema
 | File | Purpose |
 |---|---|
 | `apps/api/src/couriers/providers/aramex.provider.ts` | The integration. `CreateShipments`, `CreatePickup`, and a `PrintLabel` probe used as the connection test. |
-| `apps/api/src/couriers/carrier.types.ts` | The vocabulary the fulfillment actions speak, so `OrderFulfillmentService` never sees an Aramex field name. No `ICourierProvider` interface — one implementation does not need one. |
+| `apps/api/src/couriers/carrier.types.ts` | The vocabulary the fulfillment actions speak, so `OrderFulfillmentService` never sees a carrier's field name, and `CarrierProvider`, which every carrier with an API implements. |
+| `apps/api/src/couriers/carrier-catalog.ts` | Every ready-made carrier: name, tracking link, pickup page, and the fields its connect form asks for. To add one without an API, add a line to `BY_HAND`. |
 | `apps/api/src/couriers/courier-registry.service.ts` | Resolves the tenant's single account and decrypts its two secrets. Ciphertext never leaves this class. |
 | `apps/api/src/couriers/courier-http.ts` | `fetch` wrapper with a timeout and coded errors, plus `fetchLabelPdf`. No HTTP dependency added. |
-| `apps/api/src/couriers/couriers.service.ts` | Get / save / test. Returns a masked view — never a secret. |
-| `apps/api/src/couriers/couriers.controller.ts` | `GET`, `PUT`, `POST test` on `/couriers/aramex`. Singleton routes: one account per tenant. |
-| `apps/api/src/couriers/dto/courier-account.dto.ts` | Validation. Every field optional so a half-collected form can still be saved; completeness is enforced at the point of calling Aramex. |
+| `apps/api/src/couriers/couriers.service.ts` | The catalog with the workspace's accounts, connect (test, then save only if it passes) and turn off. Never returns a secret. |
+| `apps/api/src/couriers/couriers.controller.ts` | `GET /couriers/catalog`, `POST /couriers/:courier/connect` and `/turn-off`. One account per automatic carrier. |
 | `apps/api/src/couriers/couriers.module.ts` | Module wiring. |
 | `apps/api/src/app.module.ts` | Registers `CouriersModule`. |
 
