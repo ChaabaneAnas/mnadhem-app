@@ -368,6 +368,8 @@ export class OrdersService {
           commune: dto.commune || null,
           address: dto.address || null,
           codAmount,
+          // An expired label request must not put its label on the edited order.
+          labelStartedAt: null,
         },
       });
     });
