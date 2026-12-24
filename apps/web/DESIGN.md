@@ -194,8 +194,8 @@ The top of the rail names the store being worked in: a 36px initials square, the
 
 Settings has its own menu, one page per topic: Store, Carriers, Pickup address, then Stores (offices) and Team (managers). From 1024px it is a 208px column beside the page, with the current page on a Slate Wash fill. Below that it becomes a row of tabs that scrolls sideways.
 
-### Carrier picker
-Carriers are added from one searchable dialog. "Connect" lists the carriers with an integration and what each one needs. "Add" lists the companies run by hand, which are added in one click. "Other company" is last. Each carrier has a 32px initials square in place of a logo, and a carrier already added shows "Added". Connecting opens a side panel with only the credentials the carrier issues, the store's pickup address as a summary that links to its page, a collapsed "Advanced" section, and one "Connect and test" button that shows the carrier's verdict in the panel.
+### Carrier gallery
+Settings, Carriers shows every carrier as a card: the merchant's own first, then the ready-made ones, with a search box and filters. A card has the logo in a 72 by 36px white box (initials on a gray fill when there is no logo), the name, a status chip, one line saying who updates its orders, and one button: Connect, Add or Manage. A carrier without an integration is added in one click. "Add your own" is the last, dashed card. Connecting opens a centered window (a bottom drawer on phones) with only the credentials the carrier issues, a collapsed "Advanced" section, and one "Connect and test" button; nothing is saved unless the test passes.
 
 ### Filter tabs
 A Slate Wash track holding one tab per order status, each with its count. The active tab is a white tile. The track scrolls sideways on narrow screens.

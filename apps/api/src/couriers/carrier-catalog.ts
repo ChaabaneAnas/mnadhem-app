@@ -46,6 +46,7 @@ export interface AutomaticCarrier extends CarrierDefinition {
 /**
  * Every carrier we offer ready-made. The web app reads them from the API and never
  * knows one by name, so a carrier without an API is one line in `BY_HAND`.
+ * Its logo is optional: see `LOGOS` in the web app's `carrier-mark.tsx`.
  */
 export const AUTOMATIC_CARRIERS: Record<AutomaticCourier, AutomaticCarrier> = {
   ARAMEX: {
