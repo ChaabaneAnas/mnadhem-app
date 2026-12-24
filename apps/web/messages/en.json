@@ -602,6 +602,7 @@
     "PHONE_NOT_8_DIGITS": "The customer's phone must have exactly 8 digits. Choose “Edit order” in the order's menu.",
     "COD_ABOVE_CARRIER_LIMIT": "First Delivery collects at most 999 DT per parcel.",
     "ORDER_NOT_EDITABLE": "An order can only be edited before it has a label or is shipped.",
+    "LABEL_IN_PROGRESS": "A label is being created for this order. Try again in a moment.",
     "ORDER_CHANGED": "Someone changed this order after you opened it. Reload the page and try again.",
     "NOT_ENOUGH_STOCK": "Not enough stock ready to sell for one of the products. Nothing was saved.",
     "AREA_NOT_RECOGNISED": "The carrier does not know this order's area. Choose “Edit order” in the order's menu and pick the area from the list.",

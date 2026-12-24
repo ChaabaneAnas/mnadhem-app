@@ -5,6 +5,7 @@ import {
   InventoryStateMachineService,
   type LockedOrder,
 } from '../webhooks/inventory-state-machine.service';
+import { labelInProgress } from './label-claim';
 import type { SetOrderStatusDto, ShipOrdersDto } from './dto/manual-fulfillment.dto';
 import type { FulfillmentResult } from './order-fulfillment.service';
 
@@ -45,6 +46,7 @@ export class ManualFulfillmentService {
     const numbers = new Map(dto.orders.map((o) => [o.orderId, o.trackingNumber?.trim() || null]));
 
     return this.forEachOrder([...numbers.keys()], storeIds, async (order, tx) => {
+      if (labelInProgress(order)) return 'LABEL_IN_PROGRESS';
       if (!SHIPPABLE_STATUSES.has(order.status)) return 'ORDER_NOT_SHIPPABLE';
 
       let { shipment } = order;

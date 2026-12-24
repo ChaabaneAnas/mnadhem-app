@@ -602,6 +602,7 @@
     "PHONE_NOT_8_DIGITS": "Le téléphone du client doit comporter exactement 8 chiffres. Choisissez « Modifier la commande » dans le menu de la commande.",
     "COD_ABOVE_CARRIER_LIMIT": "First Delivery encaisse au maximum 999 DT par colis.",
     "ORDER_NOT_EDITABLE": "Une commande ne peut être modifiée qu’avant l’étiquette ou l’expédition.",
+    "LABEL_IN_PROGRESS": "Une étiquette est en cours de création pour cette commande. Réessayez dans un instant.",
     "ORDER_CHANGED": "Quelqu’un a modifié cette commande après que vous l’avez ouverte. Rechargez la page et réessayez.",
     "NOT_ENOUGH_STOCK": "Stock disponible insuffisant pour l’un des produits. Rien n’a été enregistré.",
     "AREA_NOT_RECOGNISED": "Le transporteur ne connaît pas la localité de cette commande. Choisissez « Modifier la commande » dans le menu de la commande, puis la localité dans la liste.",

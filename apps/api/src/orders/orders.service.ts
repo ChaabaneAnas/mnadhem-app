@@ -10,6 +10,7 @@ import { labelUrlFor, pickupUrlFor, trackingUrlFor } from '../couriers/carrier-c
 import { InventoryStateMachineService, type LockedOrder } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { EditOrderDto } from './dto/edit-order.dto';
+import { labelInProgress } from './label-claim';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
 
 /**
@@ -344,6 +345,7 @@ export class OrdersService {
       const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      this.refuseDuringLabel(order);
       if (order.status !== OrderStatus.PENDING_FULFILLMENT) {
         throw new BadRequestException({
           code: 'ORDER_NOT_EDITABLE',
@@ -369,6 +371,14 @@ export class OrdersService {
         },
       });
     });
+  }
+
+  private refuseDuringLabel(order: LockedOrder): void {
+    if (labelInProgress(order))
+      throw new ConflictException({
+        code: 'LABEL_IN_PROGRESS',
+        message: 'A label is being created for this order. Try again in a moment.',
+      });
   }
 
   /** Swaps an order's lines and moves the stock they hold. Returns the amount to collect. */
@@ -422,6 +432,7 @@ export class OrdersService {
       const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      this.refuseDuringLabel(order);
       if (!CANCELLABLE_STATUSES.has(order.status)) {
         throw new BadRequestException({
           code: 'ORDER_NOT_CANCELLABLE',
@@ -453,6 +464,7 @@ export class OrdersService {
       const order = await this.stateMachine.lockOrder(id, storeIds, tx);
       if (!order)
         throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found' });
+      this.refuseDuringLabel(order);
       if (order.status === OrderStatus.PROCESSING) {
         throw new BadRequestException({
           code: 'ORDER_IN_TRANSIT',

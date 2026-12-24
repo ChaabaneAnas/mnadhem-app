@@ -448,6 +448,9 @@ model Order {
   /// typed ("+216 20 000 006", "20000006"). Kept by the same trigger.
   /// shortcut: assumes Tunisian 8-digit numbers; revisit for another market.
   customerPhoneKey String      @default("")
+  /// Set while a carrier is being asked for this order's label; nothing else may
+  /// change the order meanwhile. Expires, so a crash cannot leave it stuck.
+  labelStartedAt   DateTime?
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

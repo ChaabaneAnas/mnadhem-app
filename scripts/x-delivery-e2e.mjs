@@ -23,6 +23,8 @@ const parcels = new Map();
 let nextBarcode = 103123066000;
 /** What `add-parcel` does next: null, 'hang up', 'gateway' or 'no barcode'. */
 let trouble = null;
+/** While set, `add-parcel` answers only once this promise resolves. */
+let gate = null;
 
 const stub = createServer(async (req, res) => {
   let raw = '';
@@ -37,6 +39,7 @@ const stub = createServer(async (req, res) => {
     if (body.uniqueIdentifier !== SENDER) return reply(400, { message: 'uniqueIdentifier invalide' });
     const code = String((nextBarcode += 1));
     parcels.set(code, { body, status: 'CREATED' });
+    if (gate) await gate;
     const now = trouble;
     trouble = null;
     if (now === 'hang up') return req.socket.destroy();
@@ -141,7 +144,8 @@ async function main() {
     const order = await newOrder(v, { commune: 'Nulle part', customerPhone: '1234' });
     eq('refused at first', (await label(order)).body?.succeeded, 0);
     const edited = await call('PATCH', `/orders/${order.id}`, {
-      updatedAt: order.updatedAt,
+      // The refused attempt above is itself a newer version.
+      updatedAt: (await orderOf(order.id)).updatedAt,
       customerName: 'Client Test',
       customerPhone: '+216 22 333 444',
       wilaya: 'Manouba',
@@ -152,6 +156,57 @@ async function main() {
     eq('then it gets its parcel', (await label(order)).body?.succeeded, 1);
     const sent = parcels.get((await orderOf(order.id)).shipment.trackingNumber).body;
     eq('with the new details', `${sent.customerPhone1} ${sent.quantity} ${sent.price}`, '22333444 3 180');
+  }
+
+  section('While a label is being created, the order holds still');
+  {
+    const v = await newVariant();
+    const order = await newOrder(v);
+    const seen = parcels.size;
+    let open;
+    gate = new Promise((resolve) => (open = resolve));
+    const first = label(order);
+    for (let i = 0; i < 100 && parcels.size === seen; i += 1) await new Promise((r) => setTimeout(r, 50));
+    eq('the carrier has been asked', parcels.size, seen + 1);
+
+    const edit = async () =>
+      call('PATCH', `/orders/${order.id}`, {
+        updatedAt: (await orderOf(order.id)).updatedAt, customerName: 'Autre', customerPhone: '20000000',
+        wilaya: 'Manouba', commune: 'Borj El Amri', items: [{ variantId: v.id, quantity: 2 }],
+      });
+    const ship = async () =>
+      call('POST', '/orders/ship', { courierAccountId: (await account()).id, orders: [{ orderId: order.id }] });
+    eq('no edit', (await edit()).body?.code, 'LABEL_IN_PROGRESS');
+    eq('no cancel', (await call('PATCH', `/orders/${order.id}/cancel`)).body?.code, 'LABEL_IN_PROGRESS');
+    eq('no delete', (await call('DELETE', `/orders/${order.id}`)).body?.code, 'LABEL_IN_PROGRESS');
+    eq('no shipping by hand', (await ship()).body?.skipped?.[0]?.reason, 'LABEL_IN_PROGRESS');
+    eq('no second label', (await label(order)).body?.skipped?.[0]?.reason, 'LABEL_IN_PROGRESS');
+    open();
+    gate = null;
+    eq('the label arrives', (await first).body?.succeeded, 1);
+    eq('one parcel only', parcels.size, seen + 1);
+    const done = await orderOf(order.id);
+    eq('ready, and free again', `${done.status} ${done.labelStartedAt}`, 'READY_FOR_SHIPMENT null');
+    eq('so it can be cancelled', (await call('PATCH', `/orders/${order.id}/cancel`)).status, 200);
+    await expectStock('stock given back once', v.id, 100, 0, 100);
+
+    const twice = await newOrder(await newVariant());
+    const before = parcels.size;
+    const both = await Promise.all([label(twice), label(twice)]);
+    eq('two requests at once: one label', both.reduce((sum, r) => sum + r.body.succeeded, 0), 1);
+    eq('and one parcel', parcels.size, before + 1);
+
+    const failed = await newOrder(await newVariant(), { commune: 'Nulle part' });
+    await label(failed);
+    eq('a refused label frees the order', (await call('PATCH', `/orders/${failed.id}/cancel`)).status, 200);
+
+    const stuck = await newOrder(await newVariant());
+    const startedAgo = (minutes) =>
+      prisma.order.update({ where: { id: stuck.id }, data: { labelStartedAt: new Date(Date.now() - minutes * 60_000) } });
+    await startedAgo(4);
+    eq('4 minutes on, still held', (await label(stuck)).body?.succeeded, 0);
+    await startedAgo(6);
+    eq('after a crash it frees itself', (await label(stuck)).body?.succeeded, 1);
   }
 
   section('Labels and pickups are on its site');
