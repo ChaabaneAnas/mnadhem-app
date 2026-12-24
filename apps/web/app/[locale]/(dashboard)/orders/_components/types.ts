@@ -9,6 +9,8 @@ export interface ShipmentInfo {
   awbGeneratedAt: string | null;
   /** The carrier's own page for requesting a pickup; null when its API books one. */
   pickupUrl: string | null;
+  /** Public page for this parcel; null when the carrier has none. */
+  trackingUrl: string | null;
 }
 
 export interface Order {

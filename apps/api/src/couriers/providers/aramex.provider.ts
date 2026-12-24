@@ -2,9 +2,10 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import type { CourierAccount } from '@mnadhem/database';
 import { CourierApiError, courierFetch, fetchLabelPdf } from '../courier-http';
 import type {
-  AramexCredentials,
   AwbRequest,
   AwbResult,
+  CarrierCredentials,
+  CarrierProvider,
   PickupAddress,
   PickupResult,
 } from '../carrier.types';
@@ -48,9 +49,6 @@ const LABEL_REPORT_ID = 9201;
  */
 const COD_SERVICE = 'CODS';
 
-/** Aramex's public tracking page, which takes the AWB as a query parameter. */
-const TRACKING_PAGE = 'https://www.aramex.com/track/results?ShipmentNumber=';
-
 interface AramexNotification {
   Code?: string;
   Message?: string;
@@ -62,7 +60,7 @@ interface AramexEnvelope {
 }
 
 @Injectable()
-export class AramexProvider {
+export class AramexProvider implements CarrierProvider {
   private readonly logger = new Logger(AramexProvider.name);
 
   /**
@@ -81,14 +79,14 @@ export class AramexProvider {
   }
 
   /** Sent with every request. Every field is required (manual, p.22). */
-  private clientInfo(creds: AramexCredentials): Record<string, unknown> {
-    const { account, password, accountPin } = creds;
+  private clientInfo(creds: CarrierCredentials): Record<string, unknown> {
+    const { account, secrets } = creds;
     return {
       UserName: account.username,
-      Password: password,
+      Password: secrets['password'],
       Version: account.version,
       AccountNumber: account.accountNumber,
-      AccountPin: accountPin,
+      AccountPin: secrets['accountPin'],
       AccountEntity: account.accountEntity,
       AccountCountryCode: account.accountCountryCode,
       // Integer, default 24 per the manual — Aramex assigns a different value
@@ -299,7 +297,7 @@ export class AramexProvider {
    * come back as ERR01/ERR02 and are reported; "shipment does not exist"
    * (ERR40) means the account authenticated, which is what we are testing.
    */
-  async testConnection(creds: AramexCredentials): Promise<void> {
+  async testConnection(creds: CarrierCredentials): Promise<void> {
     const body = (await courierFetch({
       url: this.url(creds.account, 'PrintLabel'),
       method: 'POST',
@@ -322,7 +320,7 @@ export class AramexProvider {
     this.assertNoErrors(body, 'connection test');
   }
 
-  async generateAwb(request: AwbRequest, creds: AramexCredentials): Promise<AwbResult> {
+  async generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult> {
     const { account, pickup } = creds;
 
     const shipment: Record<string, unknown> = {
@@ -447,7 +445,7 @@ export class AramexProvider {
    * one call. Table 31 omits several fields that error codes REQ26–REQ32 prove
    * are required, so the error codes are followed rather than the table.
    */
-  async requestPickup(awbNumbers: string[], creds: AramexCredentials): Promise<PickupResult> {
+  async requestPickup(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult> {
     const { account, pickup } = creds;
 
     // Aramex rejects a pickup dated in the past (ERR17) or more than a week out
@@ -516,14 +514,6 @@ export class AramexProvider {
     }
 
     return { pickupReference: String(reference), scheduledAt: ready };
-  }
-
-  /**
-   * Tracking is a separate Aramex API and is not covered by the shipping
-   * manual, so this links to their public tracking page rather than calling one.
-   */
-  trackingUrl(awbNumber: string): string {
-    return `${TRACKING_PAGE}${encodeURIComponent(awbNumber)}`;
   }
 }
 

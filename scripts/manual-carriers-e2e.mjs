@@ -78,8 +78,9 @@ async function main() {
   tenant = await createStore(SLUG);
   product = await prisma.product.create({ data: { name: 'Produit', tenantId: tenant.id } });
   // Only the webhook secret: these tests never call Aramex.
-  await call('PUT', '/couriers/aramex', { webhookSecret: WEBHOOK_SECRET });
-  aramex = await prisma.courierAccount.findFirst({ where: { workspaceId: tenant.workspaceId, courier: Courier.ARAMEX } });
+  aramex = await prisma.courierAccount.create({
+    data: { workspaceId: tenant.workspaceId, courier: Courier.ARAMEX, name: 'Aramex', webhookSecretCipher: WEBHOOK_SECRET },
+  });
 
   section('Cancelling an order several times at once releases its stock once');
   {

@@ -1,40 +1,23 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Courier, type CourierAccount } from '@mnadhem/database';
+import type { CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
 import { ColissimoProvider } from './providers/colissimo.provider';
+import {
+  AUTOMATIC_COURIERS,
+  automaticCarrier,
+  type AutomaticCourier,
+} from './carrier-catalog';
 import {
   WITH_PICKUP,
   type AccountWithPickup,
   type AwbRequest,
   type AwbResult,
   type CarrierCredentials,
+  type CarrierProvider,
   type PickupResult,
 } from './carrier.types';
-
-interface AutomaticCarrier {
-  name: string;
-  /** The carrier's own page for requesting a pickup, or null when its API books one. */
-  pickupUrl: string | null;
-}
-
-/**
- * Carriers with an API behind them; the rest are moved by hand. The web app reads
- * these facts from the API, so it never has to know a carrier by name.
- */
-const AUTOMATIC_CARRIERS: Partial<Record<Courier, AutomaticCarrier>> = {
-  [Courier.ARAMEX]: { name: 'Aramex', pickupUrl: null },
-  [Courier.COLISSIMO]: {
-    name: 'Colissimo',
-    pickupUrl: 'https://colissimodelivery.tn/expediteur/manifeste.php',
-  },
-};
-
-export const AUTOMATIC_COURIERS = Object.keys(AUTOMATIC_CARRIERS) as Courier[];
-
-export const pickupUrlFor = (courier: Courier): string | null =>
-  AUTOMATIC_CARRIERS[courier]?.pickupUrl ?? null;
 
 /**
  * Resolves a workspace's automatic carrier account, decrypts its credentials, and
@@ -43,12 +26,17 @@ export const pickupUrlFor = (courier: Courier): string | null =>
  */
 @Injectable()
 export class CourierRegistryService {
+  private readonly providers: Record<AutomaticCourier, CarrierProvider>;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly cipher: SecretCipherService,
-    readonly aramex: AramexProvider,
+    aramex: AramexProvider,
+    /** Public for its status polling, which no other carrier needs yet. */
     readonly colissimo: ColissimoProvider,
-  ) {}
+  ) {
+    this.providers = { ARAMEX: aramex, COLISSIMO: colissimo };
+  }
 
   /**
    * The carrier a label is generated with: the one asked for, or else the only
@@ -89,12 +77,7 @@ export class CourierRegistryService {
     const account = await this.prisma.courierAccount.findFirst({ where: { id, workspaceId }, include: WITH_PICKUP });
     if (!account)
       throw new BadRequestException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
-    if (!AUTOMATIC_COURIERS.includes(account.courier)) {
-      throw new BadRequestException({
-        code: 'CARRIER_NOT_AUTOMATIC',
-        message: 'This carrier has no API. Mark its orders as shipped by hand.',
-      });
-    }
+    if (!automaticCarrier(account.courier)) throw notAutomatic();
     if (!account.enabled) {
       throw new BadRequestException({
         code: 'COURIER_DISABLED',
@@ -104,87 +87,50 @@ export class CourierRegistryService {
     return this.credentialsFor(account);
   }
 
-  /**
-   * Used by the Test-connection button, which must work on an account that is
-   * saved but not yet enabled — that is the whole point of testing it.
-   */
-  async resolveForTest(workspaceId: string, courier: Courier): Promise<CarrierCredentials> {
-    const account = await this.prisma.courierAccount.findFirst({ where: { workspaceId, courier }, include: WITH_PICKUP });
-    if (!account) {
-      throw new BadRequestException({
-        code: 'CARRIER_NOT_CONFIGURED',
-        message: `${AUTOMATIC_CARRIERS[courier]?.name ?? courier} is not set up yet. Add your details in Settings.`,
-      });
-    }
-    return this.credentialsFor(account);
-  }
-
-  /**
-   * Aramex authenticates with a password *and* an account PIN; Colissimo with
-   * two tokens. All must be present before any call is made.
-   */
+  /** Decrypts what the carrier needs, refusing an account with a required field still empty. */
   credentialsFor({ workspace: pickup, ...account }: AccountWithPickup): CarrierCredentials {
-    if (account.courier === Courier.COLISSIMO) {
-      if (!account.apiTokenCipher || !account.trackingTokenCipher) {
-        throw new BadRequestException({
-          code: 'COURIER_CREDENTIAL_MISSING',
-          message: 'Your Colissimo tokens are incomplete. Add both tokens in Settings.',
-        });
-      }
-      return {
-        kind: 'COLISSIMO',
-        account,
-        addToken: this.cipher.decrypt(account.apiTokenCipher),
-        trackingToken: this.cipher.decrypt(account.trackingTokenCipher),
-      };
-    }
+    const carrier = automaticCarrier(account.courier);
+    if (!carrier) throw notAutomatic();
 
-    if (account.courier !== Courier.ARAMEX) {
-      throw new BadRequestException({
-        code: 'CARRIER_NOT_AUTOMATIC',
-        message: 'This carrier has no API. Mark its orders as shipped by hand.',
-      });
-    }
-    if (!account.username || !account.passwordCipher || !account.accountNumber || !account.accountPinCipher) {
+    const required = carrier.fields.filter((field) => field.required);
+    if (required.some((field) => !account[field.column])) {
       throw new BadRequestException({
         code: 'COURIER_CREDENTIAL_MISSING',
-        message:
-          'Your Aramex credentials are incomplete. Add the username, password, account number and PIN in Settings.',
+        message: `Your ${carrier.name} details are incomplete. Fill them in under Settings → Carriers.`,
       });
     }
 
-    this.cipher.warnIfLegacy(account.passwordCipher, `CourierAccount ${account.id}`);
+    const secrets: Record<string, string> = {};
+    for (const { key, column, secret } of required) {
+      if (!secret) continue;
+      const stored = String(account[column]);
+      this.cipher.warnIfLegacy(stored, `CourierAccount ${account.id}`);
+      secrets[key] = this.cipher.decrypt(stored);
+    }
+    return { account, pickup, secrets };
+  }
 
-    return {
-      kind: 'ARAMEX',
-      account,
-      pickup,
-      password: this.cipher.decrypt(account.passwordCipher),
-      accountPin: this.cipher.decrypt(account.accountPinCipher),
-    };
+  private providerFor({ account }: CarrierCredentials): CarrierProvider {
+    return this.providers[account.courier as AutomaticCourier];
   }
 
   testConnection(creds: CarrierCredentials): Promise<void> {
-    return creds.kind === 'COLISSIMO'
-      ? this.colissimo.testConnection(creds)
-      : this.aramex.testConnection(creds);
+    return this.providerFor(creds).testConnection(creds);
   }
 
   generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult> {
-    return creds.kind === 'COLISSIMO'
-      ? this.colissimo.generateAwb(request, creds)
-      : this.aramex.generateAwb(request, creds);
+    return this.providerFor(creds).generateAwb(request, creds);
   }
 
-  /** Colissimo has no pickup API: the merchant validates a manifest on its site. */
   async requestPickup(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult> {
-    if (creds.kind === 'COLISSIMO') {
+    const provider = this.providerFor(creds);
+    if (!provider.requestPickup) {
       throw new BadRequestException({
         code: 'PICKUP_ON_CARRIER_SITE',
         message: 'This carrier takes pickup requests on its own website.',
       });
     }
-    return this.aramex.requestPickup(awbNumbers, creds);
+    return provider.requestPickup(awbNumbers, creds);
   }
 
   /**
@@ -196,24 +142,10 @@ export class CourierRegistryService {
     this.cipher.warnIfLegacy(account.webhookSecretCipher, `CourierAccount ${account.id}`);
     return this.cipher.decrypt(account.webhookSecretCipher);
   }
-
-  /** Public tracking page for a parcel, or null when there is none to link to. */
-  trackingUrl(shipment: {
-    trackingNumber: string | null;
-    courierAccount: Pick<CourierAccount, 'courier' | 'trackingUrlTemplate'> | null;
-  }): string | null {
-    const { trackingNumber, courierAccount } = shipment;
-    if (!trackingNumber) return null;
-    if (courierAccount?.courier === Courier.MANUAL) {
-      return (
-        courierAccount.trackingUrlTemplate?.replaceAll(
-          '{number}',
-          encodeURIComponent(trackingNumber),
-        ) ?? null
-      );
-    }
-    // Colissimo publishes no tracking page to link to.
-    if (courierAccount?.courier === Courier.COLISSIMO) return null;
-    return this.aramex.trackingUrl(trackingNumber);
-  }
 }
+
+const notAutomatic = () =>
+  new BadRequestException({
+    code: 'CARRIER_NOT_AUTOMATIC',
+    message: 'This carrier has no API. Mark its orders as shipped by hand.',
+  });

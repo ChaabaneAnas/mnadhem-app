@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OrderStatus } from '@mnadhem/database';
 import type { WebhookEventType } from '../../webhooks/interfaces/courier-webhook-payload.interface';
 import { CourierApiError, courierFetch } from '../courier-http';
-import type { AwbRequest, AwbResult, ColissimoCredentials } from '../carrier.types';
+import type { AwbRequest, AwbResult, CarrierCredentials, CarrierProvider } from '../carrier.types';
 
 /**
  * Colissimo Tunisia (colissimodelivery.tn), from the merchant API PDF in
@@ -105,7 +105,7 @@ export function colissimoPhone(phone: string): string | null {
 }
 
 @Injectable()
-export class ColissimoProvider {
+export class ColissimoProvider implements CarrierProvider {
   private readonly logger = new Logger(ColissimoProvider.name);
 
   /** `COLISSIMO_BASE_URL` points the API at a local stub, as `ARAMEX_BASE_URL` does. */
@@ -127,8 +127,8 @@ export class ColissimoProvider {
    * creates nothing. The add token cannot be checked without creating a real
    * parcel, so a wrong one only shows up on the first label.
    */
-  async testConnection(creds: ColissimoCredentials): Promise<void> {
-    const reply = await this.call('etat.php', { token: creds.trackingToken, code: '0' });
+  async testConnection(creds: CarrierCredentials): Promise<void> {
+    const reply = await this.call('etat.php', { token: creds.secrets['trackingToken']!, code: '0' });
     if (this.ok(reply)) return;
 
     const message = reply.status_message ?? '';
@@ -138,7 +138,7 @@ export class ColissimoProvider {
     // Any other refusal is about the made-up parcel, so the token was accepted.
   }
 
-  async generateAwb(request: AwbRequest, creds: ColissimoCredentials): Promise<AwbResult> {
+  async generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult> {
     const tel = colissimoPhone(request.customerPhone);
     if (!tel) {
       throw new BadRequestException({
@@ -151,7 +151,7 @@ export class ColissimoProvider {
     const city = request.commune?.trim() || request.wilaya;
 
     const reply = await this.call('post.php', {
-      token: creds.addToken,
+      token: creds.secrets['addToken']!,
       nom: request.customerName,
       gouvernerat: GOVERNORATE_ALIASES[request.wilaya] ?? request.wilaya,
       ville: city,
@@ -193,8 +193,8 @@ export class ColissimoProvider {
     return { awbNumber: barcode, labelPdf: null, labelPdfUrl: reply.lien ?? null };
   }
 
-  async fetchState(barcode: string, creds: ColissimoCredentials): Promise<ColissimoState> {
-    const reply = await this.call('etat.php', { token: creds.trackingToken, code: barcode });
+  async fetchState(barcode: string, creds: CarrierCredentials): Promise<ColissimoState> {
+    const reply = await this.call('etat.php', { token: creds.secrets['trackingToken']!, code: barcode });
     if (!this.ok(reply) || !reply.etat) {
       throw new CourierApiError(
         `Colissimo could not read parcel ${barcode}: ${reply.status_message || 'no state returned'}`,

@@ -26,9 +26,8 @@ export const WITH_PICKUP = { workspace: { select: PICKUP_SELECT } } as const;
  * The vocabulary the fulfillment actions speak, kept separate from each carrier's
  * wire format so `OrderFulfillmentService` never sees a carrier's field name.
  *
- * Carriers are told apart by the `kind` of their credentials, and
- * `CourierRegistryService` dispatches on it — a switch over two providers is
- * clearer than an interface both must bend to (Colissimo has no pickup call).
+ * Every carrier with an API implements `CarrierProvider`; `CourierRegistryService`
+ * finds the right one, so nothing else asks which carrier it is dealing with.
  */
 
 /** The parcel details a carrier needs to produce a label. */
@@ -66,23 +65,21 @@ export interface PickupResult {
 }
 
 /**
- * An account with its two secrets decrypted, as the provider needs them. The
- * ciphertext never leaves `CourierRegistryService`.
+ * An account with its required secrets decrypted, keyed as in the carrier catalog.
+ * `CourierRegistryService` builds it only when every required field is present,
+ * and the ciphertext never leaves there.
  */
-export interface AramexCredentials {
-  kind: 'ARAMEX';
+export interface CarrierCredentials {
   account: CourierAccount;
   pickup: PickupAddress;
-  password: string;
-  accountPin: string;
+  secrets: Record<string, string>;
 }
 
-/** Colissimo issues one token to create parcels and another to read their state. */
-export interface ColissimoCredentials {
-  kind: 'COLISSIMO';
-  account: CourierAccount;
-  addToken: string;
-  trackingToken: string;
+/** What a carrier with an API can do. */
+export interface CarrierProvider {
+  /** Resolves when the carrier accepts the credentials, and throws its reason otherwise. */
+  testConnection(creds: CarrierCredentials): Promise<void>;
+  generateAwb(request: AwbRequest, creds: CarrierCredentials): Promise<AwbResult>;
+  /** Left out when the merchant requests pickups on the carrier's own site (`pickupUrl`). */
+  requestPickup?(awbNumbers: string[], creds: CarrierCredentials): Promise<PickupResult>;
 }
-
-export type CarrierCredentials = AramexCredentials | ColissimoCredentials;

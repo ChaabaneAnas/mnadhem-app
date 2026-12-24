@@ -1,17 +1,13 @@
 'use client';
 
-import { useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CarrierMark } from '@/components/carrier-mark';
-import { toast } from '@/hooks/use-toast';
-import { useErrorMessage } from '@/lib/api-error';
 import { shipmentCarrier } from '@/lib/carriers';
 import { formatTND } from '@/lib/format';
 import { orderStatusClasses, type OrderStatus } from '@/lib/order-status';
 import { Link } from '@/i18n/navigation';
-import { getTrackingUrl } from '../actions';
 import { lineName, OrderSignals, PhoneLinks } from './order-cells';
 import type { OrderDetail } from './types';
 
@@ -64,21 +60,7 @@ export function OrderDetails({ order, now }: { order: OrderDetail; now: number }
   const t = useTranslations('orderDetails');
   const to = useTranslations('orders');
   const formatDate = useFormatDate();
-  const getError = useErrorMessage();
-  const [tracking, startTracking] = useTransition();
   const { shipment, customer } = order;
-
-  function openTracking() {
-    startTracking(async () => {
-      try {
-        const { url } = await getTrackingUrl(order.id);
-        if (url) window.open(url, '_blank', 'noopener,noreferrer');
-        else toast({ variant: 'default', title: to('noTrackingUrl') });
-      } catch (err) {
-        toast({ variant: 'destructive', title: getError(err) });
-      }
-    });
-  }
 
   // Changes recorded since history began; older orders only know their current status's date.
   const changes = order.statusEvents.filter((e) => e.from !== null);
@@ -216,10 +198,12 @@ export function OrderDetails({ order, now }: { order: OrderDetail; now: number }
                 </Field>
               )}
             </dl>
-            {shipment.trackingNumber && (
-              <Button size="sm" variant="outline" className="mt-3" disabled={tracking} onClick={openTracking}>
-                <ExternalLink size={13} />
-                {t('trackParcel')}
+            {shipment.trackingUrl && (
+              <Button asChild size="sm" variant="outline" className="mt-3">
+                <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink size={13} />
+                  {t('trackParcel')}
+                </a>
               </Button>
             )}
           </>

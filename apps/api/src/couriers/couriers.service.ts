@@ -3,7 +3,16 @@ import { Courier, Prisma, type CourierAccount } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { CourierRegistryService } from './courier-registry.service';
-import type { UpdateAramexAccountDto, UpdateColissimoAccountDto } from './dto/courier-account.dto';
+import {
+  AUTOMATIC_CARRIERS,
+  BY_HAND,
+  automaticCarrier,
+  isCarrier,
+  readFields,
+  type AutomaticCarrier,
+  type CarrierDefinition,
+} from './carrier-catalog';
+import { PICKUP_SELECT, type AccountWithPickup } from './carrier.types';
 import type { CreateManualCarrierDto, UpdateManualCarrierDto } from './dto/manual-carrier.dto';
 
 /** What every carrier has in common. Selected by name, so no secret can slip in. */
@@ -18,51 +27,43 @@ const CARRIER_SELECT = {
 
 export type CarrierView = Prisma.CourierAccountGetPayload<{ select: typeof CARRIER_SELECT }>;
 
-/**
- * What the API returns for the workspace's Aramex account.
- *
- * Secrets are represented by a boolean only — never the value — which is why
- * the settings form cannot pre-fill them and treats an empty field as "leave
- * unchanged".
- */
-export interface AramexAccountView {
-  /** Null before the merchant has saved anything. */
-  id: string | null;
-  enabled: boolean;
-  testMode: boolean;
-
-  username: string | null;
-  hasPassword: boolean;
-  accountNumber: string | null;
-  hasAccountPin: boolean;
-  accountEntity: string | null;
-  accountCountryCode: string | null;
-  version: string;
-
-  productGroup: string;
-  productType: string;
-  codCurrency: string;
-
-
-  hasWebhookSecret: boolean;
-  /** Paste target for Aramex's portal. */
-  webhookPath: string;
-
-  lastTestedAt: Date | null;
-  lastTestOk: boolean | null;
-  lastTestError: string | null;
+/** One of a carrier's fields, as the connect form shows it. */
+export interface CarrierFieldView {
+  key: string;
+  label: string;
+  hint: string | null;
+  type: 'text' | 'boolean';
+  secret: boolean;
+  required: boolean;
+  advanced: boolean;
+  length: { min: number; max: number; error: string } | null;
+  /** The saved value or the default. Always null for a secret, which is never sent back. */
+  value: string | boolean | null;
+  /** Whether something is saved, so a blank secret can mean "keep it". */
+  stored: boolean;
 }
 
-/** The workspace's Colissimo account; the two tokens are reduced to "configured or not". */
-export interface ColissimoAccountView {
-  /** Null before the merchant has saved anything. */
-  id: string | null;
-  enabled: boolean;
-  hasAddToken: boolean;
-  hasTrackingToken: boolean;
-  lastTestedAt: Date | null;
-  lastTestOk: boolean | null;
+/** What connecting a carrier with an API takes. */
+export interface CarrierConnectionView {
+  hint: string;
+  advancedHint: string | null;
+  pickupUrl: string | null;
+  needsPickupAddress: boolean;
+  /** Paste target for the carrier's portal, when it calls us back. */
+  webhookPath: string | null;
   lastTestError: string | null;
+  fields: CarrierFieldView[];
+}
+
+/** A ready-made carrier, with the workspace's own account when it has one. */
+export interface CatalogCarrierView {
+  courier: Courier;
+  name: string;
+  /** Our tracking link, used unless the merchant saves their own. */
+  trackingUrl: string | null;
+  account: CarrierView | null;
+  /** Null when the merchant updates its orders by hand. */
+  connection: CarrierConnectionView | null;
 }
 
 @Injectable()
@@ -107,8 +108,7 @@ export class CouriersService {
       where: { id, workspaceId, courier: Courier.MANUAL },
       select: { id: true },
     });
-    if (!carrier)
-      throw new NotFoundException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
+    if (!carrier) throw carrierNotFound();
 
     try {
       return await this.prisma.courierAccount.update({
@@ -127,196 +127,132 @@ export class CouriersService {
     }
   }
 
-  /** Webhook paths are per workspace: its carrier accounts serve all its stores. */
-  private async workspaceSlug(workspaceId: string): Promise<string> {
-    const workspace = await this.prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { slug: true },
-    });
-    if (!workspace)
-      throw new NotFoundException({ code: 'TENANT_NOT_FOUND', message: 'Store not found' });
-    return workspace.slug;
+  /** Every ready-made carrier, and what the workspace has set up for each. */
+  async catalog(workspaceId: string): Promise<CatalogCarrierView[]> {
+    const [workspace, accounts] = await Promise.all([
+      this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { slug: true } }),
+      this.prisma.courierAccount.findMany({ where: { workspaceId } }),
+    ]);
+
+    const entry = (carrier: CarrierDefinition, api?: AutomaticCarrier): CatalogCarrierView => {
+      const account = accounts.find((a) => isCarrier(carrier, a)) ?? null;
+      return {
+        courier: carrier.courier,
+        name: carrier.name,
+        trackingUrl: carrier.trackingUrl,
+        account: account && {
+          id: account.id,
+          name: account.name,
+          courier: account.courier,
+          enabled: account.enabled,
+          trackingUrlTemplate: account.trackingUrlTemplate,
+          lastTestOk: account.lastTestOk,
+        },
+        connection: api ? toConnection(api, account, workspace.slug) : null,
+      };
+    };
+    return [
+      ...Object.values(AUTOMATIC_CARRIERS).map((carrier) => entry(carrier, carrier)),
+      ...BY_HAND.map((carrier) => entry(carrier)),
+    ];
   }
 
-  private toView(account: CourierAccount | null, workspaceSlug: string): AramexAccountView {
-    const webhookPath = `/api/v1/webhooks/${workspaceSlug}/aramex`;
+  /**
+   * Tests the details against the carrier first, and saves and turns it on only if
+   * they work: a typo can never replace credentials that labels are printed with.
+   * The carrier's refusal is returned rather than thrown, for the merchant to read.
+   */
+  async connect(
+    courier: string,
+    body: Record<string, unknown>,
+    workspaceId: string,
+  ): Promise<{ ok: boolean; error: string | null }> {
+    const carrier = automaticCarrier(courier);
+    if (!carrier) throw carrierNotFound();
+    const values = readFields(carrier.fields, body);
 
-    if (!account) {
-      // Defaults mirror the schema so an unsaved form renders identically to a
-      // freshly saved one.
-      return {
-        id: null,
-        enabled: false,
-        testMode: true,
-        username: null,
-        hasPassword: false,
-        accountNumber: null,
-        hasAccountPin: false,
-        accountEntity: null,
-        accountCountryCode: null,
-        version: 'v1',
-        productGroup: 'EXP',
-        productType: 'PPX',
-        codCurrency: 'USD',
-        hasWebhookSecret: false,
-        webhookPath,
-        lastTestedAt: null,
-        lastTestOk: null,
-        lastTestError: null,
-      };
+    const [existing, workspace] = await Promise.all([
+      this.prisma.courierAccount.findFirst({ where: { workspaceId, courier: carrier.courier } }),
+      this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: PICKUP_SELECT }),
+    ]);
+
+    const data: Record<string, unknown> = {};
+    for (const { key, column, secret, default: initial } of carrier.fields) {
+      const value = values[key] ?? (existing ? undefined : initial);
+      if (value !== undefined) data[column] = secret ? this.cipher.encrypt(String(value)) : value;
     }
 
-    return {
-      id: account.id,
-      enabled: account.enabled,
-      testMode: account.testMode,
-      username: account.username,
-      hasPassword: account.passwordCipher !== null,
-      accountNumber: account.accountNumber,
-      hasAccountPin: account.accountPinCipher !== null,
-      accountEntity: account.accountEntity,
-      accountCountryCode: account.accountCountryCode,
-      version: account.version,
-      productGroup: account.productGroup,
-      productType: account.productType,
-      codCurrency: account.codCurrency,
-      hasWebhookSecret: account.webhookSecretCipher !== null,
-      webhookPath,
-      lastTestedAt: account.lastTestedAt,
-      lastTestOk: account.lastTestOk,
-      lastTestError: account.lastTestError,
-    };
-  }
-
-  private findAramex(workspaceId: string): Promise<CourierAccount | null> {
-    return this.prisma.courierAccount.findFirst({ where: { workspaceId, courier: Courier.ARAMEX } });
-  }
-
-  async get(workspaceId: string): Promise<AramexAccountView> {
-    const [slug, account] = await Promise.all([
-      this.workspaceSlug(workspaceId),
-      this.findAramex(workspaceId),
-    ]);
-    return this.toView(account, slug);
-  }
-
-  /**
-   * Creates or updates the workspace's single Aramex account. Secrets absent from the payload are
-   * left as they are, so saving the form without retyping a password keeps it.
-   */
-  async save(dto: UpdateAramexAccountDto, workspaceId: string): Promise<AramexAccountView> {
-    const slug = await this.workspaceSlug(workspaceId);
-
-    const data: Prisma.CourierAccountUncheckedUpdateInput = {
-      ...pick(dto, [
-        'enabled',
-        'testMode',
-        'username',
-        'accountNumber',
-        'accountEntity',
-        'accountCountryCode',
-        'version',
-        'productGroup',
-        'productType',
-        'codCurrency',
-      ]),
-      ...(dto.password !== undefined && { passwordCipher: this.cipher.encrypt(dto.password) }),
-      ...(dto.accountPin !== undefined && {
-        accountPinCipher: this.cipher.encrypt(dto.accountPin),
-      }),
-      ...(dto.webhookSecret !== undefined && {
-        webhookSecretCipher: this.cipher.encrypt(dto.webhookSecret),
-      }),
-    };
-
-    const existing = await this.findAramex(workspaceId);
-    const account = existing
-      ? await this.prisma.courierAccount.update({ where: { id: existing.id }, data })
-      : await this.prisma.courierAccount.create({
-          data: {
-            ...(data as Prisma.CourierAccountUncheckedCreateInput),
-            workspaceId,
-            courier: Courier.ARAMEX,
-            name: 'Aramex',
-          },
-        });
-
-    return this.toView(account, slug);
-  }
-
-  /**
-   * Runs a real authenticated call and records the outcome, so Settings can
-   * show whether the saved credentials actually work. A failure is stored
-   * rather than thrown — the merchant needs to read the carrier's reason.
-   */
-  private async runTest(workspaceId: string, courier: Courier): Promise<CourierAccount> {
-    const creds = await this.registry.resolveForTest(workspaceId, courier);
-
-    let ok = true;
-    let error: string | null = null;
+    const candidate = { ...existing, ...data, courier: carrier.courier, workspace } as AccountWithPickup;
+    const creds = this.registry.credentialsFor(candidate);
     try {
       await this.registry.testConnection(creds);
     } catch (err) {
-      ok = false;
-      error = describeFailure(err);
+      const error = describeFailure(err);
+      // What failed is what is already saved, so the card must say so.
+      if (existing && Object.entries(data).every(([column, value]) => existing[column as keyof CourierAccount] === value)) {
+        await this.prisma.courierAccount.update({
+          where: { id: existing.id },
+          data: { lastTestedAt: new Date(), lastTestOk: false, lastTestError: error },
+        });
+      }
+      return { ok: false, error };
     }
 
-    return this.prisma.courierAccount.update({
-      where: { id: creds.account.id },
-      data: { lastTestedAt: new Date(), lastTestOk: ok, lastTestError: error },
+    const saved = { ...data, enabled: true, lastTestedAt: new Date(), lastTestOk: true, lastTestError: null };
+    if (existing) await this.prisma.courierAccount.update({ where: { id: existing.id }, data: saved });
+    else {
+      await this.prisma.courierAccount.create({
+        data: { ...saved, workspaceId, courier: carrier.courier, name: carrier.name },
+      });
+    }
+    return { ok: true, error: null };
+  }
+
+  /** Its details stay saved, so turning it back on only needs a passing test. */
+  async turnOff(courier: string, workspaceId: string): Promise<{ enabled: false }> {
+    const carrier = automaticCarrier(courier);
+    if (!carrier) throw carrierNotFound();
+    await this.prisma.courierAccount.updateMany({
+      where: { workspaceId, courier: carrier.courier },
+      data: { enabled: false },
     });
-  }
-
-  async test(workspaceId: string): Promise<AramexAccountView> {
-    const account = await this.runTest(workspaceId, Courier.ARAMEX);
-    return this.toView(account, await this.workspaceSlug(workspaceId));
-  }
-
-  // ── Colissimo ─────────────────────────────────────────────────────────────
-
-  private findColissimo(workspaceId: string): Promise<CourierAccount | null> {
-    return this.prisma.courierAccount.findFirst({ where: { workspaceId, courier: Courier.COLISSIMO } });
-  }
-
-  private toColissimoView(account: CourierAccount | null): ColissimoAccountView {
-    return {
-      id: account?.id ?? null,
-      enabled: account?.enabled ?? false,
-      hasAddToken: Boolean(account?.apiTokenCipher),
-      hasTrackingToken: Boolean(account?.trackingTokenCipher),
-      lastTestedAt: account?.lastTestedAt ?? null,
-      lastTestOk: account?.lastTestOk ?? null,
-      lastTestError: account?.lastTestError ?? null,
-    };
-  }
-
-  async getColissimo(workspaceId: string): Promise<ColissimoAccountView> {
-    return this.toColissimoView(await this.findColissimo(workspaceId));
-  }
-
-  /** Creates or updates the workspace's single Colissimo account. An absent token is left as it is. */
-  async saveColissimo(dto: UpdateColissimoAccountDto, workspaceId: string): Promise<ColissimoAccountView> {
-    const data = {
-      ...(dto.enabled !== undefined && { enabled: dto.enabled }),
-      ...(dto.addToken !== undefined && { apiTokenCipher: this.cipher.encrypt(dto.addToken) }),
-      ...(dto.trackingToken !== undefined && {
-        trackingTokenCipher: this.cipher.encrypt(dto.trackingToken),
-      }),
-    };
-
-    const existing = await this.findColissimo(workspaceId);
-    const account = existing
-      ? await this.prisma.courierAccount.update({ where: { id: existing.id }, data })
-      : await this.prisma.courierAccount.create({
-          data: { ...data, workspaceId, courier: Courier.COLISSIMO, name: 'Colissimo' },
-        });
-    return this.toColissimoView(account);
-  }
-
-  async testColissimo(workspaceId: string): Promise<ColissimoAccountView> {
-    return this.toColissimoView(await this.runTest(workspaceId, Courier.COLISSIMO));
+    return { enabled: false };
   }
 }
+
+function toConnection(
+  carrier: AutomaticCarrier,
+  account: CourierAccount | null,
+  workspaceSlug: string,
+): CarrierConnectionView {
+  return {
+    hint: carrier.hint,
+    advancedHint: carrier.advancedHint ?? null,
+    pickupUrl: carrier.pickupUrl,
+    needsPickupAddress: carrier.needsPickupAddress,
+    webhookPath: carrier.fields.some((field) => field.key === 'webhookSecret')
+      ? `/api/v1/webhooks/${workspaceSlug}/${carrier.courier.toLowerCase()}`
+      : null,
+    lastTestError: account?.lastTestError ?? null,
+    fields: carrier.fields.map((field) => {
+      const saved = account?.[field.column] ?? null;
+      return {
+        key: field.key,
+        label: field.label,
+        hint: field.hint ?? null,
+        type: field.type ?? 'text',
+        secret: field.secret ?? false,
+        required: field.required ?? false,
+        advanced: field.advanced ?? false,
+        length: field.length ?? null,
+        value: field.secret ? null : ((saved as string | boolean | null) ?? field.default ?? null),
+        stored: saved !== null && saved !== '',
+      };
+    }),
+  };
+}
+
+const carrierNotFound = () => new NotFoundException({ code: 'CARRIER_NOT_FOUND', message: 'Carrier not found' });
 
 /** A unique violation here can only be the carrier's name; anything else passes through. */
 function nameTaken(err: unknown): unknown {
@@ -326,15 +262,6 @@ function nameTaken(err: unknown): unknown {
         message: 'You already have a carrier with this name',
       })
     : err;
-}
-
-/** Copies only the keys the caller actually sent, so absent means unchanged. */
-function pick<T extends object, K extends keyof T>(source: T, keys: K[]): Partial<T> {
-  const out: Partial<T> = {};
-  for (const key of keys) {
-    if (source[key] !== undefined) out[key] = source[key];
-  }
-  return out;
 }
 
 /** Nest exception bodies carry the useful text one level down, in `message`. */

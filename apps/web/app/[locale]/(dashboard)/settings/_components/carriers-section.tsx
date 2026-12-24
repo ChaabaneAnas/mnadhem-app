@@ -2,120 +2,170 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { isManual, type Carrier } from '@/lib/carriers';
-import type { AramexAccountView, ColissimoAccountView, PickupAddress } from '../actions';
-import { AddCarrierDialog, type AutomaticCourier } from './add-carrier-dialog';
-import { AramexForm } from './aramex-form';
+import { Plus, Search } from 'lucide-react';
 import { CarrierMark } from '@/components/carrier-mark';
-import { ColissimoForm } from './colissimo-form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from '@/hooks/use-toast';
+import { useErrorMessage } from '@/lib/api-error';
+import type { Carrier, CatalogCarrier } from '@/lib/carriers';
+import { createManualCarrier, type PickupAddress } from '../actions';
+import { ConnectCarrierModal } from './connect-carrier-modal';
 import { ManualCarrierModal } from './manual-carrier-modal';
 
-type Open =
-  | { kind: 'add' }
-  | { kind: 'manual'; carrier: Carrier | null; name?: string }
-  | { kind: 'connect'; courier: AutomaticCourier };
+const FILTERS = {
+  all: () => true,
+  yours: (c: CatalogCarrier) => c.account !== null,
+  automatic: (c: CatalogCarrier) => c.connection !== null,
+  manual: (c: CatalogCarrier) => c.connection === null,
+};
+type Filter = keyof typeof FILTERS;
 
-/** The store's carriers: one list, one "Add carrier", each carrier editable in place. */
+/** Every carrier as a card: the merchant's own first, then the ready-made ones left to add. */
 export function CarriersSection({
+  catalog,
   carriers,
-  aramex,
-  colissimo,
   pickup,
 }: {
+  catalog: CatalogCarrier[];
   carriers: Carrier[];
-  aramex: AramexAccountView;
-  colissimo: ColissimoAccountView;
   pickup: PickupAddress;
 }) {
   const t = useTranslations('settings');
-  const [open, setOpen] = useState<Open | null>(null);
+  const getError = useErrorMessage();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState<string | null>(null);
+  const [open, setOpen] = useState<CatalogCarrier | { newName: string } | null>(null);
   const close = () => setOpen(null);
 
-  const addButton = (
-    <Button size="sm" onClick={() => setOpen({ kind: 'add' })} className="gap-1.5 rounded-md text-xs font-medium">
-      <Plus size={13} />
-      {t('addCarrier')}
-    </Button>
-  );
+  const readyMade = new Set(catalog.map((c) => c.account?.id));
+  const all: CatalogCarrier[] = [
+    ...catalog,
+    // Those the merchant added by name.
+    ...carriers
+      .filter((account) => !readyMade.has(account.id))
+      .map((account) => ({ courier: account.courier, name: account.name, trackingUrl: null, account, connection: null })),
+  ].sort((a, b) => Number(b.account !== null) - Number(a.account !== null));
+
+  const search = query.trim();
+  const shown = all.filter((c) => FILTERS[filter](c) && c.name.toLowerCase().includes(search.toLowerCase()));
+
+  async function add(name: string) {
+    setAdding(name);
+    try {
+      await createManualCarrier({ name, trackingUrlTemplate: '' });
+      toast({ variant: 'success', title: t('carrierAdded', { name }) });
+    } catch (err) {
+      toast({ variant: 'destructive', title: getError(err) });
+    }
+    setAdding(null);
+  }
 
   return (
     <>
-      {carriers.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center">
-          <p className="text-sm font-medium text-foreground">{t('noCarriersTitle')}</p>
-          <p className="mx-auto mt-1 mb-4 max-w-sm text-xs text-muted-foreground">{t('noCarriers')}</p>
-          {addButton}
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="relative md:w-64">
+          <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('searchCarriers')}
+            aria-label={t('searchCarriers')}
+            className="bg-card ps-9 text-sm"
+          />
         </div>
-      ) : (
-        <>
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-            {carriers.map((carrier) => (
-              <li key={carrier.id} className="flex items-center gap-3 px-4 py-3">
-                <CarrierMark name={carrier.name} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{carrier.name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {isManual(carrier) ? t('carrierManual') : t('carrierAutomatic')}
-                  </p>
-                </div>
-                <CarrierState carrier={carrier} />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`${t('edit')} ${carrier.name}`}
-                  onClick={() =>
-                    setOpen(
-                      isManual(carrier)
-                        ? { kind: 'manual', carrier }
-                        : { kind: 'connect', courier: carrier.courier === 'COLISSIMO' ? 'COLISSIMO' : 'ARAMEX' },
-                    )
-                  }
-                  className="rounded-md text-xs"
-                >
-                  {t('edit')}
-                </Button>
-              </li>
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)} className="min-w-0">
+          <TabsList>
+            {(Object.keys(FILTERS) as Filter[]).map((key) => (
+              <TabsTrigger key={key} value={key} aria-controls="carrier-cards">
+                {t(`carrierFilter.${key}`)}
+                <span className="tabular-nums">{all.filter(FILTERS[key]).length}</span>
+              </TabsTrigger>
             ))}
-          </ul>
-          <div className="mt-4">{addButton}</div>
-        </>
-      )}
+          </TabsList>
+        </Tabs>
+      </div>
 
-      {open?.kind === 'add' && (
-        <AddCarrierDialog
-          carriers={carriers}
-          onConnect={(courier) => setOpen({ kind: 'connect', courier })}
-          onOther={(name) => setOpen({ kind: 'manual', carrier: null, name })}
-          onClose={close}
-         
-        />
-      )}
-      {open?.kind === 'manual' && (
-        <ManualCarrierModal carrier={open.carrier} initialName={open.name} onClose={close} />
-      )}
-      {open?.kind === 'connect' &&
-        (open.courier === 'ARAMEX' ? (
-          <AramexForm account={aramex} pickup={pickup} onClose={close} />
+      <div id="carrier-cards" role="tabpanel" aria-label={t(`carrierFilter.${filter}`)}>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((carrier) => {
+          const { name, account, connection } = carrier;
+          const connect = connection !== null && !account?.enabled;
+          const label = connect ? t('connect') : account ? t('manage') : adding === name ? t('adding') : t('add');
+          return (
+            <li key={account?.id ?? name} className="flex flex-col rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center gap-3">
+                <CarrierMark name={name} />
+                <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{name}</h2>
+                {account && <CarrierState account={account} automatic={connection !== null} />}
+              </div>
+              <p className="mt-3 mb-4 flex-1 text-xs text-muted-foreground">
+                {connection ? t('cardAutomatic') : t('cardManual')}
+              </p>
+              <Button
+                size="sm"
+                variant={connect ? 'default' : 'outline'}
+                disabled={adding !== null}
+                aria-label={`${label} ${name}`}
+                onClick={() => (account || connection ? setOpen(carrier) : void add(name))}
+                className="w-full rounded-md text-xs font-medium"
+              >
+                {label}
+              </Button>
+            </li>
+          );
+        })}
+        <li>
+          <button
+            type="button"
+            onClick={() => setOpen({ newName: search })}
+            className="flex h-full min-h-32 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/50 p-4 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring"
+          >
+            <Plus size={16} aria-hidden className="text-muted-foreground" />
+            <span className="max-w-full truncate text-sm font-medium text-foreground">
+              {search ? t('addNamed', { name: search }) : t('carrierOther')}
+            </span>
+            <span className="text-xs text-muted-foreground">{t('carrierOtherHint')}</span>
+          </button>
+        </li>
+      </ul>
+      </div>
+
+      {open &&
+        ('newName' in open ? (
+          <ManualCarrierModal carrier={null} initialName={open.newName} onClose={close} />
+        ) : open.connection ? (
+          <ConnectCarrierModal
+            courier={open.courier}
+            name={open.name}
+            connection={open.connection}
+            enabled={open.account?.enabled ?? false}
+            lastTestFailed={open.account?.lastTestOk === false}
+            pickup={pickup}
+            onClose={close}
+          />
         ) : (
-          <ColissimoForm account={colissimo} onClose={close} />
+          <ManualCarrierModal
+            carrier={open.account}
+            readyMade={catalog.includes(open)}
+            defaultLink={open.trackingUrl}
+            onClose={close}
+          />
         ))}
     </>
   );
 }
 
 /** A small status pill: green only for a carrier that is on and working. */
-function CarrierState({ carrier }: { carrier: Carrier }) {
+function CarrierState({ account, automatic }: { account: Carrier; automatic: boolean }) {
   const t = useTranslations('settings');
-  const [label, tone] = !carrier.enabled
+  const [label, tone] = !account.enabled
     ? [t('carrierDisabled'), 'border-border text-muted-foreground']
-    : carrier.lastTestOk === false
+    : account.lastTestOk === false
       ? [t('testFailed'), 'border-danger-line bg-danger-soft text-danger']
-      : [isManual(carrier) ? t('carrierEnabled') : t('carrierConnected'), 'border-success-line bg-success-soft text-success'];
-  return (
-    <span className={`hidden shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline ${tone}`}>
-      {label}
-    </span>
-  );
+      : [automatic ? t('carrierConnected') : t('carrierEnabled'), 'border-success-line bg-success-soft text-success'];
+  return <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${tone}`}>{label}</span>;
 }

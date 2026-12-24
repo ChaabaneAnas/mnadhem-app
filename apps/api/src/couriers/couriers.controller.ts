@@ -1,10 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { StaffRole } from '@mnadhem/database';
 import { JwtGuard } from '../common/guards/jwt.guard';
 import { StaffRoles, StaffRolesGuard } from '../common/guards/staff-roles.guard';
 import { WorkspaceId } from '../common/decorators/user.decorator';
 import { CouriersService } from './couriers.service';
-import { UpdateAramexAccountDto, UpdateColissimoAccountDto } from './dto/courier-account.dto';
 import { CreateManualCarrierDto, UpdateManualCarrierDto } from './dto/manual-carrier.dto';
 
 /**
@@ -38,40 +37,28 @@ export class CouriersController {
     return this.service.updateManual(id, dto, workspaceId);
   }
 
-  /** Current Aramex settings, with secrets reduced to "configured or not". */
-  @Get('aramex')
-  get(@WorkspaceId() workspaceId: string) {
-    return this.service.get(workspaceId);
+  /** The ready-made carriers, with secrets reduced to "saved or not". */
+  @Get('catalog')
+  catalog(@WorkspaceId() workspaceId: string) {
+    return this.service.catalog(workspaceId);
+  }
+
+  /** `body` is checked against the carrier's own fields in the catalog, not a DTO. */
+  @StaffRoles(StaffRole.OWNER, StaffRole.ADMIN)
+  @Post(':courier/connect')
+  @HttpCode(200)
+  connect(
+    @Param('courier') courier: string,
+    @Body() body: Record<string, unknown>,
+    @WorkspaceId() workspaceId: string,
+  ) {
+    return this.service.connect(courier, body, workspaceId);
   }
 
   @StaffRoles(StaffRole.OWNER, StaffRole.ADMIN)
-  @Put('aramex')
-  save(@Body() dto: UpdateAramexAccountDto, @WorkspaceId() workspaceId: string) {
-    return this.service.save(dto, workspaceId);
-  }
-
-  /** Verifies the saved credentials against Aramex and records the result. */
-  @StaffRoles(StaffRole.OWNER, StaffRole.ADMIN)
-  @Post('aramex/test')
-  test(@WorkspaceId() workspaceId: string) {
-    return this.service.test(workspaceId);
-  }
-
-  @Get('colissimo')
-  getColissimo(@WorkspaceId() workspaceId: string) {
-    return this.service.getColissimo(workspaceId);
-  }
-
-  @StaffRoles(StaffRole.OWNER, StaffRole.ADMIN)
-  @Put('colissimo')
-  saveColissimo(@Body() dto: UpdateColissimoAccountDto, @WorkspaceId() workspaceId: string) {
-    return this.service.saveColissimo(dto, workspaceId);
-  }
-
-  /** Checks the tracking token against Colissimo; the add token can only be checked by a real parcel. */
-  @StaffRoles(StaffRole.OWNER, StaffRole.ADMIN)
-  @Post('colissimo/test')
-  testColissimo(@WorkspaceId() workspaceId: string) {
-    return this.service.testColissimo(workspaceId);
+  @Post(':courier/turn-off')
+  @HttpCode(200)
+  turnOff(@Param('courier') courier: string, @WorkspaceId() workspaceId: string) {
+    return this.service.turnOff(courier, workspaceId);
   }
 }

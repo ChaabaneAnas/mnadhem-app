@@ -141,8 +141,3 @@ export async function syncStatuses(): Promise<{ checked: number; updated: number
   revalidatePath('/orders');
   return result;
 }
-
-/** Carrier tracking page for one order, or null when the carrier offers none. */
-export async function getTrackingUrl(id: string): Promise<{ url: string | null }> {
-  return apiRequest<{ url: string | null }>(`/orders/${id}/tracking`);
-}
