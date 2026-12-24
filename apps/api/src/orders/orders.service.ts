@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, type Prisma } from '@mnadhem/database';
 import { PrismaService } from '../prisma/prisma.service';
-import { pickupUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
+import { labelUrlFor, pickupUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders.dto';
@@ -233,6 +233,7 @@ export class OrdersService {
       shipment: order.shipment && {
         ...order.shipment,
         pickupUrl: pickupUrlFor(order.shipment.courier),
+        labelUrl: labelUrlFor(order.shipment.courier),
         trackingUrl: trackingUrlFor(order.shipment),
       },
     }));

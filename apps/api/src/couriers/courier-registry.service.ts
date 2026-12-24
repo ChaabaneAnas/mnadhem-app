@@ -5,6 +5,7 @@ import { SecretCipherService } from '../common/crypto/secret-cipher.service';
 import { AramexProvider } from './providers/aramex.provider';
 import { ColissimoProvider } from './providers/colissimo.provider';
 import { FirstDeliveryProvider } from './providers/first-delivery.provider';
+import { XDeliveryProvider } from './providers/x-delivery.provider';
 import {
   AUTOMATIC_COURIERS,
   automaticCarrier,
@@ -37,8 +38,9 @@ export class CourierRegistryService {
     aramex: AramexProvider,
     colissimo: ColissimoProvider,
     firstDelivery: FirstDeliveryProvider,
+    xDelivery: XDeliveryProvider,
   ) {
-    this.providers = { ARAMEX: aramex, COLISSIMO: colissimo, FIRST_DELIVERY: firstDelivery };
+    this.providers = { ARAMEX: aramex, COLISSIMO: colissimo, FIRST_DELIVERY: firstDelivery, X_DELIVERY: xDelivery };
   }
 
   /**

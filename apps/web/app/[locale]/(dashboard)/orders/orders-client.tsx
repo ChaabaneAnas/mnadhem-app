@@ -113,7 +113,7 @@ export function OrdersClient({
     useFulfillment(clearSelection);
   const hasAutomatic = carriers.some((c) => c.enabled && !isManual(c));
   // These send no webhooks; this pulls their states now instead of at the next poll.
-  const canSync = carriers.some((c) => c.courier === 'COLISSIMO' || c.courier === 'FIRST_DELIVERY');
+  const canSync = carriers.some((c) => ['COLISSIMO', 'FIRST_DELIVERY', 'X_DELIVERY'].includes(c.courier));
   const [syncing, startSyncing] = useTransition();
   const getError = useErrorMessage();
   const router = useRouter();

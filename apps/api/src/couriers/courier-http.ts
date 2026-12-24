@@ -37,6 +37,13 @@ export class CourierApiError extends BadGatewayException {
   }
 }
 
+/** Whether a failed request may still have been carried out: no answer, an unreadable one, or their server failing. */
+export function mayHaveGoneThrough(err: unknown): boolean {
+  if (!(err instanceof CourierApiError)) return false;
+  const { code } = err.getResponse() as { code: string };
+  return code === 'COURIER_UNREACHABLE' || code === 'COURIER_BAD_RESPONSE' || /^Carrier returned 5/.test(err.detail);
+}
+
 function toFormData(fields: Record<string, string>): FormData {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.append(key, value);

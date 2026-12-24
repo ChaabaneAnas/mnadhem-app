@@ -9,6 +9,8 @@ export interface ShipmentInfo {
   awbGeneratedAt: string | null;
   /** The carrier's own page for requesting a pickup; null when its API books one. */
   pickupUrl: string | null;
+  /** The carrier's own page for printing the label; null when we have it. */
+  labelUrl: string | null;
   /** Public page for this parcel; null when the carrier has none. */
   trackingUrl: string | null;
 }
@@ -45,7 +47,7 @@ export interface OrderDetail extends Omit<Order, 'items' | 'shipment'> {
   address: string | null;
   items: (OrderLine & { unitPrice: string | number })[];
   shipment:
-    | (Omit<ShipmentInfo, 'pickupUrl'> & {
+    | (Omit<ShipmentInfo, 'pickupUrl' | 'labelUrl'> & {
         pickupReference: string | null;
         pickupScheduledAt: string | null;
         collectedCash: string | number | null;

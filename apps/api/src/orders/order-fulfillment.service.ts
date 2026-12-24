@@ -3,7 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { OrderStatus, ShipmentStatus, type Courier, type Prisma, WorkspaceKind } from '@mnadhem/database';
 import { PDFDocument } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
-import { trackingUrlFor } from '../couriers/carrier-catalog';
+import { labelUrlFor, trackingUrlFor } from '../couriers/carrier-catalog';
 import { CourierRegistryService } from '../couriers/courier-registry.service';
 import { WITH_PICKUP, type AwbRequest, type AwbResult, type CarrierCredentials } from '../couriers/carrier.types';
 import { InventoryStateMachineService } from '../webhooks/inventory-state-machine.service';
@@ -331,7 +331,8 @@ export class OrderFulfillmentService {
         return false;
       }
       if (!order.shipment.labelPdf) {
-        skipped.push({ orderId: order.id, reference: order.reference, reason: 'LABEL_NOT_STORED' });
+        const reason = labelUrlFor(order.shipment.courier) ? 'LABEL_ON_CARRIER_SITE' : 'LABEL_NOT_STORED';
+        skipped.push({ orderId: order.id, reference: order.reference, reason });
         return false;
       }
       return true;

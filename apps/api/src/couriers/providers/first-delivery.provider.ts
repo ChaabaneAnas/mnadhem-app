@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OrderStatus } from '@mnadhem/database';
 import type { WebhookEventType } from '../../webhooks/interfaces/courier-webhook-payload.interface';
-import { CourierApiError, courierFetch, fetchLabelPdf } from '../courier-http';
+import { CourierApiError, courierFetch, fetchLabelPdf, mayHaveGoneThrough } from '../courier-http';
 import type {
   AwbRequest,
   AwbResult,
@@ -10,7 +10,7 @@ import type {
   ParcelState,
   PickupResult,
 } from '../carrier.types';
-import { foldText, parcelDescription, pieceCount, tunisianPhone } from '../parcel-text';
+import { foldText, governorateKey, parcelDescription, pieceCount, tunisianPhone } from '../parcel-text';
 
 /**
  * First Delivery Group, from https://www.firstdeliverygroup.com/api/v2/documentation
@@ -77,9 +77,6 @@ export function firstDeliveryState(state: string): ParcelState {
   };
 }
 
-/** Governorates are written with and without the article: "Kef", "Le Kef", "La Manouba", "Mannouba". */
-const governorateKey = (name: string) => foldText(name).replace(/^(le|la) /, '').replace('nn', 'n');
-
 /** A governorate's areas with the name we show for each: its delegation is added when two share a name. */
 export function areasIn(localities: Locality[], governorate: string): { label: string; locality: Locality }[] {
   const here = localities.filter((l) => governorateKey(l.governorate_name) === governorateKey(governorate));
@@ -104,12 +101,6 @@ export function findLocality(localities: Locality[], governorate: string, commun
   if (named.length > 0) return named[0]!.locality;
   const matches = areas.filter((area) => foldText(area.locality.delegation_name) === wanted);
   return matches.length === 1 ? matches[0]!.locality : null;
-}
-
-/** Whether the request may have gone through: no answer, an unreadable one, or their server failing. */
-function isUnclear(err: CourierApiError): boolean {
-  const { code } = err.getResponse() as { code: string };
-  return code === 'COURIER_UNREACHABLE' || code === 'COURIER_BAD_RESPONSE' || /^Carrier returned 5/.test(err.detail);
 }
 
 @Injectable()
@@ -210,7 +201,7 @@ export class FirstDeliveryProvider implements CarrierProvider {
       });
     } catch (err) {
       // No usable reply does not mean no parcel, and trying again would create a second one.
-      if (err instanceof CourierApiError && isUnclear(err)) {
+      if (mayHaveGoneThrough(err)) {
         this.logger.error(`First Delivery gave no clear reply for ${request.reference}; the parcel may exist there`);
         throw new CourierApiError('First Delivery did not confirm the parcel.', 'PARCEL_NOT_CONFIRMED');
       }

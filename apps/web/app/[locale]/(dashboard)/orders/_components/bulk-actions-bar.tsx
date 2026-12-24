@@ -83,7 +83,9 @@ export function BulkActionsBar({
     if (url) pickupSites.set(url, shipmentCarrier(order.shipment));
   }
   const pickupCount = forPickup.filter((o) => canRequestPickup(o.status)).length;
-  const printCount = selected.filter(
+  // Labels printed on the carrier's site are not ours to print; its link is on each order's menu.
+  const forPrint = selected.filter((o) => !o.shipment?.labelUrl);
+  const printCount = forPrint.filter(
     (o) => canPrintLabel(o.status) && o.shipment?.awbGeneratedAt,
   ).length;
   const shippable = selected.filter((o) => canShip(o.status));
@@ -102,7 +104,7 @@ export function BulkActionsBar({
       key: 'print',
       label: labelFor('print', t('printLabels')),
       icon: Printer,
-      onSelect: () => onRun('print', ids),
+      onSelect: () => onRun('print', forPrint.map((o) => o.id)),
     });
   if (hasAutomatic && pickupCount > 0)
     actions.push({

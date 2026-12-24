@@ -103,7 +103,7 @@ export function CarriersSection({
                 {account && <CarrierState account={account} automatic={connection !== null} />}
               </div>
               <p className="mt-3 mb-4 flex-1 text-xs text-muted-foreground">
-                {connection ? t('cardAutomatic') : t('cardManual')}
+                {t(!connection ? 'cardManual' : connection.labelUrl ? 'cardStatusesOnly' : 'cardAutomatic')}
               </p>
               <Button
                 size="sm"
